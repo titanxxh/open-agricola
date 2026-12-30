@@ -189,6 +189,11 @@ export type FarmFenceBuiltEvent = GameEventBase<'farm.fenceBuilt'> & {
   newPastures?: Array<{ tiles?: unknown[] }>
 }
 
+export type FarmCanalsBuiltEvent = GameEventBase<'farm.canalsBuilt'> & {
+  paymentId?: string
+  edges: string[]
+}
+
 export type FarmFenceConsumedEvent = GameEventBase<'farm.fenceConsumed'> & {
   count: number
   reason: 'cardEffect' | 'pay'
@@ -505,6 +510,7 @@ export type GameEvent =
   | FarmRenovatedEvent
   | FarmStableBuiltEvent
   | FarmFenceBuiltEvent
+  | FarmCanalsBuiltEvent
   | FarmFenceConsumedEvent
   | FarmAnimalMovedEvent
   | FarmAnimalDiscardedEvent

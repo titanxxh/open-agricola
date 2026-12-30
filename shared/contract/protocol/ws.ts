@@ -65,6 +65,7 @@ type ClientCommandBody =
       enableFarmersOfTheMoor?: boolean
       enableMoorBalanceRules?: boolean
       allowIncompleteFarmersOfTheMoorMinorDeal?: boolean
+      enableIrrigation?: boolean
       enableSnakeOpening?: boolean
       cardEdition?: CardEdition
       classicDeckIds?: string[]

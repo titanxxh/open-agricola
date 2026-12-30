@@ -27,6 +27,7 @@ import {
   parsePositionKey,
   positionKey,
 } from '../../shared/domain/farm'
+import { hasCanalBetween, riverEdgeIds } from '../../shared/domain/canals'
 import type { BoardMarker, CardStatePresentation, PublicCardMarker } from '../../shared/contract/card-state'
 import { getLeftBoardActionSpaceId } from '../../shared/cards/helpers/round-action-topology'
 import type { ParentCardId } from '../../shared/parents'
@@ -151,6 +152,7 @@ export type FarmBoardProjection = {
   cardFieldTargets: FarmBoardProjectionCardFieldTarget[]
   existingFenceSet: Set<string>
   fenceSelectableSet: Set<string>
+  waterways: Map<string, 'river' | 'canal'>
   pastureTiles: Map<string, FarmBoardProjectionPastureTile>
   pastureDisplayMap: Map<string, FarmBoardProjectionAnimalDisplay>
   pastureCapacityMap: Map<string, number>
@@ -439,12 +441,18 @@ const getCurrentlySelectableRoomKeys = (
   baseTiles: FarmTilePosition[],
   existingRoomKeys: Set<string>,
   pendingRoomKeys: Set<string>,
+  farm: Pick<PlayerState, 'canals'>,
 ): Set<string> => {
   const anchors = new Set([...existingRoomKeys, ...pendingRoomKeys])
   return new Set(
     baseTiles
-      .map((tile) => positionKey(tile))
-      .filter((key) => pendingRoomKeys.has(key) || roomNeighborKeys(key).some((neighbor) => anchors.has(neighbor))),
+      .filter((tile) => {
+        const key = positionKey(tile)
+        if (pendingRoomKeys.has(key)) return true
+        const rooms = roomNeighborKeys(key).filter((neighbor) => anchors.has(neighbor))
+        return rooms.length > 0 && !rooms.some((room) => hasCanalBetween(farm, tile, parsePositionKey(room)!))
+      })
+      .map((tile) => positionKey(tile)),
   )
 }
 
@@ -696,7 +704,7 @@ export const buildFarmBoardProjection = ({
   const pendingRoomSet = new Set(pendingRoomTiles.map((tile) => positionKey(tile)))
   const pendingStableSet = new Set(pendingStableTiles.map((tile) => positionKey(tile)))
   const roomSelectableSet = farmInteraction?.farmType === 'room'
-    ? getCurrentlySelectableRoomKeys(farmInteraction.selectableTiles, roomPositions, pendingRoomSet)
+    ? getCurrentlySelectableRoomKeys(farmInteraction.selectableTiles, roomPositions, pendingRoomSet, displayPlayer ?? {})
     : new Set<string>()
   const stableSelectableSet = new Set(
     farmInteraction?.farmType === 'stable'
@@ -727,6 +735,10 @@ export const buildFarmBoardProjection = ({
       ? farmInteraction.selectableEdges
       : [],
   )
+  const waterways = new Map<string, 'river' | 'canal'>(displayPlayer?.canals === undefined ? [] : [
+    ...riverEdgeIds.map((edge) => [edge, 'river'] as const),
+    ...displayPlayer.canals.map((edge) => [edge, 'canal'] as const),
+  ])
   const pastureTiles = buildPastureTiles(displayPlayer)
   const pastureDisplayMap = buildPastureDisplayMap(displayPlayer, animalReorg)
   const pastureCapacityMap = buildPastureCapacityMap(displayPlayer, pastureCapacities)
@@ -770,6 +782,7 @@ export const buildFarmBoardProjection = ({
       cardFieldTargets,
       existingFenceSet,
       fenceSelectableSet,
+      waterways,
       pastureTiles,
       pastureDisplayMap,
       pastureCapacityMap,
@@ -822,6 +835,7 @@ export const buildFarmBoardProjection = ({
     cardFieldTargets,
     existingFenceSet,
     fenceSelectableSet,
+    waterways,
     pastureTiles,
     pastureDisplayMap,
     pastureCapacityMap,

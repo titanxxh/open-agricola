@@ -21,6 +21,7 @@ export const buildGameResult = (room: Room, finishedAt: number): GameResult => {
     throughTheSeasons: state.enableThroughTheSeasons,
     farmersOfTheMoor: state.enableFarmersOfTheMoor === true,
     moorBalanceRules: state.enableFarmersOfTheMoor === true && state.enableMoorBalanceRules === true,
+    irrigation: state.enableIrrigation === true,
     snakeOpening: state.enableSnakeOpening === true,
     ...(state.cardEdition === 'classic'
       ? { cardEdition: 'classic', classicDeckIds: state.classicDeckIds }

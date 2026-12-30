@@ -63,6 +63,7 @@ export type Room = {
   enableFarmersOfTheMoor?: boolean
   enableMoorBalanceRules?: boolean
   allowIncompleteFarmersOfTheMoorMinorDeal?: boolean
+  enableIrrigation?: boolean
   enableSnakeOpening?: boolean
   cardEdition?: 'classic'
   classicDeckIds?: string[]
@@ -103,6 +104,7 @@ export type FixedDevRoomStartupOptions = {
   enableFarmersOfTheMoor?: boolean
   enableMoorBalanceRules?: boolean
   allowIncompleteFarmersOfTheMoorMinorDeal?: boolean
+  enableIrrigation?: boolean
   enableSnakeOpening?: boolean
   draftParents?: boolean
   draftMode?: 'simultaneous'
@@ -132,6 +134,9 @@ export const parseFixedDevRoomStartupOptions = (
   ) {
     options.allowIncompleteFarmersOfTheMoorMinorDeal = true
   }
+  if (env.DEV_ENABLE_IRRIGATION === 'true' || env.DEV_ENABLE_IRRIGATION === '1') {
+    options.enableIrrigation = true
+  }
   if (env.DEV_ENABLE_SNAKE_OPENING === 'true' || env.DEV_ENABLE_SNAKE_OPENING === '1') {
     options.enableSnakeOpening = true
   }
@@ -158,6 +163,7 @@ export const buildFixedDevRoomInitialStateOptions = (
   ...(startupOptions.enableFarmersOfTheMoor ? { enableFarmersOfTheMoor: true } : {}),
   ...(startupOptions.enableFarmersOfTheMoor && startupOptions.enableMoorBalanceRules === true ? { enableMoorBalanceRules: true } : {}),
   ...(startupOptions.allowIncompleteFarmersOfTheMoorMinorDeal ? { allowIncompleteFarmersOfTheMoorMinorDeal: true } : {}),
+  ...(startupOptions.enableIrrigation ? { enableIrrigation: true } : {}),
   ...(startupOptions.enableSnakeOpening ? { enableSnakeOpening: true } : {}),
   ...(startupOptions.draftParents === false ? { draftParents: false } : {}),
   ...(startupOptions.draftMode === 'simultaneous'
@@ -245,6 +251,7 @@ export const toRoomMeta = (room: Room): RoomMeta => ({
   enableFarmersOfTheMoor: room.enableFarmersOfTheMoor ?? (room.session.state.enableFarmersOfTheMoor === true),
   enableMoorBalanceRules: room.session.state.enableMoorBalanceRules === true,
   allowIncompleteFarmersOfTheMoorMinorDeal: room.allowIncompleteFarmersOfTheMoorMinorDeal ?? false,
+  enableIrrigation: room.session.state.enableIrrigation === true,
   enableSnakeOpening: room.enableSnakeOpening ?? (room.session.state.enableSnakeOpening === true),
   ...roomCardEdition(room),
   hotseat: room.hotseat === true,
@@ -380,6 +387,7 @@ const createSessionFromSnapshot = (
       enableFarmersOfTheMoor: snapshot.meta.enableFarmersOfTheMoor ?? false,
       enableMoorBalanceRules: snapshot.meta.enableMoorBalanceRules === true,
       allowIncompleteFarmersOfTheMoorMinorDeal: snapshot.meta.allowIncompleteFarmersOfTheMoorMinorDeal ?? false,
+      ...(snapshot.meta.enableIrrigation === true ? { enableIrrigation: true } : {}),
       enableSnakeOpening: snapshot.meta.enableSnakeOpening ?? false,
       ...snapshotCardEdition(snapshot),
     })
@@ -400,6 +408,7 @@ const createSessionFromSnapshot = (
       enableFarmersOfTheMoor: snapshot.meta.enableFarmersOfTheMoor ?? false,
       enableMoorBalanceRules: snapshot.meta.enableMoorBalanceRules === true,
       allowIncompleteFarmersOfTheMoorMinorDeal: snapshot.meta.allowIncompleteFarmersOfTheMoorMinorDeal ?? false,
+      ...(snapshot.meta.enableIrrigation === true ? { enableIrrigation: true } : {}),
       enableSnakeOpening: snapshot.meta.enableSnakeOpening ?? false,
       ...snapshotCardEdition(snapshot),
     })
@@ -446,6 +455,7 @@ export const snapshotToRoom = (
     enableFarmersOfTheMoor: snapshot.meta.enableFarmersOfTheMoor ?? (snapshot.serialized?.state?.enableFarmersOfTheMoor === true),
     enableMoorBalanceRules: session.state.enableMoorBalanceRules === true,
     allowIncompleteFarmersOfTheMoorMinorDeal: snapshot.meta.allowIncompleteFarmersOfTheMoorMinorDeal ?? false,
+    enableIrrigation: session.state.enableIrrigation === true,
     enableSnakeOpening: snapshot.meta.enableSnakeOpening ?? (snapshot.serialized?.state?.enableSnakeOpening === true),
     ...snapshotCardEdition(snapshot),
     ...(snapshotRehydrationFailed ? { snapshotRehydrationFailed: true } : {}),

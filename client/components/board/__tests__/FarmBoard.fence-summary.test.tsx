@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { getPlayerPanelSupplySummary } from '../../../../shared/domain/player-panel-summary'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -215,5 +216,46 @@ describe('FarmBoard fence summary display', () => {
     expect(html).toContain('>1/16<')
     expect(html).toMatch(/farm-fence-v[^"]*\bactive\b[^"]*\bfence\b/)
     expect(html).toContain('data-player-color="blue"')
+  })
+})
+
+describe('FarmBoard waterways', () => {
+  const canalCells: FarmBoardProps['view']['farmCells'] = [
+    { key: 'river', type: 'fence-v', fenceId: 'V-0-5' },
+    { key: 'shared', type: 'fence-v', fenceId: 'V-0-4' },
+    { key: 'open', type: 'fence-h', fenceId: 'H-1-3' },
+    { key: 'dry', type: 'fence-h', fenceId: 'H-1-0' },
+  ]
+  const renderCanals = (isInteractive: boolean) => {
+    const owner = player({ canals: ['V-0-4'], fenceSegments: [ownFence('p1', 'V-0-4')] })
+    const state = { players: [owner], actionSpaces: [], currentPlayerIndex: 0 } as unknown as GameState
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(<FarmBoard {...farmBoardProps(state, 'p1', {
+      farmCells: canalCells,
+      existingFenceSet: new Set(['V-0-4']),
+      waterways: new Map([['V-0-5', 'river'], ['V-0-4', 'canal']]),
+      pendingCanalSet: new Set(['H-1-3']),
+      canalSelectableSet: new Set(['H-1-3']),
+      isInteractive,
+    })} />)
+    return (edge: string) => host.querySelector(`[data-fence-edge="${edge}"]`)!
+  }
+
+  it('draws the river, a canal that shares its edge with a fence, and a chosen canal', () => {
+    const cell = renderCanals(true)
+    expect(cell('V-0-5').querySelector('.farm-water')?.getAttribute('data-water')).toBe('river')
+    expect(cell('V-0-4').querySelector('.farm-water')?.getAttribute('data-water')).toBe('canal')
+    expect(cell('V-0-4').classList.contains('active')).toBe(true)
+    expect(cell('H-1-3').querySelector('.farm-water')?.getAttribute('data-water')).toBe('pending')
+    const button = cell('H-1-3').querySelector('button')
+    expect(button?.getAttribute('aria-label')).toBe('Horizontal canal at row 2, column 4')
+    expect(button?.getAttribute('aria-pressed')).toBe('true')
+    expect(cell('H-1-0').querySelector('.farm-water, button')).toBeNull()
+  })
+
+  it('keeps canals visible but closed to input on a farm that cannot be edited', () => {
+    const cell = renderCanals(false)
+    expect(cell('V-0-4').querySelector('.farm-water')?.getAttribute('data-water')).toBe('canal')
+    expect(cell('H-1-3').querySelector('.farm-water, button')).toBeNull()
   })
 })

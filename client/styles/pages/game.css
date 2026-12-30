@@ -4667,6 +4667,46 @@
 .farm-fence-v.selected[data-color="982fff"]::before {
   background: #803fb5;
 }
+.farm-water {
+  position: absolute;
+  background: #4ba7d1;
+  border: 1px solid #245f86;
+  border-radius: var(--fence);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.65);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.farm-fence-h .farm-water {
+  left: calc(var(--fence) * -0.85);
+  right: calc(var(--fence) * -0.85);
+  top: 7%;
+  bottom: 7%;
+}
+.farm-fence-v .farm-water {
+  top: calc(var(--fence) * -0.85);
+  bottom: calc(var(--fence) * -0.85);
+  left: 7%;
+  right: 7%;
+}
+.farm-water[data-water="river"] {
+  background: linear-gradient(90deg, #2f7fae, #5fb8dd 45%, #2f7fae);
+}
+.farm-water[data-water="pending"] {
+  background: #7fd0ee;
+  border-style: dashed;
+  box-shadow: 0 0 0 1px rgba(255, 231, 120, 0.85);
+}
+.farm-cell:has(> .farm-water)::before {
+  position: relative;
+  z-index: 1;
+}
+.farm-fence-h.event-highlight .farm-water,
+.farm-fence-v.event-highlight .farm-water {
+  box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.65), 0 0 14px rgba(234, 179, 8, 0.55);
+}
+.farm-cell:has(> .farm-water):not(.active).event-highlight::before {
+  opacity: 0;
+}
 /* Wood Palisade visual distinction (B30). */
 .farm-fence-h.active.palisade::before,
 .farm-fence-v.active.palisade::before {
@@ -5239,6 +5279,13 @@
   background-size: 500% 100%;
   background-position-x: 100%;
   width: 0.9em; height: 0.9em;
+}
+.res-icon-canal {
+  background: #4ba7d1;
+  border: 1px solid #245f86;
+  border-radius: 0.3em;
+  box-shadow: inset 0 0.08em 0.1em rgba(255, 255, 255, 0.65);
+  width: 1.3em; height: 0.42em;
 }
 .res-icon-grain-veg-stack {
   background-image: url('/assets/revised/grain_veg_stack.png');

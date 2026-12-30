@@ -1,5 +1,5 @@
 import { stampTile } from './atlas'
-import { glow, line, shadow, type Brush } from './drawing'
+import { glow, line, path, shadow, type Brush } from './drawing'
 import type { SeasonArt } from './seasonal'
 import { sceneCenter, type Landscape, type Site } from './sites'
 import { handover } from './meal'
@@ -49,6 +49,31 @@ function tradeChest(c: Brush, x: number, y: number) {
   line(c, '#ffda70', 4, x, y + 6, x, y + 12)
 }
 
+function ditch(c: Brush, x: number, y: number, snow: boolean, digging: boolean) {
+  const channel = 'M-46 13C-24 3-14 24 8 14S34-2 47 5'
+  glow(c, x, y + 6, 62, 40, snow ? '#e8f5ffad' : '#f6db8861')
+  c.save()
+  c.translate(x, y)
+  c.lineCap = 'round'
+  path(c, channel, null, snow ? '#c9d6df' : '#6b4524', 25)
+  path(c, channel, null, snow ? '#eef6fb' : '#a9793f', 20)
+  path(c, channel, null, '#2f6d9b', 13)
+  path(c, channel, null, snow ? '#bfe2f2' : '#58b0d6', 9)
+  path(c, 'M-37 9C-23 6-15 21 3 14M19 7C27 2 34 0 41 3', null, '#e4f7ffcc', 1.6)
+  if (digging) {
+    line(c, '#5e3820', 5, 21, -27, 9, 3)
+    line(c, '#c38344', 2.6, 21, -27, 9, 3)
+    line(c, '#5e3820', 5, 15, -29, 27, -25)
+    path(c, 'M5 1 15 5 9 17Q1 13 5 1Z', '#aab4bb', '#56616a', 1.5)
+  } else {
+    for (const post of [-9, 13]) line(c, '#5e3820', 5, post, -15, post, 24)
+    line(c, '#5e3820', 9, -11, -6, 15, -6)
+    line(c, '#c38344', 6, -11, -6, 15, -6)
+    line(c, '#dca567', 6, 2, -17, 2, 9)
+  }
+  c.restore()
+}
+
 export function paintPlace(c: Brush, p: Site, style: Landscape, art: SeasonArt) {
   const snow = art.season === 'winter'
   if (p.id === 'day-laborer') {
@@ -64,6 +89,11 @@ export function paintPlace(c: Brush, p: Site, style: Landscape, art: SeasonArt) 
     const cell = art.cultivation.naturalWidth / 2
     shadow(c, x, y + 45, 48)
     c.drawImage(art.cultivation, snow ? cell : 0, 0, cell, cell, x - 57, y - 54, 114, 114)
+    return true
+  }
+  if (p.id === 'irrigation' || p.id === 'trenching') {
+    const [x, y] = sceneCenter(p, style)
+    ditch(c, x, y, snow, p.id === 'trenching')
     return true
   }
   const place = placeFor(p.id)

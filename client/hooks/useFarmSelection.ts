@@ -3,6 +3,7 @@ import type { FarmTilePosition } from '../../shared/contract/types'
 import type { PendingSowCrop } from '../types/ui'
 import { isFieldCrop } from '../../shared/contract/field-crops'
 import { isBorderEdge } from '../../shared/domain/farm'
+import { keepConnectedCanals, type CanalFarm } from '../../shared/domain/canals'
 
 const computeEffectiveCount = (
   selections: Record<string, PendingSowCrop>,
@@ -26,6 +27,8 @@ export const useFarmSelection = () => {
     edges: string[]
     newEdges: string[]
   } | null>(null)
+  const [pendingCanalEdges, setPendingCanalEdges] = useState<string[]>([])
+  const [canalError, setCanalError] = useState<string | null>(null)
   const [pendingRoomTiles, setPendingRoomTiles] = useState<FarmTilePosition[]>(
     [],
   )
@@ -114,6 +117,14 @@ export const useFarmSelection = () => {
       } else setPendingPalisadeEdges((prev) => [...prev, edgeId])
     }
     setFenceError(null)
+  }
+
+  const toggleCanalEdge = (farm: CanalFarm, edgeId: string, maxCanalSelections: number) => {
+    setPendingCanalEdges((prev) => {
+      if (prev.includes(edgeId)) return keepConnectedCanals(farm, prev.filter((edge) => edge !== edgeId))
+      return prev.length < maxCanalSelections ? [...prev, edgeId] : prev
+    })
+    setCanalError(null)
   }
 
   const toggleRoomTile = (
@@ -250,6 +261,10 @@ export const useFarmSelection = () => {
     setFencePlacementMode,
     fenceError,
     setFenceError,
+    pendingCanalEdges,
+    setPendingCanalEdges,
+    canalError,
+    setCanalError,
     pendingRoomTiles,
     setPendingRoomTiles,
     roomError,
@@ -269,6 +284,7 @@ export const useFarmSelection = () => {
     sowError,
     setSowError,
     toggleFenceEdge,
+    toggleCanalEdge,
     toggleRoomTile,
     toggleStableTile,
     toggleSpecialStable,

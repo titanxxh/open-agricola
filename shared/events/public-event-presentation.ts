@@ -396,6 +396,11 @@ const collectPublicEventHighlightTargets = (
       for (const edgeId of event.newFenceEdges ?? []) {
         pushFenceEdge(playerId, edgeId)
       }
+      continue
+    }
+    if (event.type === 'farm.canalsBuilt') {
+      const playerId = event.targetPlayerId ?? event.actorPlayerId
+      for (const edgeId of event.edges) pushFenceEdge(playerId, edgeId)
     }
   }
 

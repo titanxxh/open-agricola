@@ -12,7 +12,7 @@ type RoomRow = Omit<MyActiveRoom, keyof RoomDetails | 'hotseat' | 'card_edition'
   hotseat: number | string | boolean | null
 }
 
-const expansionFlags: LobbyExpansion[] = ['enableParentCards', 'enableThroughTheSeasons', 'enableFarmersOfTheMoor', 'enableCommunityDeck']
+const expansionFlags: LobbyExpansion[] = ['enableParentCards', 'enableThroughTheSeasons', 'enableFarmersOfTheMoor', 'enableIrrigation', 'enableCommunityDeck']
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 

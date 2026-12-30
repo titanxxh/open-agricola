@@ -37,6 +37,7 @@ export const parseCardEditionChoice = (raw: Record<string, unknown>): CardEditio
 
 const EXCLUSIVE_OPTIONS: ReadonlyArray<readonly [(options: InitialStateOptions) => boolean, string]> = [
   [options => options.enableFarmersOfTheMoor === true, 'Farmers of the Moor'],
+  [options => options.enableIrrigation === true, 'Irrigation'],
   [options => options.enableCommunityDeck === true, 'the community deck'],
   [options => options.enableParentCards === true, 'Parent Cards'],
   [options => options.enableThroughTheSeasons === true, 'Through the Seasons'],

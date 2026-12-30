@@ -285,6 +285,28 @@ describe('buildFarmBoardProjection', () => {
     ])
   })
 
+  it('does not offer a second new room on the other side of a canal', () => {
+    const selectableRooms = (canals: string[], pendingRoomTiles: FarmTilePosition[]) => {
+      const player = createPlayer({ roomTiles: [{ row: 1, col: 0 }, { row: 2, col: 0 }], canals })
+      return buildFarmBoardProjection({
+        displayPlayer: player,
+        interaction: idleInteraction(),
+        selectionInteraction: null,
+        players: [player],
+        farmInteraction: {
+          farmType: 'room',
+          selectableTiles: [{ row: 0, col: 1 }, { row: 1, col: 1 }, { row: 2, col: 1 }],
+          maxSelections: 2,
+        },
+        pendingRoomTiles,
+      }).roomSelectableSet
+    }
+    const canals = ['H-2-4', 'H-2-3', 'H-2-2', 'H-2-1']
+    expect(selectableRooms(canals, [])).toEqual(new Set(['1-1', '2-1']))
+    expect(selectableRooms(canals, [{ row: 1, col: 1 }])).toEqual(new Set(['0-1', '1-1']))
+    expect(selectableRooms([], [{ row: 1, col: 1 }])).toEqual(new Set(['0-1', '1-1', '2-1']))
+  })
+
   it('projects farm board selection display props', () => {
     const player: PlayerStateWithSpecialStables = {
       ...createPlayer({

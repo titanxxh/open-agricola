@@ -7,6 +7,7 @@ const expansionIcons = {
   enableParentCards: { icon: '👪', label: 'ui.parentSelection.title' },
   enableThroughTheSeasons: { icon: '🍂', label: 'platform.sandboxVariantThroughTheSeasons' },
   enableFarmersOfTheMoor: { icon: '🐴', label: 'platform.sandboxVariantFarmersOfTheMoor' },
+  enableIrrigation: { icon: '💧', label: 'platform.sandboxVariantIrrigation' },
   enableCommunityDeck: { icon: '🛠️', label: 'ui.copy.client_app_WorkshopPage_tsx.community_cards_954882' },
 } satisfies Record<LobbyExpansion, { icon: string; label: string }>
 

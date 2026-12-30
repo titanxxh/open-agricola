@@ -57,6 +57,8 @@ const baseInput = (): InteractionBarPresentationInput => ({
     pendingRoomTilesLength: 0,
     maxRoomSelections: 0,
     pendingFenceEdgesLength: 0,
+    pendingCanalEdgesLength: 0,
+    maxCanalSelections: 0,
     pendingStableTilesLength: 0,
     maxStableSelections: 0,
     pendingSpecialStableSelected: false,
@@ -66,6 +68,7 @@ const baseInput = (): InteractionBarPresentationInput => ({
     hasPendingPlowSelection: false,
     errors: {
       fence: '',
+      canal: '',
       room: '',
       stable: '',
       plow: '',
@@ -73,6 +76,7 @@ const baseInput = (): InteractionBarPresentationInput => ({
     },
     selecting: {
       fences: false,
+      canals: false,
       rooms: false,
       stables: false,
       plow: false,

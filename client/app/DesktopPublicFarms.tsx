@@ -41,6 +41,7 @@ const readOnlyActions = {
   togglePlowTile: disabled,
   updateSowSelection: disabled,
   toggleFenceEdge: disabled,
+  toggleCanalEdge: disabled,
   adjustReorgAnimal: disabled,
   confirmAnimalReorg: disabled,
   cancelAnimalDiscardPrompt: disabled,

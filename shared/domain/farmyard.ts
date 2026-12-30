@@ -29,6 +29,7 @@ import {
 } from './pasture.ts'
 import { isOwnOrdinaryFenceSegment } from './fence-segments.ts'
 import { computeFencedRegions, regionKey } from './farmyard-regions.ts'
+import { hasCanalBetween } from './canals.ts'
 import { BASE_SOW_AMOUNT } from './sow-amount.ts'
 
 export { computeFencedRegions } from './farmyard-regions.ts'
@@ -75,6 +76,7 @@ export type PlayerFarmState = {
   roomTiles: FarmTilePosition[]
   stableTiles: FarmTilePosition[]
   farmTerrain?: PlayerState['farmTerrain']
+  canals?: PlayerState['canals']
   fenceSegments: FenceSegment[]
   pastures: Pasture[]
 }
@@ -662,7 +664,7 @@ export const validateRoomSelection = (
       const next = { row: current.row + dir.dr, col: current.col + dir.dc }
       if (!isWithinFarmyard(normalized, next)) return
       const key = localPositionKey(next)
-      if (!selectedSet.has(key) || visited.has(key)) return
+      if (!selectedSet.has(key) || visited.has(key) || hasCanalBetween(normalized, current, next)) return
       visited.add(key)
       queue.push(next)
     })
@@ -670,6 +672,12 @@ export const validateRoomSelection = (
   const allConnected = Array.from(selectedSet).every((key) => visited.has(key))
   if (!allConnected) {
     return { ok: false, code: 'NOT_CONNECTED' }
+  }
+  if (rooms.some((room) => directions.some(({ dr, dc }) => {
+    const neighbor = { row: room.row + dr, col: room.col + dc }
+    return visited.has(localPositionKey(neighbor)) && hasCanalBetween(normalized, room, neighbor)
+  }))) {
+    return { ok: false, code: 'CANAL_THROUGH_HOUSE' }
   }
   return { ok: true, selectedKeys: selectedSet }
 }

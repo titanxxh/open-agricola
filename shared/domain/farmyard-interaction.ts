@@ -12,6 +12,7 @@ import { collectLockedFarmTileKeys, computeExtraSowableFields } from '../cards/c
 import { readCardExtraData } from '../cards/helpers/card-state.ts'
 import { getLogicalFields } from '../cards/helpers/card-field'
 import { getOrdinaryFieldCrops } from '../cards/card-rule-contributions'
+import { getCanalEdgesInReach, hasCanalBetween } from './canals.ts'
 import { getFarmyardTilePositions, positionKey } from './farm.ts'
 import {
   getAllEdgeIds,
@@ -51,7 +52,7 @@ const getReachableRoomTiles = (
       roomNeighbors(tile).forEach((neighbor) => {
         const key = positionKey(neighbor)
         const candidate = candidateByKey.get(key)
-        if (!candidate) return
+        if (!candidate || hasCanalBetween(player, tile, neighbor)) return
         candidateByKey.delete(key)
         nextFrontier.push(candidate)
       })
@@ -100,6 +101,7 @@ export const buildRoomFarmInteraction = (
   const selectableTiles = getFarmyardTilePositions(normalized).filter((tile) => {
     const key = positionKey(tile)
     return !occupied.has(key) && !lockedKeys.has(key) && (!allowedKeys || allowedKeys.has(key))
+      && !normalized.roomTiles.some((room) => hasCanalBetween(normalized, room, tile))
   })
   const maxSelections = Math.min(
     selectableTiles.length,
@@ -355,6 +357,14 @@ export const buildFenceFarmInteraction = (
     selectableEdges,
     ...(fenceSource ? { fenceSource } : {}),
   }
+}
+
+export const buildCanalFarmInteraction = (
+  player: PlayerState,
+  maxSelections: number,
+): Extract<InteractionFarmSelection, { farmType: 'canal' }> => {
+  const selectableEdges = getCanalEdgesInReach(normalizePlayerFarm(player), maxSelections)
+  return { farmType: 'canal', selectableEdges, maxSelections: Math.min(maxSelections, selectableEdges.length) }
 }
 
 export type FarmSelectKind =

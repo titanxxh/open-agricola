@@ -30,6 +30,7 @@ const expectedPublicEventTypes = [
   'farm.animalBred',
   'farm.animalDiscarded',
   'farm.animalMoved',
+  'farm.canalsBuilt',
   'farm.cropAdded',
   'farm.cropRemoved',
   'farm.fenceBuilt',

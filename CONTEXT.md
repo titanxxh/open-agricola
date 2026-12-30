@@ -120,6 +120,18 @@ _Avoid_: 热座、Workshop Sandbox、Solo Campaign、Automa
 Agricola 的可选扩展名称。讨论该扩展时使用完整名称，不缩写为 Farmers；只有代码标识符可按既有命名使用 `FarmersOfTheMoor`。
 _Avoid_: Farmers
 
+**Irrigation（灌溉）**:
+Agricola 特别版的可选扩展名称，增加水渠、水量、果树、苹果酒和磨坊，可与 Farmers of the Moor 同时启用。同名行动格写作 Irrigation 行动格。
+_Avoid_: 用 Irrigation 单独指代该行动格
+
+**Canal（水渠）**:
+Irrigation 中建在农场格边上的永久标记，必须连到河流或已有水渠。它不是围栏，可以与围栏共用一条边，也不围成牧场。
+_Avoid_: 水围栏、运河格
+
+**River（河流）**:
+Irrigation 农场板右边界的固定水源。对每个与它相邻的农场格各计 1 段水渠，但不是已建水渠，不计入水渠得分和供应。
+_Avoid_: 初始水渠
+
 **Moor Balance Rules（沼泽扩展平衡规则）**:
 与 Farmers of the Moor 同时启用、开局确定的一组可选削弱规则，改变指定卡牌的达成条件或设施计数范围。它不改变农场格的 used 身份、扩展格的空地扣分或卡牌本身的身份。
 _Avoid_: 森林沼泽一律算 unused、全局移除 Moor 主要改良身份

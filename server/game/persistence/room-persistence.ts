@@ -36,6 +36,7 @@ export type RoomMeta = {
   enableFarmersOfTheMoor?: boolean
   enableMoorBalanceRules?: boolean
   allowIncompleteFarmersOfTheMoorMinorDeal?: boolean
+  enableIrrigation?: boolean
   enableSnakeOpening?: boolean
   cardEdition?: 'classic'
   classicDeckIds?: string[]
@@ -81,6 +82,7 @@ export type GameResult = {
   throughTheSeasons: boolean
   farmersOfTheMoor: boolean
   moorBalanceRules?: boolean
+  irrigation?: boolean
   snakeOpening: boolean
   cardEdition?: 'classic'
   classicDeckIds?: string[]

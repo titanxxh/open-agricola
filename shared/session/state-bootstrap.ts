@@ -61,6 +61,7 @@ import {
 import { normalizeFarmTerrain } from '../moor/farm-terrain'
 import { getMoorStartCardTerrain } from '../moor/start-cards'
 import { createMoorActionSpaces } from '../moor/action-spaces'
+import { createIrrigationActionSpaces } from '../irrigation/action-spaces'
 
 export * from './state-constants'
 
@@ -215,6 +216,7 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
         seed,
       )
     : null
+  const enableIrrigation = raw.enableIrrigation === true
   const roundActionOrder =
     raw.roundActionOrder?.length === 14
       ? raw.roundActionOrder
@@ -245,6 +247,19 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
         moorSpace.maxOccupancy = stored.maxOccupancy ?? moorSpace.maxOccupancy
       }
       actionSpaces.push(moorSpace)
+    }
+  }
+  if (enableIrrigation) {
+    for (const irrigationSpace of createIrrigationActionSpaces(raw.players?.length ?? 2)) {
+      const stored = spaceMap.get(irrigationSpace.id)
+      if (stored) {
+        irrigationSpace.resources = stored.resources ?? irrigationSpace.resources
+        irrigationSpace.takenBy = normalizeTakenBy(stored.takenBy)
+        irrigationSpace.blockedBy = normalizeBlockedBy(stored.blockedBy)
+        irrigationSpace.exclusiveUse = stored.exclusiveUse
+        irrigationSpace.maxOccupancy = stored.maxOccupancy ?? irrigationSpace.maxOccupancy
+      }
+      actionSpaces.push(irrigationSpace)
     }
   }
   if (raw.enableThroughTheSeasons) {
@@ -385,6 +400,8 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
       delete normalized.resources.fuel
       delete normalized.resources.horse
     }
+    if (enableIrrigation) normalized.canals = [...(player.canals ?? [])]
+    else delete normalized.canals
     const desiredRooms = normalized.rooms ?? normalized.roomTiles.length
     if (normalized.roomTiles.length < desiredRooms) {
       const used = new Set(normalized.roomTiles.map((tile) => positionKey(tile)))
@@ -540,6 +557,7 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
     enableFarmersOfTheMoor,
     farmersOfTheMoor,
     enableMoorBalanceRules: isMoorBalanceRulesEnabled(raw),
+    ...(enableIrrigation ? { enableIrrigation } : {}),
     enableSnakeOpening,
     snakeOpening: enableSnakeOpening ? { reversed: raw.snakeOpening?.reversed === true } : null,
     ordinaryCardDecks,
@@ -678,6 +696,7 @@ const createInitialPlayers = (
       stats: createInitialPlayerStats({ isFirstPlayer: info.startPlayer }),
       parentCards: { mother: null, father: null },
       supplyTokensConsumed: {},
+      ...(options.enableIrrigation === true ? { canals: [] } : {}),
     }
     return player
   })
@@ -726,6 +745,7 @@ export const createInitialState = (
     players[0]!.minorHand = soloHandSelection ? [] : soloGroups.filter(group => group.kind !== 'occupation').flatMap(group => group.cardIds)
   }
   const enableSnakeOpening = isSnakeOpeningActive(options)
+  const enableIrrigation = options.enableIrrigation === true
   const enableFarmersOfTheMoor = options.enableFarmersOfTheMoor === true
   const farmersOfTheMoor = enableFarmersOfTheMoor
     ? createFarmersOfTheMoorState(players.map((player) => player.id), gameSeed)
@@ -893,6 +913,7 @@ export const createInitialState = (
     actionSpaces: [
       ...createActionSpaces(players.length),
       ...(enableFarmersOfTheMoor ? createMoorActionSpaces(players.length) : []),
+      ...(enableIrrigation ? createIrrigationActionSpaces(players.length) : []),
       ...(options.enableThroughTheSeasons ? createSeasonActionSpaces(players.length) : []),
     ],
     log: eventsToLogEntries(initialEvents, { playerNames }),
@@ -925,6 +946,7 @@ export const createInitialState = (
     enableFarmersOfTheMoor,
     farmersOfTheMoor,
     enableMoorBalanceRules: isMoorBalanceRulesEnabled(options),
+    ...(enableIrrigation ? { enableIrrigation } : {}),
     enableSnakeOpening,
     snakeOpening: enableSnakeOpening ? { reversed: false } : null,
     ...(classicDeckIds ? { cardEdition: 'classic' as const, classicDeckIds } : {}),

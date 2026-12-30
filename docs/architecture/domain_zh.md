@@ -37,6 +37,7 @@ shared/domain/
 - 农场与行动格来源使用 source / type metadata：`FenceSegment.type/source`、`WorkerRef.synthetic`、`WorkerRef.guest`、`ActionSpace.blockedBy`、supply token helper、跨人数的行动格类别 helper、预留标记与附件。基础行动定义按 2–6 人过滤；5/6 人专属格单独建模。
 - Farmers of the Moor 地形（[ADR 0007](../adr/0007-farmers-of-the-moor-variant-runtime.md)）是 `farmTerrain.kind` 的公开顶层，被覆盖的地形在 `covered`。`planTerrainOperation()` 无写入地验证整份有序选择；坐标、重复项、层、占用或相邻限制中任一非法项都会在选择状态变化前拒绝整批。selection leaf 与特殊行动都通过 `farm-operations.ts` 提交准备好的操作。`farm.terrainChanged` 记录可见层和覆盖层的前后变化及新生成的田；未来地形 token 复用 `futureMeeples` 条目。围起地形的相邻计算是纯 helper；一次性的相邻规则使用 `adjacencyPolicy` / `allowedTiles` / `fencePolicy`。只支持可见层与单层覆盖。整批拒绝、层身份、嵌套收据、恢复与撤销见 `server/__tests__/terrain-operation-session.test.ts`。
 - Farmyard Extension 扩展共享几何；所有农场读取方都使用动态形状。
+- Irrigation 水渠（[ADR 0073](../adr/0073-irrigation-variant-behind-a-switch.md)）是 `PlayerState.canals` 中的边 ID，由 `canals` 农场操作提交。水渠不是围栏，可以与围栏共用一条边。只有 `shared/domain/canals.ts` 回答一格有多少水（`countTileWater()`，含河流）、下一步可建哪些边、一次选择是否合法；未启用该扩展时没有 `canals`，计数恒为零。测试：`shared/domain/__tests__/canals.test.ts`、`server/__tests__/irrigation-canals-session.test.ts`。
 
 **动物。**
 

@@ -16,6 +16,7 @@ import { constructAction } from './effects/construct'
 import { fenceAction } from './effects/fencing'
 import { stablesAction } from './effects/stables'
 import { plowAction } from './effects/plow'
+import { buildCanalsAction } from './effects/build-canals'
 import { sowAction } from './effects/sow'
 import { bakeBreadAction } from './effects/bake-bread'
 import { reorganizeAction } from './effects/reorganize'
@@ -88,6 +89,7 @@ export const createInternalActionDefinitions = (resolveAction: FlowActionResolve
   fenceAction,
   stablesAction,
   plowAction,
+  buildCanalsAction,
   sowAction,
   bakeBreadAction,
   reorganizeAction,

@@ -24,6 +24,7 @@ export type ConnectionDeps = {
   gameContextStore?: GameContextStore
   gamePreferences?: GamePreferencesStore
   classicEditionEnabled?: boolean
+  irrigationEnabled?: boolean
 }
 
 export type ConnectionCtx = {

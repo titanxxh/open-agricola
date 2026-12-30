@@ -112,6 +112,7 @@ const ensureFixedDevRooms = async (
         enableFarmersOfTheMoor: session.state.enableFarmersOfTheMoor === true,
         enableMoorBalanceRules: session.state.enableMoorBalanceRules === true,
         allowIncompleteFarmersOfTheMoorMinorDeal: startupOptions.allowIncompleteFarmersOfTheMoorMinorDeal === true,
+        enableIrrigation: session.state.enableIrrigation === true,
         enableSnakeOpening: session.state.enableSnakeOpening === true,
       }
       await committer.lockNewRoom(room)

@@ -83,6 +83,7 @@ export type InitialStateOptions = {
   enableFarmersOfTheMoor?: boolean
   enableMoorBalanceRules?: boolean
   allowIncompleteFarmersOfTheMoorMinorDeal?: boolean
+  enableIrrigation?: boolean
   enableSnakeOpening?: boolean
   draftParents?: boolean
   parentSelectionSeed?: number

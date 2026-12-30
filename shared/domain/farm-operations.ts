@@ -2,7 +2,7 @@ import { planFarmyardExtension } from './farmyard-extensions'
 import type { FarmTerrainKind } from '../moor/types'
 import type { FarmOperationResult, FarmTilePosition, FarmyardExtension, FarmyardSpaceState, PlayerState, Resource, StableConstruction } from '../contract/types'
 import type { EventSink, FarmTerrainChangedEvent } from '../contract/events'
-import { parsePositionKey, getFarmyardTilePositions, positionKey } from './farmyard-geometry'
+import { getAdjacentTilesForEdge, parsePositionKey, getFarmyardTilePositions, positionKey } from './farmyard-geometry'
 import { normalizeFarmyardSpaceStates, getFarmyardSpaceStates } from './farmyard-space-states'
 import { getPasturesClosedByBorders } from './farmyard-regions'
 import { getNewlyUsedFarmyardTiles, getUsedFarmyardTileKeys } from './farmyard-usage'
@@ -20,6 +20,7 @@ export type FarmOperation = (
   | { kind: 'stables'; positions: readonly FarmTilePosition[]; preparedPlayer?: PlayerState;
       standingSpecialStableCount: number; specialStables?: Array<FarmTilePosition & { sourceCardId: string }> }
   | { kind: 'plow'; position: FarmTilePosition; preparedPlayer: PlayerState }
+  | { kind: 'canals'; edges: readonly string[] }
   | { kind: 'fence'; positions: readonly FarmTilePosition[]; preparedPlayer: PlayerState }
   | { kind: 'pastures'; positions: readonly FarmTilePosition[]; pastures: PlayerState['pastures'];
       replacesTerrain?: readonly Pick<FarmTerrainChangedEvent, 'playerId' | 'changes'>[] }
@@ -34,6 +35,7 @@ const copyLayout = (player: PlayerState): FarmOperationResult['before'] => ({
   fenceSegments: player.fenceSegments.map(segment => ({ ...segment, source: segment.source ? { ...segment.source } : undefined })),
   pastures: player.pastures.map(pasture => ({ ...pasture, tiles: pasture.tiles?.map(({ row, col }) => ({ row, col })) })),
   farmyardSpaceStates: (player.farmyardSpaceStates ?? []).map(state => ({ ...state, ...(state.resources ? { resources: { ...state.resources } } : {}), ...(state.crop ? { crop: { ...state.crop } } : {}) })),
+  ...(player.canals ? { canals: [...player.canals] } : {}),
   ...(player.farmTerrain ? { farmTerrain: player.farmTerrain.map(tile => ({ ...tile })) } : {}),
   ...(player.farmyardExtensions ? { farmyardExtensions: player.farmyardExtensions.map(extension => ({ ...extension, tiles: extension.tiles.map(({ row, col }) => ({ row, col })) })) } : {}),
 })
@@ -43,6 +45,13 @@ const commitPreparedPlayer = (player: PlayerState, prepared: PlayerState): void 
     if (!(key in prepared)) delete player[key]
   }
   Object.assign(player, prepared)
+}
+
+const operationPositions = (operation: FarmOperation, farmTiles: ReadonlySet<string>): readonly FarmTilePosition[] => {
+  if (operation.kind === 'plow') return [operation.position]
+  if (operation.kind !== 'canals') return operation.positions
+  const tiles = new Map(operation.edges.flatMap(getAdjacentTilesForEdge).map(tile => [positionKey(tile), tile]))
+  return [...tiles].flatMap(([key, tile]) => farmTiles.has(key) ? [tile] : [])
 }
 
 export function commitFarmOperation(player: PlayerState, operation: FarmOperation, eventSink?: EventSink): FarmOperationResult {
@@ -107,6 +116,9 @@ export function commitFarmOperation(player: PlayerState, operation: FarmOperatio
     case 'pastures':
       player.pastures = operation.pastures
       break
+    case 'canals':
+      player.canals = [...(player.canals ?? []), ...operation.edges]
+      break
     default: {
       const exhaustive: never = operation
       return exhaustive
@@ -117,7 +129,7 @@ export function commitFarmOperation(player: PlayerState, operation: FarmOperatio
   const result = {
     playerId: player.id,
     ...(operation.sourceCardId ? { sourceCardId: operation.sourceCardId } : {}),
-    positions: (operation.kind === 'plow' ? [operation.position] : operation.positions).map(({ row, col }) => ({ row, col })),
+    positions: operationPositions(operation, existingPositions).map(({ row, col }) => ({ row, col })),
     newlyUsedTiles: getNewlyUsedFarmyardTiles(player, previouslyUsed).filter(tile => existingPositions.has(positionKey(tile))),
     before,
     after: copyLayout(player),
@@ -158,6 +170,7 @@ export function commitFarmOperation(player: PlayerState, operation: FarmOperatio
     }
     return { ...result, kind: 'stables', stables }
   }
+  if (operation.kind === 'canals') return { ...result, kind: 'canals', edges: [...operation.edges] }
   if (operation.kind === 'fence' && player.turnConstruction) {
     const previous = new Set(before.fenceSegments.filter(segment => segment.type === 'fence').map(segment => segment.edge))
     if (player.fenceSegments.some(segment => segment.type === 'fence' && !previous.has(segment.edge))) player.turnConstruction.fenceBuilt = true

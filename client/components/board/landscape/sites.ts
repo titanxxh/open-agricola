@@ -72,6 +72,9 @@ export const roundArt = {
   'farm-redevelopment': [13, 146, 54],
 } as const
 
+export const railEnd = (map: MapPlan) =>
+  Math.max(0, ...map.sites.filter((p) => p.left < map.rail).map((p) => p.top + p.height))
+
 export function site(id: string, box: Rect, round = 0, stock: Stock = {}, disabled = false): Site {
   const { left, top, width, height } = box
   const x = left + width / 2

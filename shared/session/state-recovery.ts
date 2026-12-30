@@ -1,6 +1,7 @@
 import { createActionSpaces } from '../actions'
 import { createPlayerActionSpaces, getPlayerActionSpaceConfig } from '../cards/player-action-space'
 import { restoreCardWorkerSpaces } from '../domain/card-worker-space'
+import { createIrrigationActionSpaces } from '../irrigation/action-spaces'
 import { createMoorActionSpaces } from '../moor/action-spaces'
 import { createSeasonActionSpaces } from '../seasons/action-spaces'
 import type { ActionDefinition, ActionSpace, GameState } from '../contract/types'
@@ -37,6 +38,7 @@ export function restoreSessionState(
   const definitions = new Map([
     ...createActionSpaces(state.players.length),
     ...(state.enableFarmersOfTheMoor ? createMoorActionSpaces(state.players.length) : []),
+    ...(state.enableIrrigation ? createIrrigationActionSpaces(state.players.length) : []),
     ...(state.enableThroughTheSeasons ? createSeasonActionSpaces(state.players.length) : []),
     ...dynamicSpaces,
     ...workerSpaces.values(),

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { SoloCreationConfiguration, SoloCreationIssue } from '../../../shared/contract/game-creation'
 import { isMoorBalanceRulesEnabled } from '../../../shared/contract/game-variants'
+import { IRRIGATION_ENABLED } from '../../../shared/contract/irrigation'
 import { t, type Locale } from '../../../shared/i18n'
 import { RevisedDeckSetup } from '../RevisedDeckSetup'
 import { revisedDeckChoice, revisedDeckPoolNotice, toggleRevisedDeck, useRevisedDeckPool } from '../revised-deck-setup'
@@ -13,7 +14,7 @@ const defaultSoloConfiguration: SoloCreationConfiguration = {
   enableThroughTheSeasons: false, enableFarmersOfTheMoor: false, enableMoorBalanceRules: false,
 }
 
-export function SoloSetupDialog({ locale, initialConfiguration, issues = [], creating, error, onClose, onSubmit }: {
+export function SoloSetupDialog({ locale, initialConfiguration, issues = [], creating, error, onClose, onSubmit, irrigationEnabled = IRRIGATION_ENABLED }: {
   locale: Locale
   initialConfiguration?: SoloCreationConfiguration
   issues?: readonly SoloCreationIssue[]
@@ -21,6 +22,7 @@ export function SoloSetupDialog({ locale, initialConfiguration, issues = [], cre
   error?: string
   onClose: () => void
   onSubmit: (configuration: SoloCreationConfiguration) => void
+  irrigationEnabled?: boolean
 }) {
   const showCommunity = import.meta.env.VITE_ENABLE_COMMUNITY_DECK === 'true' || initialConfiguration?.enableCommunityDeck === true
   const [configuration, setConfiguration] = useState(() => initialConfiguration
@@ -72,6 +74,11 @@ export function SoloSetupDialog({ locale, initialConfiguration, issues = [], cre
                 checked={configuration.enableMoorBalanceRules}
                 onChange={event => setConfiguration(current => ({ ...current, enableMoorBalanceRules: event.target.checked }))} />
               <span>{t(locale, 'platform.moorBalanceRules')}<small>{t(locale, 'platform.moorBalanceRulesHint')}</small></span>
+            </label> : null}
+            {irrigationEnabled ? <label>
+              <input type="checkbox" checked={configuration.enableIrrigation ?? false}
+                onChange={event => setConfiguration(current => ({ ...current, enableIrrigation: event.target.checked }))} />
+              {t(locale, 'platform.enableIrrigation')}
             </label> : null}
             <RevisedDeckSetup t={translate} pool={deckPool} onDeckToggle={deck => setConfiguration(({ deckIds, ...current }) => {
               const next = revisedDeckChoice(toggleRevisedDeck(deckIds ?? deckPool.selectedDeckIds, deck))

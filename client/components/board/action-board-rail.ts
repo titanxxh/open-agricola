@@ -1,11 +1,30 @@
 import type { ActionSpace } from '../../../shared/contract/types'
 
-const MOOR_RAIL_WIDTH = 136
+type RailPosition = { top: number; left: number; width: number; height: number; size: 's' | 'std' }
 
-export const MOOR_RAIL_ACTIONS: Record<string, { top: number; left: number; width: number; height: number; size: 's' | 'std' }> = {
-  'moor-infirmary':          { top: 18,  left: 11, width: 115, height: 160, size: 'std' },
-  'moor-resource-market-12': { top: 196, left: 11, width: 115, height: 94,  size: 'std' },
+const RAIL_WIDTH = 136
+const RAIL_GAP = 18
+
+const railSpaceHeights: Record<string, number> = {
+  'moor-infirmary': 160,
+  'moor-resource-market-12': 94,
+  irrigation: 124,
+  trenching: 94,
+}
+
+export const actionBoardRailPositions = (
+  baseActions: readonly Pick<ActionSpace, 'id'>[],
+): Record<string, RailPosition> => {
+  const present = new Set(baseActions.map(space => space.id))
+  const positions: Record<string, RailPosition> = {}
+  let top = RAIL_GAP
+  for (const [spaceId, height] of Object.entries(railSpaceHeights)) {
+    if (!present.has(spaceId)) continue
+    positions[spaceId] = { top, left: 11, width: 115, height, size: 'std' }
+    top += height + RAIL_GAP
+  }
+  return positions
 }
 
 export const actionBoardRailWidth = (baseActions: readonly Pick<ActionSpace, 'id'>[]): number =>
-  baseActions.some(space => MOOR_RAIL_ACTIONS[space.id]) ? MOOR_RAIL_WIDTH : 0
+  Object.keys(actionBoardRailPositions(baseActions)).length > 0 ? RAIL_WIDTH : 0

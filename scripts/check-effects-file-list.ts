@@ -8,6 +8,7 @@ export const ALLOWED_EFFECT_FILES = [
   'bake-bread.ts',
   'bonus-vp.ts',
   'breed.ts',
+  'build-canals.ts',
   'collect.ts',
   'construct.ts',
   'discard-goods.ts',

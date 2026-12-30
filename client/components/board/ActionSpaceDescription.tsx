@@ -12,6 +12,7 @@ const ACTION_SYMBOLS: Readonly<Partial<Record<string, string>>> = {
   'actions.renovate-house.name': 'upgrade',
   'actions.stables.name': 'barn',
   'actions.fencing.name': 'fence-icon',
+  'actions.build-canals.name': 'canal',
 }
 
 const occupationPortrait = (
@@ -51,6 +52,7 @@ export const ActionSpaceDescription = ({ locale, preview }: { locale: Locale; pr
           {effect.fixedFee ? <> + <ResourceLine locale={locale} resources={effect.fixedFee} mode="payment" /></> : null}
           {Object.values(effect.resourcesPaid).some(amount => (amount ?? 0) > 0) || effect.fixedFee ? arrow : null}
           {symbol(icon, t(locale, effect.actionNameKey))}
+          {effect.max ? <span className="text" title={t(locale, 'ui.ruleQuantityLimit', { amount: effect.max })}>{`≤${effect.max}`}</span> : null}
         </span>
       }
       case 'occupationFees':

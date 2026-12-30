@@ -105,6 +105,7 @@ describe('effects architecture guard', () => {
       'bonus-vp',
       'bonus-wood',
       'breed',
+      'build-canals',
       'build-farmhand-room',
       'claim-farmyard-goods-tokens',
       'claim-field-goods-tokens',

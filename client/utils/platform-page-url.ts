@@ -27,6 +27,7 @@ const PAGE_SCOPED_QUERY_KEYS = [
   'enableThroughTheSeasons',
   'enableFarmersOfTheMoor',
   'enableMoorBalanceRules',
+  'enableIrrigation',
   'allowIncompleteFarmersOfTheMoorMinorDeal',
   'enableSnakeOpening',
   'embedded',

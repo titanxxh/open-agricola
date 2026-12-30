@@ -155,12 +155,12 @@ describe('my active room summaries', () => {
     const { db, persistence, snapshot, meta } = await setup()
     await persistence.save('expanded', { ...snapshot, state: {
       ...snapshot.state, round: 8, enableParentCards: true, enableThroughTheSeasons: true,
-      enableFarmersOfTheMoor: true, enableCommunityDeck: true,
+      enableFarmersOfTheMoor: true, enableIrrigation: true, enableCommunityDeck: true,
     } }, meta)
     const [room] = await listMyActiveRooms(db, 'alice')
     expect(room).toMatchObject({
       progress: { phase: 'playing', round: 8 },
-      expansions: ['enableParentCards', 'enableThroughTheSeasons', 'enableFarmersOfTheMoor', 'enableCommunityDeck'],
+      expansions: ['enableParentCards', 'enableThroughTheSeasons', 'enableFarmersOfTheMoor', 'enableIrrigation', 'enableCommunityDeck'],
     })
     expect(room).not.toHaveProperty('state')
   })

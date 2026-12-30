@@ -298,6 +298,30 @@ describe('LobbyPage my active games', () => {
   })
 })
 
+describe('LobbyPage Irrigation', () => {
+  const moorOption = { name: 'Enable Farmers of the Moor expansion' }
+  const irrigationOption = { name: 'Enable Irrigation expansion' }
+
+  it('hides Irrigation while the switch is off', () => {
+    render(<LobbyPage irrigationEnabled={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create Multiplayer Game' }))
+    expect(screen.getByRole('checkbox', moorOption)).toBeEnabled()
+    expect(screen.queryByRole('checkbox', irrigationOption)).toBeNull()
+  })
+
+  it('lets Irrigation and Farmers of the Moor be chosen together, but not with the Classic Edition', () => {
+    render(<LobbyPage irrigationEnabled classicEditionEnabled />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create Multiplayer Game' }))
+    fireEvent.click(screen.getByRole('checkbox', moorOption))
+    fireEvent.click(screen.getByRole('checkbox', irrigationOption))
+    expect(screen.getByRole('checkbox', moorOption)).toBeChecked()
+    expect(screen.getByRole('checkbox', irrigationOption)).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Classic' }))
+    expect(screen.getByRole('checkbox', irrigationOption)).toBeDisabled()
+    expect(screen.getByRole('checkbox', irrigationOption)).not.toBeChecked()
+  })
+})
+
 describe('LobbyPage Card Edition', () => {
   it('hides Card Edition with the switch off', () => {
     render(<LobbyPage classicEditionEnabled={false} />)

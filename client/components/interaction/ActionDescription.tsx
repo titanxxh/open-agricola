@@ -168,7 +168,7 @@ export const renderEffectPreview = (
       {effectPreview.description ? <span className="interaction-option-subtitle">{renderDescriptionPreview(locale, effectPreview.description)}</span> : null}
     </span>
   }
-  if (effectPreview.kind === 'unitCost') return <span><ResourceLine locale={locale} resources={effectPreview.resourcesPaid} mode="payment" emptyLabel={t(locale, 'ui.free')} />{' → '}{t(locale, effectPreview.actionNameKey)}{effectPreview.unit ? ` (${t(locale, `ui.costPerUnit.${effectPreview.unit}`)})` : ''}{effectPreview.fixedFee ? <>{' + '}<ResourceLine locale={locale} resources={effectPreview.fixedFee} mode="payment" />{' '}{t(locale, 'ui.fixedFee')}</> : null}</span>
+  if (effectPreview.kind === 'unitCost') return <span><ResourceLine locale={locale} resources={effectPreview.resourcesPaid} mode="payment" emptyLabel={t(locale, 'ui.free')} />{' → '}{t(locale, effectPreview.actionNameKey)}{effectPreview.unit ? ` (${t(locale, `ui.costPerUnit.${effectPreview.unit}`)}${effectPreview.max ? `, ${t(locale, 'ui.ruleQuantityLimit', { amount: effectPreview.max })}` : ''})` : ''}{effectPreview.fixedFee ? <>{' + '}<ResourceLine locale={locale} resources={effectPreview.fixedFee} mode="payment" />{' '}{t(locale, 'ui.fixedFee')}</> : null}</span>
   if (effectPreview.kind === 'occupationFees') return <span>{effectPreview.food.map((food, index) => <span key={index}>
     {index ? '; ' : ''}{t(locale, index === effectPreview.food.length - 1 ? 'ui.occupationFeeFrom' : 'ui.occupationFeeNth', { number: index + 1 })}{': '}
     <ResourceLine locale={locale} resources={{ food }} mode="payment" emptyLabel={t(locale, 'ui.free')} />

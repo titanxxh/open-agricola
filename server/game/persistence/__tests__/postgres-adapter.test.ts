@@ -350,6 +350,7 @@ describe('PostgresRoomPersistence', () => {
       enableThroughTheSeasons: true,
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
+      enableIrrigation: true,
       enableSnakeOpening: true,
     }
 
@@ -361,6 +362,7 @@ describe('PostgresRoomPersistence', () => {
       enableThroughTheSeasons: true,
       enableFarmersOfTheMoor: true,
       allowIncompleteFarmersOfTheMoorMinorDeal: true,
+      enableIrrigation: true,
       enableSnakeOpening: true,
     })
   })
