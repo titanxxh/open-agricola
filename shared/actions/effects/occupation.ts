@@ -566,6 +566,7 @@ export const playOccupationAction: ActionDefinition = {
       ),
     }
   },
+  committedChoice: (_context, result) => readOccupationCommitData(result)?.occupationId,
   completeInternalChildren: ({
     state,
     player,

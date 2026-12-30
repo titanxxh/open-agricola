@@ -537,6 +537,11 @@ export const improvementAction: ActionDefinition = {
       internalChildren,
     }
   },
+  committedChoice: (context, result) => {
+    const commit = readImprovementCommitData(result)
+    return improvementOptions(context).find(({ value, improvementPurchase }) =>
+      parseImprovementChoice(value).id === commit?.improvementId && improvementPurchase.cardType === commit.purchase.cardType)?.value
+  },
   completeInternalChildren: ({
     state,
     player,

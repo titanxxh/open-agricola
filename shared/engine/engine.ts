@@ -46,7 +46,7 @@ import {
   setEngineBlockedPending,
   getNodeDescriptionPreview,
 } from './engine-utils'
-import { buildDeferredHostNode, engineProceed } from './engine-proceed'
+import { buildDeferredHostNode, refreshPendingOptions, engineProceed } from './engine-proceed'
 import { choiceContinuationAnchor, engineResolveChoice } from './engine-resolve'
 import { getCardEffect } from '../cards/card-effects'
 import { resolveChoiceSourceCard } from './nodes/interaction-helpers'
@@ -491,6 +491,11 @@ export class Engine {
     if (pendingEnvelopeFromHostNode(pendingNode)) return pendingNode
 
     return this.tree.allNodes().find((node) => node.getPending() !== null) ?? null
+  }
+
+  refreshPendingOptions(context: EngineContext): ActionChoiceOption[] | undefined {
+    const host = this.peekPendingHost()
+    return host instanceof ActionNode ? refreshPendingOptions(this._internals(), context, host) : undefined
   }
 
   peekNextUnresolvedNodeId(): string | null {

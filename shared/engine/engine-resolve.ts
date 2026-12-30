@@ -28,6 +28,7 @@ import { rejectProtectedActionCancel } from './protected-action-cancel'
 import { mergeContinuationEvents, recordOwnActionEvents } from './continuation-events'
 import { evaluateTriggerSelect, type TriggerSelectEvaluationOptions } from './trigger-select'
 import {
+  affordableChoiceCandidates,
   appendComputeArgsOptions,
   applyDefaultSourceCardToFlow,
   applyBeforeHostContributions,
@@ -820,10 +821,8 @@ export function engineResolveChoice(
   if (!action) {
     return { type: 'ok' }
   }
-  const executionContext = buildChoiceExecutionContext(
-    context,
-    pendingCursor?.contextSnapshot as Parameters<typeof buildChoiceExecutionContext>[1],
-  )
+  const contextSnapshot = pendingCursor?.contextSnapshot as InteractionContextSnapshot | undefined
+  const executionContext = buildChoiceExecutionContext(context, contextSnapshot)
   executionContext.actionHooks = int.hooks.actionHooks
   executionContext.params = {
     ...(executionContext.params ?? {}),
@@ -896,7 +895,10 @@ export function engineResolveChoice(
       actionContext: { ...doabilityActionContext, skipBeforeTriggers: true },
       resolveAction: actionId => int.registry.get(actionId),
     })
-    if (!doable) {
+    const offered = !committedAction.getBaseChoiceOptions || affordableChoiceCandidates(int.hooks,
+      { ...executionContext, ...pendingEventReadContext(), params: contextSnapshot?.params }, committedAction, committedActionId)
+      .some(({ value }) => value === choice)
+    if (!doable || !offered) {
       const keepIssuedMenu = pendingEnvelope?.request.kind === 'choice'
       return rollbackAndReturn(int, { type: 'fail', errorKey: 'log.buildRoomFail', ...(keepIssuedMenu ? { recoverable: true } : {}) }, keepIssuedMenu ? 'rejected-input' : 'accepted-blocked')
     }
@@ -1000,7 +1002,6 @@ export function engineResolveChoice(
     pendingHost &&
     pendingEnvelope
   ) {
-    const contextSnapshot = pendingCursor?.contextSnapshot as InteractionContextSnapshot | undefined
     applyInteractionRequest(int, {
       targetNode: pendingHost,
       hostNodeId: pendingCursor?.hostNodeId ?? null,

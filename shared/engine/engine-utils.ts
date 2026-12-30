@@ -1155,7 +1155,7 @@ export function appendComputeArgsOptions(
   return extraOptions.length ? { ...request, options: [...request.options, ...extraOptions] } : request
 }
 
-function affordableChoiceCandidates(
+export function affordableChoiceCandidates(
   hooks: HookDispatcher,
   executionContext: ActionExecutionContext,
   action: ActionDefinition,

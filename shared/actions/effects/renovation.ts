@@ -301,6 +301,7 @@ export const renovateHouseAction: ActionDefinition = {
       },
     }
   },
+  committedChoice: (_context, result) => readPendingRenovation(result)?.to,
   completeInternalChildren: ({ player, eventSink }, result) => {
     const renovation = readPendingRenovation(result)
     if (!renovation) return { type: 'ok' }

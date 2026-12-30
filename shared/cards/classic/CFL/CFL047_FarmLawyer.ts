@@ -1,7 +1,9 @@
 import { faceDownOccupationId } from '../../helpers/cards-in-play'
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
+import type { ActionChoiceOption, GameState, PlayerState } from '../../../contract/types'
 import { registerAdHocAction } from '../../../actions/helpers/ad-hoc-action-registry'
+import { refreshChoiceOptions } from '../../../actions/helpers/refresh-choice-options'
 import { gainLeaf } from '../../helpers/pay-gain-node'
 import { readCardExtraData, writeCardExtraData } from '../../helpers/card-state'
 import { cardEffectHandChangedEvent } from '../../../session/private-hand-events'
@@ -9,6 +11,30 @@ import { cardEffectHandChangedEvent } from '../../../session/private-hand-events
 const CARD_ID = 'CFL047_FarmLawyer'
 
 const TRANSFER = 'card_CFL047_FarmLawyer_transfer'
+
+const richerPlayers = (state: GameState, player: PlayerState) =>
+  state.players.filter((other) => other.id !== player.id && other.resources.food > player.resources.food)
+
+const transferOptions = (state: GameState, player: PlayerState): ActionChoiceOption[] =>
+  richerPlayers(state, player).map((other) => ({
+    value: other.id,
+    labelKey: 'ui.interactionSelection',
+    descriptionPreview: {
+      kind: 'action',
+      labelKey: 'actions.gain.name',
+      actor: {
+        playerId: other.id,
+        name: other.name,
+        nameIsDefault: other.nameIsDefault ?? false,
+        index: state.players.indexOf(other),
+      },
+      effectPreview: {
+        kind: 'resourceExchange',
+        resourcesGained: { food: other.resources.food - player.resources.food },
+      },
+    },
+  }))
+
 registerAdHocAction({
   id: TRANSFER,
   nameKey: `cards.${CARD_ID}.name`,
@@ -16,27 +42,12 @@ registerAdHocAction({
   roundAvailable: 1,
   gainPerRound: {},
   canBeExecutedByPlayer: () => true,
+  projectInteractionRequest: ({ state, player, afterAnytime }, request) =>
+    afterAnytime && request.kind === 'choice'
+      ? { request: { ...request, options: refreshChoiceOptions(request.options, transferOptions(state, player)) } }
+      : { request },
   execute: ({ state, player }) => {
-    const options = state.players
-      .filter((other) => other.id !== player.id && other.resources.food > player.resources.food)
-      .map((other) => ({
-        value: other.id,
-        labelKey: 'ui.interactionSelection',
-        descriptionPreview: {
-          kind: 'action' as const,
-          labelKey: 'actions.gain.name',
-          actor: {
-            playerId: other.id,
-            name: other.name,
-            nameIsDefault: other.nameIsDefault ?? false,
-            index: state.players.indexOf(other),
-          },
-          effectPreview: {
-            kind: 'resourceExchange' as const,
-            resourcesGained: { food: other.resources.food - player.resources.food },
-          },
-        },
-      }))
+    const options = transferOptions(state, player)
     if (!options.length || !state.ordinaryCardDecks.occupation.length) return { type: 'ok' }
     return {
       type: 'request',
@@ -45,17 +56,9 @@ registerAdHocAction({
     }
   },
   resolveChoice: ({ state, player, emitPrivateEvent }, choice) => {
-    const other = state.players.find(
-      (other) =>
-        other.id === choice &&
-        other.id !== player.id &&
-        other.resources.food > player.resources.food,
-    )
-    if (
-      !other ||
-      !player.occupationPlayed.includes(CARD_ID) ||
-      !state.ordinaryCardDecks.occupation.length
-    )
+    const other = richerPlayers(state, player).find(({ id }) => id === choice)
+    if (!other) return { type: 'fail', errorKey: 'log.actionFail', recoverable: true }
+    if (!player.occupationPlayed.includes(CARD_ID) || !state.ordinaryCardDecks.occupation.length)
       return { type: 'fail', errorKey: 'log.actionFail' }
     const food = other.resources.food - player.resources.food
     player.occupationPlayed = player.occupationPlayed.filter((id) => id !== CARD_ID)

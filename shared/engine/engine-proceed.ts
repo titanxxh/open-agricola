@@ -38,10 +38,12 @@ import { getCardEffect } from '../cards/card-effects'
 import { incCardUsed } from '../cards/helpers/card-state'
 import type { EngineInternals } from './engine-internals'
 import {
+  affordableChoiceCandidates,
   appendComputeArgsOptions,
   applyDefaultSourceCardToFlow,
   applyBeforeHostContributions,
   applyInteractionRequest,
+  buildChoiceExecutionContext,
   buildPhaseTrailingNodes,
   buildFollowUpNodes,
   buildListenerEvent,
@@ -501,7 +503,7 @@ const pendingEnvelopeChoices = (envelope: PendingEnvelope): ActionChoiceOption[]
 const isInactiveOptionalHost = (node: EngineNode): boolean =>
   node.optional === true && node.optionalActive === false
 
-const optionalExecutionContext = (
+const nodeExecutionContext = (
   int: EngineInternals,
   context: EngineContext,
   actionNode: ActionNode,
@@ -558,7 +560,7 @@ const previewOptionalTrigger = (
   const preview = buildFlowNode({ registry: int.registry, counterRef: { value: 0 } }, flow, offer.child.ownerPlayerId)
   const first = findActionNode(preview)
   if (!first?.sourceCard || first.sourceCard !== offer.child.params.cardId || getCardEffect(first.sourceCard)?.resolveChoice) return undefined
-  const execution = optionalExecutionContext(int, context, first)
+  const execution = nodeExecutionContext(int, context, first)
   const check = { ...execution, ...currentEventReadContext(int) }
   if (!canStartNode(int, check, preview)) return undefined
   const replacement = int.hooks.applyComputeReplace({ ...check, actionId: first.actionId })
@@ -597,7 +599,7 @@ const buildOptionalPrompt = (
   if (!action) {
     throw new Error(`missing action definition: ${actionNode.actionId}`)
   }
-  const executionContext = optionalExecutionContext(int, context, actionNode)
+  const executionContext = nodeExecutionContext(int, context, actionNode)
   const doable = canStartNode(int, { ...executionContext, ...currentEventReadContext(int) }, node)
   const offerable = !doable && node.requiresExplicitChoice === true
     && action.canBeOfferedByPlayer?.(context.state, context.player, executionContext) === true
@@ -778,19 +780,7 @@ const executeDeferredHostAction = (
     commitIfEngineComplete(int, context, blockedResult)
     return { type: 'ok', nodeId: node.id, actionId: node.actionId, sourceCard: node.sourceCard, result: blockedResult }
   }
-  const actionContext = actionContextForNode(node, int)
-  const executionContext: ActionExecutionContext = {
-    ...actionSpaceQueryContext(node),
-    actionHooks: int.hooks.actionHooks,
-    state: context.state,
-    player: context.player,
-    space: resolveExecutionSpace(context.state, context.space, actionContext),
-    params: node.params,
-    sourceCard: node.sourceCard,
-    actionContext,
-    emitPrivateEvent: context.emitPrivateEvent,
-    reportProtectedObservation: context.reportProtectedObservation,
-  }
+  const executionContext = nodeExecutionContext(int, context, node)
   const action = int.registry.get(node.actionId)
   let completedEvents: GameEvent[] | undefined
   if (result.type === 'ok' && action?.completeInternalChildren && !node.deferredHostCommitCompleted) {
@@ -946,6 +936,48 @@ const executeDeferredHostAction = (
   node.resolve(result)
   commitIfEngineComplete(int, context, result)
   return { type: 'ok', nodeId: node.id, actionId: node.actionId, sourceCard: executionContext.sourceCard, result }
+}
+
+const requotePendingPayment = (
+  int: EngineInternals,
+  context: EngineContext,
+  payment: ActionNode,
+  pending: PendingEnvelope,
+): boolean => {
+  const host = int.tree.allNodes().find((node): node is ActionNode => node instanceof ActionNode
+    && node.deferredHostResult !== undefined && node.internalHostNodeId === payment.internalHostNodeId)
+  const action = host && int.registry.get(host.actionId)
+  if (!action?.committedChoice || !action.resolveChoice || host?.deferredHostResult?.type !== 'ok') return true
+  const executionContext = { ...nodeExecutionContext(int, context, host), ...deferredHostEventReadContext(int, host) }
+  const choice = action.committedChoice(executionContext, host.deferredHostResult)
+  if (choice === undefined) return false
+  executionContext.params = { ...executionContext.params, selectedOption: choice }
+  applyComputeCostResults(executionContext, int.hooks.computeCosts({ ...executionContext, actionId: host.actionId }))
+  const result = withInjectedAnytimeResultFlag(
+    action.resolveChoice({ ...executionContext, eventSink: createBufferedEventSink().sink }, choice), executionContext.actionContext)
+  const children = result.type === 'ok' ? result.internalChildren : undefined
+  const quote = children?.beforeHostListeners?.find(child => child.resultKey === payment.internalResultKey)
+  if (!children || !quote) return false
+  payment.params = quote.params
+  payment.setPending({ ...pending, contextSnapshot: { ...(pending.contextSnapshot as InteractionContextSnapshot | undefined), params: quote.params } })
+  host.deferredHostResult = result
+  host.deferredAfterHostCommitChildren = children.afterHostCommitListeners
+  host.deferredAfterHostChildren = children.afterHostListeners
+  return true
+}
+
+export const refreshPendingOptions = (
+  int: EngineInternals,
+  context: EngineContext,
+  host: ActionNode,
+): ActionChoiceOption[] | undefined => {
+  const pending = host.getPending()
+  const action = pending?.pendingActionId ? int.registry.get(pending.pendingActionId) : undefined
+  if (!pending || !action) return undefined
+  if (!action.getBaseChoiceOptions) return requotePendingPayment(int, context, host, pending) ? undefined : []
+  const executionContext = buildChoiceExecutionContext(context, pending.contextSnapshot as InteractionContextSnapshot | undefined)
+  executionContext.space = resolveExecutionSpace(context.state, context.space, executionContext.actionContext)
+  return affordableChoiceCandidates(int.hooks, { ...executionContext, ...currentEventReadContext(int) }, action, action.id)
 }
 
 export function engineProceed(
@@ -1192,7 +1224,8 @@ export function engineProceed(
       if (parent instanceof SequenceNode || parent instanceof ParallelNode) {
         const interrupted = parent.children[parent.children.indexOf(node) + 1]
         const pending = interrupted?.getPending()
-        if (interrupted && pending?.pendingActionId && int.registry.get(pending.pendingActionId)?.projectInteractionRequest) {
+        const action = pending?.pendingActionId ? int.registry.get(pending.pendingActionId) : undefined
+        if (interrupted && pending && (action?.projectInteractionRequest || action?.getBaseChoiceOptions)) {
           interrupted.setPending({ ...pending, refreshAfterAnytime: true })
         }
       }
