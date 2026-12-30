@@ -8,22 +8,23 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onEndHarvest: (state, player) => {
-    if (!canSow(player)) return
     const newbornAnimals = state.harvestBreedSummary?.[player.id]?.animalCount ?? 0
-    if (newbornAnimals <= 0) return
+    const actionContext = {
+      minSelections: 1,
+      maxSelections: newbornAnimals,
+      trueAction: false,
+      autoResolveSingleSelection: true,
+      excludedFields: [],
+      fieldsOnly: true,
+    }
+    if (newbornAnimals <= 0 || !canSow(player, actionContext)) return
     return {
       type: 'leaf',
       actionId: 'sow',
       optional: true,
       promptKey: 'ui.interactionFodderPlanterSow',
       sourceCard: CARD_ID,
-      actionContext: {
-        minSelections: 1,
-        maxSelections: newbornAnimals,
-        trueAction: false,
-        autoResolveSingleSelection: true,
-        excludedFields: [],
-      },
+      actionContext,
     }
   },
 },

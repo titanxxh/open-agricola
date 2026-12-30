@@ -4,6 +4,7 @@ import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import '../../shared/cards/D/D115_FodderPlanter'
 import '../../shared/cards/B/B068_Beanfield'
+import '../../shared/cards/M/M111_NoTillFarming'
 import '../../shared/cards/G/G142_ManureShoveler'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
@@ -183,6 +184,25 @@ describe('D115 Fodder Planter parity', () => {
     expect(player.cardStates.B068_Beanfield?.extraData?.cardFieldStacks).toEqual([{ crop: 'vegetable', remaining: 2 }])
 
     expect(newbornWithBeanfield('grain').response.interaction).not.toMatchObject({ promptKey: 'ui.interactionFodderPlanterSow' })
+  })
+
+  it('D115 S10: a newborn never lets the player sow outside a field', () => {
+    const newbornWithNoTill = (fields: number) => {
+      const session = setup({ grain: 1, fields })
+      const { state } = session.getState()
+      state.players[0]!.minorPlayed = ['M111_NoTillFarming']
+      session.loadState(state)
+      session.performRoundEnd()
+      return { session, response: arrange(session, ['sheep']) }
+    }
+    const noField = newbornWithNoTill(0).response
+    expect(noField.interaction.stateId).toBe('idle')
+    expect(noField.state.players[0]!.resources.grain).toBe(1)
+
+    const { session, response } = newbornWithNoTill(1)
+    const player = enterSow(session, response).state.players[0]!
+    expect(player.resources.grain).toBe(0)
+    expect(player.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
   })
 
   it('D115 S4: the newborn-based sow may be declined', () => {
