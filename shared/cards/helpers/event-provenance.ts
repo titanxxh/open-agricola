@@ -41,6 +41,10 @@ export const hasResourceMovedToPlayer = (
     event.to.playerId === playerId,
   )
 
+export const givingSpaceId = (event: QueryableResourceMovedEvent): string | undefined =>
+  event.from.kind === 'actionSpace' ? event.from.spaceId
+    : event.from.kind === 'supply' && event.reason === 'collect' ? event.sourceActionId : undefined
+
 export const hasResourceMovedFromActionSpace = (
   events: readonly QueryableGameEvent[] | undefined,
   resource: keyof Resource,
@@ -48,7 +52,7 @@ export const hasResourceMovedFromActionSpace = (
 ): boolean =>
   (events ?? []).some((event) =>
     isResourceMovedEvent(event) &&
-    event.from.kind === 'actionSpace' &&
+    givingSpaceId(event) !== undefined &&
     (event.resources[resource] ?? 0) > 0 &&
     predicate(event),
   )
@@ -105,8 +109,17 @@ export const hasActionSpaceAcquisition = (
 ): boolean => {
   const events = context.ownActionEvents ?? context.actionEvents ?? context.transactionEvents
   const playerId = (context.triggerPlayer ?? context.player).id
-  return resources.some(resource => sumActionSpaceMovedToPlayer(events, resource, playerId) > 0)
+  return resources.some(resource =>
+    sumResourceMovedToPlayer(events, resource, playerId, event => givingSpaceId(event) !== undefined) > 0)
 }
+
+export const sumGoodsGivenBySpace = (context: CardListenerContext, resource: keyof Resource): number =>
+  sumResourceMovedToPlayer(
+    context.actionEvents ?? context.transactionEvents,
+    resource,
+    (context.triggerPlayer ?? context.player).id,
+    event => givingSpaceId(event) === context.space?.id,
+  )
 
 export const sumActionSpaceMovedToTriggerPlayer = (
   context: CardListenerContext,

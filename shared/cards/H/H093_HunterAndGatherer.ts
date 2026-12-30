@@ -1,4 +1,4 @@
-import { computeAllowedPlacementSpaces } from '../../actions/helpers/placement-availability'
+import { computePersonPlacements } from '../../actions/helpers/placement-availability'
 import { evaluateWithReservedResources } from '../helpers/reserved-resources'
 import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
@@ -20,7 +20,7 @@ const cardImpl = {
       if (!workers.length || !workers.every(w => s.actionSpaces.some(a => isAccumulationSpace(a) &&
         a.takenBy.some(ref => ref.playerId === p.id && ref.workerId === w.id && !ref.synthetic)))) return
       if (!evaluateWithReservedResources(s, p, { food: 1 }, (state, player) =>
-        computeAllowedPlacementSpaces(state, player, { ignoreWorkerAvailability: true, actionHooks: ctx?.actionHooks }).length > 0)) return
+        computePersonPlacements(state, player, { ignoreWorkerAvailability: true, actionHooks: ctx?.actionHooks }).length > 0)) return
       return supplyWorkerTurnFlow(s, p, CARD_ID, [
         payLeaf({ cardId: CARD_ID, cost: { food: 1 } }), consumeSupplyWorkerTurn(CARD_ID),
       ])

@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
-import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../helpers/event-provenance'
+import { sumGoodsGivenBySpace } from '../helpers/event-provenance'
 import { requireActionHookRegistry, type ActionHookResult } from '../../actions/hooks'
 import { getRenovation, renovateHouseAction } from '../../actions/effects/renovation'
 import { HookDispatcher } from '../../engine/dispatcher'
@@ -12,7 +12,7 @@ type RenovationMaterial = 'clay' | 'stone'
 const collectedMaterial = (context: CardListenerContext): RenovationMaterial | null => {
   for (const material of ['clay', 'stone'] as const) {
     if ((context.space?.gainPerRound?.[material] ?? 0) > 0
-      && sumActionSpaceMovedToTriggerPlayerFromSpace(context, material) > 0) return material
+      && sumGoodsGivenBySpace(context, material) > 0) return material
   }
   return null
 }

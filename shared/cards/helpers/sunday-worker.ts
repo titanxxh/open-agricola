@@ -11,6 +11,7 @@ import type { CardListenerContext } from '../card-listeners'
 import type { CardImpl } from '../registry'
 import { isAccumulationSpace } from './action-space-categories'
 import { readCardExtraData } from './card-state'
+import { givingSpaceId } from './event-provenance'
 import { isJumpChainContains, jumpLeaf } from './jump-leaf'
 import { createRepeatedCollectionLeaf, isSpaceUseCollection } from './partial-take'
 import { payGainFlow } from './pay-gain-node'
@@ -31,7 +32,7 @@ type RepeatStock = {
 const collectedFromSpace = ({ actionEvents, space, player }: CardListenerContext) => {
   let goods: Partial<Resource> = {}
   for (const event of createEventQuery(actionEvents ?? []).filter('resource.moved')) {
-    if (event.reason !== 'collect' || event.from.kind !== 'actionSpace' || event.from.spaceId !== space.id
+    if (event.reason !== 'collect' || givingSpaceId(event) !== space.id
       || event.to.kind !== 'player' || event.to.playerId !== player.id) continue
     goods = mergeResources(goods, event.resources)
   }

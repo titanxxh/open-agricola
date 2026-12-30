@@ -2,16 +2,14 @@ import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import { isSpaceUseCollection } from '../helpers/partial-take'
 import type { CardListenerContext } from '../card-listeners'
-import { sumActionSpaceMovedToTriggerPlayerFromSpace, sumActionSpaceMovedToPlayer } from '../helpers/event-provenance'
+import { hasActionSpaceAcquisition, sumGoodsGivenBySpace } from '../helpers/event-provenance'
 import { payGainActionFlow } from '../helpers/pay-gain-node'
 
 const CARD_ID = 'H103_Pieceworker'
 
 const offer = (ctx: CardListenerContext, partial: boolean) => {
   const keys = (['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable', 'fruit'] as const)
-    .filter(key => partial
-      ? sumActionSpaceMovedToPlayer(ctx.ownActionEvents ?? ctx.actionEvents, key, ctx.player.id) > 0
-      : sumActionSpaceMovedToTriggerPlayerFromSpace(ctx, key) > 0)
+    .filter(key => partial ? hasActionSpaceAcquisition(ctx, [key]) : sumGoodsGivenBySpace(ctx, key) > 0)
   const choices = Array.from({ length: (1 << keys.length) - 1 }, (_, i) => keys.filter((_, j) => (i + 1) & (1 << j)))
     .flatMap(goods => {
       const food = goods.length + Number(goods.includes('vegetable'))

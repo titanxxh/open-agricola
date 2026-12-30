@@ -237,6 +237,8 @@ export type ActionSpaceUseStartedEvent = GameEventBase<'actionSpace.useStarted'>
   spaceId: string
   newPlacement: boolean
   personUse?: PersonUseReceipt
+  ciderWith?: string
+  ciderDraws?: number
   accumulation: Partial<Resource>
   workPhase: boolean
 }

@@ -1,7 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
-import { sumResourceMovedToPlayer } from '../helpers/event-provenance'
+import { givingSpaceId, sumResourceMovedToPlayer } from '../helpers/event-provenance'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B015_CarpentersBench'
@@ -10,9 +10,7 @@ const isWoodAccumulationSpace = (space: CardListenerContext['space']): boolean =
 
 const collectedWood = (context: CardListenerContext): number => {
   const events = context.actionEvents ?? context.transactionEvents
-  return sumResourceMovedToPlayer(events, 'wood', context.player.id, (event) =>
-    event.from.kind === 'actionSpace',
-  )
+  return sumResourceMovedToPlayer(events, 'wood', context.player.id, event => givingSpaceId(event) !== undefined)
 }
 
 const afterCollectListener: CardListenerRegistration = {

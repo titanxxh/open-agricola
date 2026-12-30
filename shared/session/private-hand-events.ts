@@ -14,7 +14,7 @@ export const cardEffectHandChangedEvent = (
   recipientPlayerId: string,
   cardIds: string[],
   cardType: PrivateHandChangedEvent['cardType'],
-  sourceCard: string,
+  sourceCard: string | undefined,
   sourceActionId?: string,
 ): PrivateHandChangedEvent => ({
   schemaVersion: 1,
@@ -23,6 +23,6 @@ export const cardEffectHandChangedEvent = (
   cardIds,
   cardType,
   reason: 'card-effect',
-  sourceCard,
+  ...(sourceCard ? { sourceCard } : {}),
   ...(sourceActionId ? { sourceActionId } : {}),
 })

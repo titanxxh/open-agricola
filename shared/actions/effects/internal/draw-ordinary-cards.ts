@@ -50,15 +50,13 @@ export const drawOrdinaryCardsAction: ActionDefinition = {
 
     const hand = handFor(player, cardType)
     hand.push(...drawn)
-    if (sourceCard) {
-      emitPrivateEvent?.(cardEffectHandChangedEvent(
-        player.id,
-        [...hand],
-        cardType,
-        sourceCard,
-        typeof mergedParams.sourceActionId === 'string' ? mergedParams.sourceActionId : undefined,
-      ))
-    }
+    emitPrivateEvent?.(cardEffectHandChangedEvent(
+      player.id,
+      [...hand],
+      cardType,
+      sourceCard,
+      typeof mergedParams.sourceActionId === 'string' ? mergedParams.sourceActionId : undefined,
+    ))
     return { type: 'ok', extraData: { drawnCards: drawn, cardType } }
   },
 }

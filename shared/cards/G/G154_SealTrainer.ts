@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
-import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../helpers/event-provenance'
+import { sumGoodsGivenBySpace } from '../helpers/event-provenance'
 import { getStoredResource } from '../helpers/card-storage'
 import { payGainFlow, bonusVpLeaf, payLeaf } from '../helpers/pay-gain-node'
 import { TRAVELING_PLAYERS_SPACE_IDS } from '../helpers/action-space-categories'
@@ -12,7 +12,7 @@ const cardImpl = {
   listeners: [{
     id: CARD_ID + '-store', cardIds: [CARD_ID], actionSpaces: ['fishing'], phases: ['after'],
     handler: ctx => {
-      const food = sumActionSpaceMovedToTriggerPlayerFromSpace(ctx, 'food')
+      const food = sumGoodsGivenBySpace(ctx, 'food')
       if (food && ctx.player.resources.food >= food) return { sourceCard: CARD_ID, flow: payGainFlow({
         cardId: CARD_ID, cost: { food }, followUp: [{ type: 'leaf', actionId: 'store-on-card', sourceCard: CARD_ID, params: { food } }],
       }) }

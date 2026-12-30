@@ -3,6 +3,7 @@ import type { CardImpl } from '../registry'
 import type { PlayerState, Resource } from '../../contract/types'
 import { createEventQuery } from '../../events/query'
 import { playerHasCardCapability } from '../helpers/card-type'
+import { givingSpaceId } from '../helpers/event-provenance'
 import { gainLeaf } from '../helpers/pay-gain-node'
 
 const CARD_ID = 'F146_SculptorsSon'
@@ -18,7 +19,7 @@ const cardImpl = {
     handler: ({ player, space, actionSpaceUse, ownActionEvents, actionEvents }) => {
       if (!actionSpaceUse?.personUse) return
       const received = new Set(createEventQuery(ownActionEvents ?? actionEvents ?? []).filter('resource.moved')
-        .filter(event => event.from.kind === 'actionSpace' && event.from.spaceId === space.id
+        .filter(event => givingSpaceId(event) === space.id
           && event.to.kind === 'player' && event.to.playerId === player.id)
         .flatMap(event => Object.entries(event.resources).flatMap(([good, amount]) => (amount ?? 0) > 0 ? [good] : [])))
       const bonus = BONUSES.find(({ good, owned }) => received.size === 1 && received.has(good) && owned(player))

@@ -62,7 +62,7 @@ export const createRepeatedCollectionLeaf = (sourceCard: string, targetSpaceId: 
 
 export const collectTakeAmount = (context: CollectStepContext, resource: ResourceKey): number => {
   const take = resolveCollection(context)
-  return take.type === 'ok' ? take.gained[resource] ?? 0 : 0
+  return take.type === 'ok' ? take.taken[resource] ?? 0 : 0
 }
 
 export const isSpaceUseCollection = (

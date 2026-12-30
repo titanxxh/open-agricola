@@ -870,6 +870,12 @@ const mapParentMotherScheduled = (
   },
 })
 
+const drinkLogKey = (own: boolean, draws?: number): string => {
+  if (own) return draws === 0 ? 'log.drinkAloneNoCard' : 'log.drinkAlone'
+  if (draws === 0) return 'log.drinkWithFriendNoCard'
+  return draws === 1 ? 'log.drinkWithFriendOneCard' : 'log.drinkWithFriend'
+}
+
 const presentationRows = (
   event: GameEvent,
   entries: readonly LogEntry[],
@@ -987,6 +993,20 @@ export const buildLogPresentationPlan = (
             action: `cards.${event.sourceCardId}.name`,
             cardId: event.sourceCardId,
             placementOrdinal: event.placementOrdinal,
+          },
+        }])
+      }
+
+      if (event.type === 'actionSpace.useStarted' && event.ciderWith) {
+        const own = event.ciderWith === event.actorPlayerId
+        return presentationRows(event, [{
+          key: drinkLogKey(own, event.ciderDraws),
+          playerId: event.actorPlayerId,
+          ...(own ? {} : { playerRefs: { friend: event.ciderWith } }),
+          params: {
+            player: playerName(ctx, event.actorPlayerId),
+            ...(own ? {} : { friend: playerName(ctx, event.ciderWith) }),
+            space: actionName(ctx, event.spaceId),
           },
         }])
       }

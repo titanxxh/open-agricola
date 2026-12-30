@@ -2,7 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import { hasInactiveWorkerInSupply } from '../../domain/player'
 import { animalKeysForState } from '../../contract/animals'
-import { computeAllowedPlacementSpaces } from '../../actions/helpers/placement-availability'
+import { computePersonPlacements } from '../../actions/helpers/placement-availability'
 import { evaluateWithReservedResources } from '../helpers/reserved-resources'
 import { consumeSupplyWorkerTurn, supplyWorkerTurnFlow } from '../helpers/supply-worker-flow'
 import { payLeaf } from '../helpers/pay-gain-node'
@@ -20,7 +20,7 @@ const cardImpl = {
       if (!hasInactiveWorkerInSupply(player) || isCardFlagged(player, CARD_ID)) return
       const choices = animalKeysForState(state)
         .filter(key => evaluateWithReservedResources(state, player, { [key]: 1 }, (s, p) =>
-          computeAllowedPlacementSpaces(s, p, { ignoreWorkerAvailability: true, actionHooks: ctx?.actionHooks }).length > 0))
+          computePersonPlacements(s, p, { ignoreWorkerAvailability: true, actionHooks: ctx?.actionHooks }).length > 0))
         .map(key => payLeaf({ cardId: CARD_ID, cost: { [key]: 1 } }))
       if (choices.length) return supplyWorkerTurnFlow(state, player, CARD_ID, [
         choices.length === 1 ? choices[0]! : { type: 'xor', children: choices },

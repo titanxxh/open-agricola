@@ -1,7 +1,7 @@
 import { isDevRoomId, roomIdFromQuery } from '../utils/game-room-url'
 export { isDevModeAllowedFromQuery } from '../utils/game-room-url'
 import { extendedResourceKeyList, roundCardActionIds } from '../../shared/contract/state-constants'
-import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../../shared/contract/placement-constants'
+import { CIDER_CHOICE_PREFIX, OCCUPIED_SPACE_CHOICE_PREFIX } from '../../shared/contract/placement-constants'
 import { seasonActionIds } from '../../shared/projections/season-actions'
 import type { ActionChoiceOption, ActionSpace, FarmTilePosition, GameState, PlayerState, Resource } from '../../shared/contract/types'
 import { parsePositionKey, positionKey } from '../../shared/domain/farm'
@@ -125,7 +125,7 @@ export const buildPlaceFarmerChoiceMap = (
   options: readonly ActionChoiceOption[] | undefined,
 ): Map<string, ActionChoiceOption> => {
   if (promptKey !== 'ui.interactionPlaceFarmerExtra') return new Map()
-  const entries = (options ?? []).map((option) => {
+  const entries = (options ?? []).filter(({ value }) => !value.startsWith(CIDER_CHOICE_PREFIX)).map((option) => {
     const spaceId = option.value.startsWith(OCCUPIED_SPACE_CHOICE_PREFIX)
       ? option.value.slice(OCCUPIED_SPACE_CHOICE_PREFIX.length)
       : option.value

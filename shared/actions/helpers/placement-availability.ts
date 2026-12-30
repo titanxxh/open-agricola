@@ -4,17 +4,20 @@ import { canSpaceAcceptWorker, filterActionSpacesByIds, findActionSpaceById, isS
 import { canMoorWorkerEnterSpace } from '../../moor/heating'
 import { getMatchingListeners, executeCardListener, listenerOwnerOptions } from '../../cards/card-listeners'
 import { resetComputeReplaceGuards } from '../../engine/replace-guard'
-import { requireActionHookRegistry } from '../hooks'
+import { requireActionHookRegistry, type ActionHookResult } from '../hooks'
 import { isPlacementActionDoableInFlowContext } from '../flow'
 import { getActionDefinition } from '../action-definition-lookup'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from './placement-constants'
 import { readActionSnapshotExtraData } from '../../cards/helpers/action-snapshot'
 import { withoutLastRoundPlacement } from '../../cards/helpers/round-placement'
 import { evaluateWithReservedResources } from '../../cards/helpers/reserved-resources'
+import { readCurrentSpaceUse, type SpaceUseHistory } from '../../domain/action-space-use'
+import { canDrinkOnSpace, ciderPlacementOption, withPrintedGoods } from '../../irrigation/cider-placement'
 
 export type AllowedPlacement = {
   spaceId: string
   allowOccupied: boolean
+  withCider?: true
   option?: ActionChoiceOption
 }
 
@@ -154,15 +157,17 @@ const placementGrants = (
     .map(entry =>
       executeCardListener(entry.registration, listenerContext, listenerOwnerOptions(entry)),
     )
-    .filter((r): r is import('../hooks').ActionHookResult => Boolean(r))
+    .filter((r): r is ActionHookResult => Boolean(r))
 
   return [...actionResults, ...listenerResults]
 }
 
 export const otherOccupiedSpaceGrants = (
-  { state, player, space, actionHooks, actionSpaceUse, actionContext }: ActionExecutionContext,
+  context: ActionExecutionContext & SpaceUseHistory,
   sourceCard: string,
-) => {
+): ActionHookResult[] => {
+  const { state, player, space, actionHooks, actionSpaceUse, actionContext } = context
+  if (readCurrentSpaceUse(context, space.id)?.use.ciderWith) return [{}]
   const workerId = actionSpaceUse?.personUse?.workerId ?? actionContext?.placedWorkerId
     ?? readActionSnapshotExtraData<string>(player, 'placedWorkerId')
   const prior = {
@@ -219,3 +224,25 @@ export function computeAllowedPlacementSpaces(
   }
   return merged
 }
+
+export const findCiderPlacement = (
+  state: GameState,
+  player: PlayerState,
+  space: ActionSpace,
+  contextOverrides: PlacementContextOverrides,
+): AllowedPlacement | undefined => {
+  if (!canDrinkOnSpace(state, player, space)) return undefined
+  const stocked = withPrintedGoods(state, space)
+  return canPlaceWorkerOnSpace(stocked.state, player, stocked.space, { ...contextOverrides, allowOccupied: true, reserve: { cider: 1 } })
+    ? { spaceId: space.id, allowOccupied: true, withCider: true, option: ciderPlacementOption(space) }
+    : undefined
+}
+
+export const computePersonPlacements = (
+  state: GameState,
+  player: PlayerState,
+  contextOverrides: PlacementContextOverrides,
+): AllowedPlacement[] => [
+  ...computeAllowedPlacementSpaces(state, player, contextOverrides),
+  ...state.actionSpaces.flatMap(space => findCiderPlacement(state, player, space, contextOverrides) ?? []),
+]

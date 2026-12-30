@@ -749,7 +749,7 @@ export type ProtectedObservation = {
   | { kind: 'hidden-information'; knownCandidateRandom?: never }
 )
 
-export type ActionSpaceUseContext = { newPlacement: boolean; personUse?: PersonUseReceipt; useId?: string }
+export type ActionSpaceUseContext = { newPlacement: boolean; personUse?: PersonUseReceipt; useId?: string; ciderWith?: string; ciderDraws?: number }
 
 export type TurnScopeProjection = { kind: 'next-turn'; playerId: string }
 

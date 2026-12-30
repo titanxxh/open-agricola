@@ -2,6 +2,7 @@ import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
 import type { GameState, PlayerState, Resource, ActionFlow } from '../../../contract/types'
 import { readCardExtraData, writeCardExtraData } from '../../helpers/card-state'
+import { givingSpaceId } from '../../helpers/event-provenance'
 import { payGainActionFlow } from '../../helpers/pay-gain-node'
 import { futureMeeplesNode } from '../../../actions/effects/internal/future-meeples'
 import { registerAdHocAction } from '../../../actions/helpers/ad-hoc-action-registry'
@@ -96,10 +97,10 @@ const cardImpl = {
               (e) =>
                 e.to.kind === 'player' &&
                 e.to.playerId === context.player.id &&
-                (e.from.kind === 'actionSpace' ||
+                (givingSpaceId(e) !== undefined ||
                   (e.from.kind === 'player' &&
                     transaction.some(
-                      (t) => t.from.kind === 'actionSpace' && (t.resources[resource] ?? 0) > 0,
+                      (t) => givingSpaceId(t) !== undefined && (t.resources[resource] ?? 0) > 0,
                     ))),
             )
             .reduce((n, e) => n + (e.resources[resource] ?? 0), 0)

@@ -56,6 +56,24 @@ it('renders the same localized Guest rows and portraits from the snapshot or rep
   checkRows()
 })
 
+it('names the space and both players of a cider entry', () => {
+  const locale = 'cider-log-fixture'
+  registerLanguagePack({ version: 1, locale, messages: {
+    'log.drinkWithFriend': '{player} drinks with {friend} at {space}',
+    'actions.fishing.name': 'Fishing',
+  } })
+  const event: GameEvent = {
+    schemaVersion: 1, id: 'cider', occurrenceId: 'cider', seq: 1, round: 2, phase: 'work', visibility: 'public', actorPlayerId: 'p1',
+    type: 'actionSpace.useStarted', useId: 'use', spaceId: 'fishing', newPlacement: true, ciderWith: 'p2', ciderDraws: 2,
+    accumulation: { food: 1 }, workPhase: true,
+  }
+  const log = eventsToLogEntries([event], {
+    playerNames: { p1: 'Player 1', p2: 'Player 2' }, actionNames: { fishing: 'actions.fishing.name' },
+  })
+  const { container } = render(<ActionLog locale={locale} log={log} playerNames={{ p1: 'Alice', p2: 'Bob' }} currentRound={2} />)
+  expect(container).toHaveTextContent('Alice drinks with Bob at Fishing')
+})
+
 it.each(['zh', 'en'] as const)('renders summer grain provenance in its single result row in %s', locale => {
   const event: GameEvent = {
     schemaVersion: 1, id: 'summer-grain', occurrenceId: 'summer-grain', seq: 1,

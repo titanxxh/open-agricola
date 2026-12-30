@@ -52,7 +52,7 @@ const eventKeysByType: Record<string, readonly string[]> = {
   'farm.animalBred': ['animals', 'source'],
   'worker.placed': ['workerId', 'spaceId', 'viaCardId'],
   'worker.useCompleted': ['workerId', 'placementOrdinal'],
-  'actionSpace.useStarted': ['useId', 'spaceId', 'newPlacement', 'personUse', 'accumulation', 'workPhase'],
+  'actionSpace.useStarted': ['useId', 'spaceId', 'newPlacement', 'personUse', 'ciderWith', 'ciderDraws', 'accumulation', 'workPhase'],
   'anytime.completed': ['anytimeActionId', 'activationId', 'parentActivationId', 'turn'],
   'worker.returned': ['workers', 'to'],
   'worker.promoted': ['playerId', 'workerId', 'from', 'to'],
@@ -599,6 +599,8 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
       assertStringField(event.spaceId, 'spaceId')
       if (typeof event.newPlacement !== 'boolean' || typeof event.workPhase !== 'boolean') throw new Error('Invalid space-use qualification')
       assertResourceMap(event.accumulation, 'accumulation')
+      assertOptionalStringField(event.ciderWith, 'ciderWith')
+      assertOptionalFiniteNumberField(event.ciderDraws, 'ciderDraws')
       if (event.personUse !== undefined) {
         const receipt = assertRecord(event.personUse, 'personUse')
         assertOnlyKeys(receipt, ['workerId', 'placementOrdinal'], 'personUse')

@@ -3,6 +3,7 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import type { ActionChoiceOption, ActionFlow } from '../../contract/types'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../../actions/effects/place-farmer'
+import { createEventQuery } from '../../events/query'
 import { isCardFlagged } from '../helpers/card-state'
 import { getRoundPersonPlacementOrder } from '../helpers/round-placement'
 import { isSpaceOccupied } from '../../domain/space'
@@ -17,6 +18,9 @@ const getSecondFarmerSpaceId = (context: CardListenerContext): string | null => 
 }
 
 const MEETING_PLACE_IDS = new Set(['meeting-place', 'meeting-place-solo'])
+
+const enteredWithCider = ({ ownActionEvents, actionEvents }: CardListenerContext): boolean =>
+  createEventQuery(ownActionEvents ?? actionEvents ?? []).has('actionSpace.useStarted', use => use.ciderWith !== undefined)
 
 const setFlagLeaf = (): ActionFlow => ({
   type: 'leaf',
@@ -61,7 +65,7 @@ const afterPlaceFarmerListener: CardListenerRegistration = {
     if (placedFarmers < 3) return
     const secondSpaceId = getSecondFarmerSpaceId(context)
     if (!secondSpaceId) return
-    if (context.space?.id === secondSpaceId) {
+    if (context.space?.id === secondSpaceId && !enteredWithCider(context)) {
       return {
         flow: {
           type: 'seq',

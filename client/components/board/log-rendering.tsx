@@ -241,7 +241,7 @@ export const prepareLogEntry = (
   if (params && (entry.key === 'log.guestGranted' || entry.key === 'log.guestVoided') && typeof params.cardId === 'string') {
     params.card = resolveCardDisplayName(locale, params.cardId)
   }
-  if (params && entry.key === 'log.guestDispatched' && typeof params.space === 'string') {
+  if (params && typeof params.space === 'string') {
     params.space = resolveMaybeTranslationKey(locale, params.space)
   }
   if (params && entry.key === 'log.cardTriggered') {

@@ -2,7 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
-import { sumResourceMovedFromActionSpace } from '../helpers/event-provenance'
+import { givingSpaceId, sumResourceMovedToPlayer } from '../helpers/event-provenance'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C052_HuntsmansHat'
@@ -17,9 +17,7 @@ const huntsmansHatListener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (!(TRACKED_ACTIONS as readonly string[]).includes(context.actionId)) return
     const events = context.actionEvents ?? context.transactionEvents
-    const gained = sumResourceMovedFromActionSpace(events, 'boar', (event) =>
-      event.to.kind === 'player' && event.to.playerId === context.player.id,
-    )
+    const gained = sumResourceMovedToPlayer(events, 'boar', context.player.id, event => givingSpaceId(event) !== undefined)
     if (gained <= 0) return
     return {
       flow: gainLeaf(CARD_ID, { food: gained }),

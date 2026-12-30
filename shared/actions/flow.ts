@@ -171,7 +171,7 @@ const afterCollection = (
   if (typeof flow.actionContext?.targetSpaceId !== 'string') return
   const take = resolveCollection({ state: context.state, actionContext: flow.actionContext })
   if (take.type === 'fail') return
-  const { source, gained } = take
+  const { source, taken: gained } = take
   const space = { ...source, resources: { ...source.resources } }
   const player = { ...context.player, resources: { ...context.player.resources } }
   transferCollection(player, space, gained)

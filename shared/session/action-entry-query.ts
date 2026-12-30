@@ -1,7 +1,7 @@
 import type { PersonUseReceipt } from '../contract/person-use'
 import type { ActionHookRegistry } from '../actions/hooks'
 import type { ActionSpace, GameState, PlayerState } from '../contract/types'
-import { canEnterSpace, computeAllowedPlacementSpaces } from '../actions/helpers/placement-availability'
+import { canEnterSpace, computeAllowedPlacementSpaces, computePersonPlacements, findCiderPlacement } from '../actions/helpers/placement-availability'
 import { addLinkedSpaceBlocks, addWorkerRef, isSpaceBlocked, isSpaceOccupied } from '../domain/space'
 import { recordActionSnapshot, writeActionSnapshotExtraData } from '../cards/helpers/action-snapshot'
 import { recordRoundPlacement } from '../cards/helpers/round-placement'
@@ -75,6 +75,7 @@ export const canProjectActionEntry = (
   space: ActionSpace,
   options: ActionEntryAvailabilityOptions,
 ): boolean => {
+  if (findCiderPlacement(state, player, space, options)) return true
   if (!canEnterSpace(space, player, state)) return false
   if (!canMoorWorkerEnterSpace(state, player, space.id)) return false
   if (isSpaceBlocked(space)) return false
@@ -91,7 +92,7 @@ export const computeActionEntryAvailability = (
   options: ActionEntryAvailabilityOptions,
 ): Record<string, boolean> => {
   const allowedPlacementSpaceIds = new Set(
-    computeAllowedPlacementSpaces(state, player, {
+    computePersonPlacements(state, player, {
       actionHooks: options.actionHooks,      isActionDoable: options.isActionDoable,
     }).map((entry) => entry.spaceId),
   )

@@ -12,6 +12,7 @@ import {
 import { buildMoorSpecialActionFlow, MOOR_SPECIAL_ACTION_CHOICE_ACTION_ID } from '../../moor/special-action-flow.ts'
 import type { MoorSpecialActionId } from '../../moor/types.ts'
 import { computeHeatingRequirement, hasHealthyWorkerAtHome, selectWorkerForMoorAction } from '../../moor/heating.ts'
+import { findCiderPlacement } from '../../actions/helpers/placement-availability.ts'
 import { applyActionPlacement, canEnterActionSpace } from '../action-entry-query.ts'
 import { endTurnScope, recordActionSnapshot, readActionSnapshotExtraData, setTurnWindow } from '../../cards/helpers/action-snapshot.ts'
 import { collectBeforeActionSpaceUseFlows } from '../../cards/card-listeners.ts'
@@ -117,6 +118,27 @@ export const startPlayerOrder = (state: GameState): number[] => {
   return state.players.map((_, offset) => (startIdx + offset) % state.players.length)
 }
 
+const startOccupiedSpaceEntry = (core: GameCore, playerIndex: number, player: PlayerState, spaceId: string): SessionResponse => {
+  core.appendCommandEntryHistory(true)
+  core.setTurnOwner(playerIndex)
+  player._activeActionBonusSources = []
+  core.setActionStartPlayerSnapshot(core.cloneSessionPlayer(player))
+  core.resetActionResultDetails()
+  recordActionSnapshot(player, core.allocActionToken())
+  core.pushEngineFrame({
+    ...core.buildAdhocEngineFrame('place-farmer', undefined, {
+      type: 'leaf', actionId: 'place-farmer', actionContext: { constraints: [spaceId], occupiedEntry: true },
+    }),
+    ownerPlayerIndex: playerIndex,
+    spaceId: '__subflow:top-level',
+    stageResume: null,
+    deferredPlayerSwitch: null,
+    reason: 'top-level',
+  })
+  core.driveEngineSteps()
+  return core.emitResponse()
+}
+
 export const takeAction = (
   core: GameCore,
   playerIndex: number,
@@ -136,6 +158,10 @@ export const takeAction = (
   if (!player) return core.emitResponse(false, 'no workers available')
   const space = findActionSpaceById(state, spaceId)
   if (!space) return core.emitResponse(false, 'space unavailable')
+  if (findCiderPlacement(state, player, space, {
+    actionHooks: core.actionHooks,
+    isActionDoable: (entry, baseDoable) => core.applyIsDoableCheck(player, entry, baseDoable),
+  })) return startOccupiedSpaceEntry(core, playerIndex, player, spaceId)
   if (!canEnterActionSpace(state, player, space, {
     actionHooks: core.actionHooks,
     vetoesAction: (entry) => core.listenersVetoIsDoableCheck(player, entry),
