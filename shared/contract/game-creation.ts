@@ -13,6 +13,7 @@ export type SoloCreationConfiguration = {
   enableThroughTheSeasons: boolean
   enableFarmersOfTheMoor: boolean
   enableMoorBalanceRules: boolean
+  enableIrrigation?: boolean
 }
 
 const object = (value: unknown): value is Record<string, unknown> =>
@@ -27,6 +28,7 @@ export const isSoloCreationConfiguration = (value: unknown): value is SoloCreati
   && typeof value.enableThroughTheSeasons === 'boolean' && typeof value.enableFarmersOfTheMoor === 'boolean'
   && typeof value.enableMoorBalanceRules === 'boolean'
   && (!value.enableMoorBalanceRules || value.enableFarmersOfTheMoor)
+  && (value.enableIrrigation === undefined || typeof value.enableIrrigation === 'boolean')
   && Array.isArray(value.customCardIds) && value.customCardIds.every(id => typeof id === 'string')
   && (value.deckIds === undefined || (Array.isArray(value.deckIds) && value.deckIds.every(id => typeof id === 'string')))
 

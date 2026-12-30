@@ -40,6 +40,11 @@ export type InteractionPresentationPlan =
       pendingChoice: PendingChoice
     }
   | {
+      kind: 'farm-canal-selection'
+      farm: FarmSelectionByType<'canal'>
+      pendingChoice: PendingChoice
+    }
+  | {
       kind: 'farm-room-selection'
       farm: FarmSelectionByType<'room'>
       pendingChoice: PendingChoice
@@ -147,6 +152,7 @@ export type InteractionSubmitDraft = {
   fenceEdges?: readonly string[]
   palisadeEdges?: readonly string[]
   fenceSources?: Record<string, string>
+  canalEdges?: readonly string[]
   roomTiles?: readonly FarmTilePosition[]
   stableTiles?: readonly FarmTilePosition[]
   specialStable?: FarmTilePosition | null
@@ -284,6 +290,7 @@ export const buildInteractionPresentationPlan = (
   if (interaction.request.kind === 'farm-select') {
     const farm = interaction.request.farm
     if (farm.farmType === 'fence') return { kind: 'farm-fence-selection', farm, pendingChoice }
+    if (farm.farmType === 'canal') return { kind: 'farm-canal-selection', farm, pendingChoice }
     if (farm.farmType === 'room') return { kind: 'farm-room-selection', farm, pendingChoice }
     if (farm.farmType === 'stable') return { kind: 'farm-stable-selection', farm, pendingChoice }
     if (farm.farmType === 'plow') return { kind: 'farm-plow-selection', farm, pendingChoice }
@@ -553,6 +560,13 @@ const buildInteractionSubmitCommandUnchecked = (
           farm.fenceSource,
           fenceSources,
         ),
+      }
+    }
+    if (farm.farmType === 'canal') {
+      return {
+        kind: 'commitSelection',
+        playerIndex: interaction.playerIndex,
+        payload: { edges: [...(draft.canalEdges ?? [])] },
       }
     }
     if (farm.farmType === 'room') {

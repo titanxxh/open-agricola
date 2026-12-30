@@ -179,6 +179,7 @@ export class RoomHistoryStore {
         enableParentCards: snapshot.state.enableParentCards,
         enableThroughTheSeasons: snapshot.state.enableThroughTheSeasons,
         enableFarmersOfTheMoor: snapshot.state.enableFarmersOfTheMoor,
+        enableIrrigation: snapshot.state.enableIrrigation,
         enableCommunityDeck: snapshot.state.enableCommunityDeck,
         players: snapshot.state.players.map(({ name, nameIsDefault, color }) => ({ name, nameIsDefault, color })),
       } }) : undefined,

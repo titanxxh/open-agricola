@@ -45,6 +45,7 @@ export type ActionDetailEffects = {
   renovate?: { from: PlayerState['houseType']; to: PlayerState['houseType'] }
   fencing?: number
   palisading?: number
+  buildCanals?: number
   improvements?: string[]
   minorImprovements?: string[]
   startPlayer?: boolean

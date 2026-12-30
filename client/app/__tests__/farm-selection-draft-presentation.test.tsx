@@ -35,6 +35,37 @@ describe('useFarmSelectionDraftPresentation', () => {
     expect(result.current.submitDraft.roomTiles).toEqual([{ row: 0, col: 2 }])
   })
 
+  it('offers only canals that extend the network and drops canals cut off by a removal', () => {
+    const plan: InteractionPresentationPlan = { kind: 'farm-canal-selection', pendingChoice,
+      farm: { farmType: 'canal', selectableEdges: ['H-1-4', 'H-1-3', 'V-0-4', 'V-1-4', 'H-2-4', 'H-1-2'], maxSelections: 3 } }
+    const { result, rerender } = renderHook(({ plan }) => useFarmSelectionDraftPresentation({
+      interactionPresentationPlan: plan, locale: 'en',
+      displayPlayer: { ...player('p1'), canals: [], roomTiles: [{ row: 1, col: 0 }, { row: 2, col: 0 }] },
+    }), { initialProps: { plan } })
+    expect([...result.current.farmBoardDraft.canalSelectableSet].toSorted()).toEqual(['H-1-4', 'H-2-4'])
+
+    act(() => result.current.controls.toggleCanalEdge('H-1-4'))
+    expect([...result.current.farmBoardDraft.canalSelectableSet].toSorted())
+      .toEqual(['H-1-3', 'H-1-4', 'H-2-4', 'V-0-4', 'V-1-4'])
+    act(() => result.current.controls.toggleCanalEdge('H-1-3'))
+    act(() => result.current.controls.toggleCanalEdge('H-2-4'))
+    expect(result.current.submitDraft.canalEdges).toEqual(['H-1-4', 'H-1-3', 'H-2-4'])
+    expect(result.current.interactionBarDraft).toMatchObject({ pendingCanalEdgesLength: 3, maxCanalSelections: 3 })
+    expect([...result.current.farmBoardDraft.canalSelectableSet].toSorted()).toEqual(['H-1-3', 'H-1-4', 'H-2-4'])
+
+    act(() => result.current.setSubmitError('canal', 'CANAL_NOT_CONNECTED'))
+    expect(result.current.interactionBarDraft.canalErrorText)
+      .toBe('New canals must connect to the river or to one of your canals')
+    act(() => result.current.controls.toggleCanalEdge('H-1-4'))
+    expect(result.current.submitDraft.canalEdges).toEqual(['H-2-4'])
+    expect(result.current.interactionBarDraft.canalErrorText).toBeNull()
+
+    rerender({ plan: structuredClone(plan) })
+    expect(result.current.submitDraft.canalEdges).toEqual(['H-2-4'])
+    rerender({ plan: { ...plan, farm: { farmType: 'canal', selectableEdges: ['H-1-4'], maxSelections: 1 } } })
+    expect(result.current.submitDraft.canalEdges).toEqual([])
+  })
+
   it('localizes generated fence donors and updates them when the language changes', () => {
     const plan: InteractionPresentationPlan = { kind: 'farm-fence-selection', pendingChoice,
       farm: { farmType: 'fence', selectableEdges: ['H-0-0'],
@@ -219,6 +250,7 @@ describe('useFarmSelectionDraftPresentation', () => {
       fenceEdges: [],
       palisadeEdges: [],
       fenceSources: {},
+      canalEdges: [],
       roomTiles: [],
       stableTiles: [],
       specialStable: null,

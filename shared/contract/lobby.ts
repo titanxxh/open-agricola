@@ -1,7 +1,7 @@
 import type { GameState, PlayerState } from './types'
 
 export type LobbyExpansion = keyof Pick<GameState,
-  'enableParentCards' | 'enableThroughTheSeasons' | 'enableFarmersOfTheMoor' | 'enableCommunityDeck'>
+  'enableParentCards' | 'enableThroughTheSeasons' | 'enableFarmersOfTheMoor' | 'enableIrrigation' | 'enableCommunityDeck'>
 
 export type LobbyGameProgress = { phase: 'playing'; round: number }
   | { phase: Exclude<GameState['phase'], 'playing'> }

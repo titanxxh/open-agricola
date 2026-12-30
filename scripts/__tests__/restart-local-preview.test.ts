@@ -103,6 +103,16 @@ describe('restart-local preview mode', () => {
     expect(script).toContain('&enableFarmersOfTheMoor=true&allowIncompleteFarmersOfTheMoorMinorDeal=true')
   })
 
+  it('documents and wires --irrigation for fixed dev rooms', () => {
+    expect(script).toContain('[--irrigation]')
+    expect(script).toMatch(/IRRIGATION_ENABLED=0/)
+    expect(script).toMatch(/--irrigation\)\s*IRRIGATION_ENABLED=1/s)
+    expect(script).toContain('DEV_ENABLE_IRRIGATION="$([ "$IRRIGATION_ENABLED" -eq 1 ] && echo true || echo false)"')
+    expect(script).toContain('&enableIrrigation=true')
+    expect(script).toContain('dev_rooms_without_variant irrigation')
+    expect(scanner).toContain('state?.enableIrrigation')
+  })
+
   it('documents and wires --snake for fixed dev rooms', () => {
     expect(script).toContain('[--snake]')
     expect(script).toMatch(/SNAKE_ENABLED=0/)

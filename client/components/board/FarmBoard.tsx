@@ -456,6 +456,9 @@ export type FarmBoardView = {
   pendingPalisadeSet?: Set<string>
   existingFenceSet: Set<string>
   fenceSelectableSet: Set<string>
+  waterways?: ReadonlyMap<string, 'river' | 'canal'>
+  pendingCanalSet?: ReadonlySet<string>
+  canalSelectableSet?: ReadonlySet<string>
   fencePlacementMode?: 'fence' | 'palisade'
   isSelectingMinor: boolean
   isSelectingOccupation: boolean
@@ -493,6 +496,7 @@ export type FarmBoardActions = {
   togglePlowTile: (tile: FarmTilePosition) => void
   updateSowSelection: (tile: FarmTilePosition, value: string) => void
   toggleFenceEdge: (edgeId: string) => void
+  toggleCanalEdge?: (edgeId: string) => void
   adjustReorgAnimal: (
     zoneId: string,
     animalType: AnimalType,
@@ -871,6 +875,9 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
     pendingPalisadeSet,
     existingFenceSet,
     fenceSelectableSet,
+    waterways,
+    pendingCanalSet,
+    canalSelectableSet,
     fencePlacementMode,
     isSelectingMinor,
     isSelectingOccupation,
@@ -896,6 +903,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
     togglePlowTile,
     updateSowSelection,
     toggleFenceEdge,
+    toggleCanalEdge,
     adjustReorgAnimal,
     setViewPlayerId,
     resolveChoice,
@@ -1692,6 +1700,9 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
           const isPendingPalisade =
             isInteractive && edgeId && !!pendingPalisadeSet && pendingPalisadeSet.has(edgeId)
           const isPending = isPendingFence || isPendingPalisade
+          const isPendingCanal = isInteractive && !!pendingCanalSet?.has(edgeId)
+          const isCanalSelectable = isInteractive && !!canalSelectableSet?.has(edgeId)
+          const water = isPendingCanal ? 'pending' : waterways?.get(edgeId)
           const isActive = isExisting || isPending
           const blockedForPalisade =
             fencePlacementMode === 'palisade' && !!edgeId && !isFarmyardBorderEdge(displayPlayer, edgeId)
@@ -1730,12 +1741,22 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                 cell.type === 'fence-h' ? 'fence-hor' : 'fence-ver'
               }${isActive ? ' active' : ''}${
                 isPending ? ' selected' : ''
-              }${segmentType ? ' ' + segmentType : ''}${isSelectable ? ' selectable' : ''}${blockedForPalisade ? ' palisade-disabled' : ''}${edgeId && highlightedFenceEdgeIds.has(edgeId) ? ' event-highlight' : ''}`}
+              }${segmentType ? ' ' + segmentType : ''}${isSelectable || isCanalSelectable ? ' selectable' : ''}${blockedForPalisade ? ' palisade-disabled' : ''}${edgeId && highlightedFenceEdgeIds.has(edgeId) ? ' event-highlight' : ''}`}
               data-player-color={sourcePlayerColor}
               data-color={fenceColor(sourcePlayerColor)}
               data-fence-edge={edgeId}
               data-fence-player={displayPlayer.id}
             >
+              {water ? <span className="farm-water" data-water={water} aria-hidden="true" /> : null}
+              {isCanalSelectable && edgePosition ? <button
+                type="button"
+                className="farm-fence-hit"
+                aria-label={t(locale, cell.type === 'fence-h' ? 'ui.farmCanalHorizontal' : 'ui.farmCanalVertical', {
+                  row: edgePosition.row + 1, col: edgePosition.col + 1,
+                })}
+                aria-pressed={isPendingCanal}
+                onClick={() => toggleCanalEdge?.(edgeId)}
+              /> : null}
               {(isSelectable || isPending) && edgePosition ? <button
                 type="button"
                 className="farm-fence-hit"

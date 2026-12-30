@@ -52,6 +52,8 @@ import { authoritativeCommandKey, canonicalJson } from '../contract/authoritativ
 import type { PrivateGameEvent } from '../contract/private-events.ts'
 import { actionDefinitions, getActionDefinition } from '../actions/index.ts'
 import { internalActionDefinitions } from '../actions/index.ts'
+import { canalSelection } from '../actions/effects/build-canals.ts'
+import { irrigationActionDefinitions } from '../irrigation/action-spaces.ts'
 import { seasonActionDefinitions } from '../seasons/action-spaces.ts'
 import { registerThroughTheSeasonsCardListeners } from '../seasons/card-listeners.ts'
 import { registerThroughTheSeasonsHooks } from '../seasons/hooks.ts'
@@ -796,6 +798,7 @@ export class GameCore {
     this.registry = new ActionRegistry()
     actionDefinitions.forEach((a) => this.registry.register(a))
     seasonActionDefinitions.forEach((a) => this.registry.register(a))
+    irrigationActionDefinitions.forEach((a) => this.registry.register(a))
     internalActionDefinitions.forEach((a) => this.registry.register(a))
     getAllAdHocActions().forEach((a) => this.registry.register(a))
     const source = options.forkRulesFrom
@@ -2238,6 +2241,8 @@ export class GameCore {
         return 'plow' as const
       case 'ui.interactionSowSelect':
         return 'sow' as const
+      case 'ui.interactionCanalSelect':
+        return 'canal' as const
       default:
         return null
     }
@@ -2372,6 +2377,8 @@ export class GameCore {
         return this.buildPlowInteraction(player, costOverride, ctx)
       case 'sow':
         return this.buildSowInteraction(player)
+      case 'canal':
+        return canalSelection({ state: this.state, player, actionContext: ctx })
       default:
         return null
     }
@@ -3132,6 +3139,8 @@ export class GameCore {
         case 'farm.stableBuilt':
           return event.actorPlayerId === playerId &&
             ((event.sourceActionId ?? latestPlacement?.sourceActionId ?? 'stables') === actionId)
+        case 'farm.canalsBuilt':
+          return event.actorPlayerId === playerId && (event.sourceActionId ?? 'build-canals') === actionId
         case 'farm.fenceBuilt':
           return event.actorPlayerId === playerId && (event.sourceActionId ?? 'fence') === actionId
         case 'resource.exchanged':
@@ -5275,6 +5284,9 @@ export class GameCore {
         break
       case 'sow':
         farmPayload = { crops: payload.crops ?? [] }
+        break
+      case 'canal':
+        farmPayload = { edges: payload.edges ?? [] }
         break
     }
 

@@ -17,7 +17,7 @@ import { ActionSpaceDescription } from './ActionSpaceDescription'
 import { ActionSpaceFace } from './ActionSpaceFace'
 import { isAcross, roundArt, seasonConditions, site } from './landscape/sites'
 import { BoardLandscape } from './landscape/BoardLandscape'
-import { MOOR_RAIL_ACTIONS, actionBoardRailWidth } from './action-board-rail'
+import { actionBoardRailPositions, actionBoardRailWidth } from './action-board-rail'
 
 const BOARD_W_2P = 830
 const BOARD_W_WITH_SIDE = 1000
@@ -390,8 +390,12 @@ const getLinkedActionConnectors = (
   })
 }
 
-const getBasePositions = (playerCount: 2 | 3 | 4 | 5 | 6, railWidth: number): Record<string, Pos> => ({
-  ...(railWidth > 0 ? MOOR_RAIL_ACTIONS : {}),
+const getBasePositions = (
+  playerCount: 2 | 3 | 4 | 5 | 6,
+  railWidth: number,
+  baseActions: readonly ActionSpace[],
+): Record<string, Pos> => ({
+  ...actionBoardRailPositions(baseActions),
   ...shiftPositions(getBoardPositions(playerCount), railWidth),
 })
 
@@ -482,7 +486,7 @@ export const ActionBoard = ({
         : BOARD_W_WITH_SIDE)
   const canUsePrecisionMode = enablePrecisionMode && scale < PRECISION_SCALE
   const renderedScale = canUsePrecisionMode && precisionMode ? PRECISION_SCALE : scale
-  const basePositions = useMemo(() => getBasePositions(playerCount, railWidth), [playerCount, railWidth])
+  const basePositions = useMemo(() => getBasePositions(playerCount, railWidth, baseActions), [playerCount, railWidth, baseActions])
   const resourceOffsets = useMemo(() => getResourceOffsets(playerCount), [playerCount])
   const roundPositions = useMemo(() => getRoundPositions(playerCount, railWidth), [playerCount, railWidth])
   const isBlocked = (space: ActionSpace) => (space.blockedBy?.length ?? 0) > 0

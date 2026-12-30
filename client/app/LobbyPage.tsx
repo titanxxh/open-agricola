@@ -12,6 +12,7 @@ import { Section } from '../components/common/Section'
 import { EmptyState } from '../components/common/EmptyState'
 import { isDevModeAllowedFromQuery } from './game-container-helpers'
 import { CLASSIC_EDITION_ENABLED, type CardEdition } from '../../shared/contract/card-edition'
+import { IRRIGATION_ENABLED } from '../../shared/contract/irrigation'
 import type { RoomSummary } from '../../shared/contract/protocol/ws'
 import { RoomInvitePicker } from './RoomInvitePicker'
 import type { MyActiveRoom } from '../../shared/contract/lobby'
@@ -44,7 +45,10 @@ const requestRooms = (apiFetch: ApiFetch) => requestLobbyList<RoomSummary[]>(api
 const requestMyRooms = (apiFetch: ApiFetch) => requestLobbyList<MyActiveRoom[]>(apiFetch, '/api/lobby/my-rooms', 'rooms')
 const requestEndedGames = (apiFetch: ApiFetch) => requestLobbyList<EndedGame[]>(apiFetch, '/api/lobby/ended-games', 'games')
 
-export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: { classicEditionEnabled?: boolean } = {}) {
+export function LobbyPage({
+  classicEditionEnabled = CLASSIC_EDITION_ENABLED,
+  irrigationEnabled = IRRIGATION_ENABLED,
+}: { classicEditionEnabled?: boolean; irrigationEnabled?: boolean } = {}) {
   const { user, logout, apiFetch } = useAuth()
   const { locale, t } = useLocale()
   const [rooms, setRooms] = useState<RoomSummary[]>([])
@@ -71,6 +75,7 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
   const [enableFarmersOfTheMoor, setEnableFarmersOfTheMoor] = useState(false)
   const [enableMoorBalanceRules, setEnableMoorBalanceRules] = useState(false)
   const [allowIncompleteFarmersOfTheMoorMinorDeal, setAllowIncompleteFarmersOfTheMoorMinorDeal] = useState(false)
+  const [enableIrrigation, setEnableIrrigation] = useState(false)
   const [enableSnakeOpening, setEnableSnakeOpening] = useState(true)
   const showCommunityDeckToggle = import.meta.env.VITE_ENABLE_COMMUNITY_DECK === 'true'
   const [cardEdition, setCardEdition] = useState<CardEdition>('revised')
@@ -175,6 +180,9 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
         if (allowIncompleteFarmersOfTheMoorMinorDeal) {
           params.allowIncompleteFarmersOfTheMoorMinorDeal = 'true'
         }
+      }
+      if (enableIrrigation) {
+        params.enableIrrigation = 'true'
       }
     }
     if (enableSnakeOpening) {
@@ -517,6 +525,18 @@ export function LobbyPage({ classicEditionEnabled = CLASSIC_EDITION_ENABLED }: {
                     onChange={(e) => setAllowIncompleteFarmersOfTheMoorMinorDeal(e.target.checked)}
                   />
                   <span>{t('platform.allowIncompleteFarmersOfTheMoorMinorDeal')}</span>
+                </label>
+              )}
+              {irrigationEnabled && (
+                <label className="community-deck-toggle">
+                  <input
+                    type="checkbox"
+                    checked={!isClassic && enableIrrigation}
+                    disabled={isClassic}
+                    aria-describedby={isClassic ? incompatibilityHintId : undefined}
+                    onChange={(e) => setEnableIrrigation(e.target.checked)}
+                  />
+                  <span>{t('platform.enableIrrigation')}</span>
                 </label>
               )}
               <div className="player-select-actions">

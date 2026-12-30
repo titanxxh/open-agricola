@@ -38,6 +38,7 @@ export type CompletedGameContextDescriptor = {
     enableThroughTheSeasons: boolean
     enableFarmersOfTheMoor: boolean
     enableMoorBalanceRules?: boolean
+    enableIrrigation?: boolean
     enableSnakeOpening: boolean
     cardEdition?: 'classic'
     classicDeckIds?: string[]

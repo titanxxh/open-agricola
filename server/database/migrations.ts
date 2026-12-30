@@ -62,6 +62,7 @@ export async function migratePostgres(db: PostgresDatabase): Promise<void> {
     migrations.push('054-replay-packages.sql')
     migrations.push(clearStoredUndoHistory)
     migrations.push(reclaimUnreachableRecovery)
+    migrations.push('057-irrigation.sql')
     for (const [index, migration] of migrations.entries()) {
       const version = index + 1
       if (await db.prepare('SELECT version FROM postgres_schema_migrations WHERE version = ?').get(version)) continue

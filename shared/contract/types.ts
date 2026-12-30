@@ -363,6 +363,7 @@ export type PlayerState = {
   farmyardExtensions?: FarmyardExtension[]
   farmTerrain?: FarmTerrainTile[]
   farmyardSpaceStates?: FarmyardSpaceState[]
+  canals?: string[]
   workers: Worker[]
   guests?: GuestRecord[]
   sickWorkerIds?: string[]
@@ -670,6 +671,7 @@ export type GameState = {
   enableFarmersOfTheMoor?: boolean
   enableMoorBalanceRules?: boolean
   farmersOfTheMoor?: FarmersOfTheMoorState | null
+  enableIrrigation?: boolean
   enableSnakeOpening: boolean
   snakeOpening: SnakeOpeningState | null
   cardEdition?: CardEdition
@@ -848,7 +850,7 @@ export type ChoiceEffectPreview =
   | { kind: 'fencePlan'; segments: { kind: FenceSegmentType; woodCost: number; min?: number; max?: number }[]; totalBounds?: { min?: number; max?: number }; fixedWood: number; freeFences: number; borrowed: boolean; paymentBudget?: PaymentResourceMap }
   | { kind: 'resourceTransfer'; resources: Partial<Resource>; recipients: NonNullable<ChoiceDescriptionPreview['actor']>[]; payer?: NonNullable<ChoiceDescriptionPreview['actor']> }
   | { kind: 'ruleOperation'; operation: RuleOperationPreview }
-  | { kind: 'unitCost'; resourcesPaid: Partial<Resource>; actionNameKey: string; unit?: 'room' | 'stable' | 'fence'; fixedFee?: Partial<Resource> }
+  | { kind: 'unitCost'; resourcesPaid: Partial<Resource>; actionNameKey: string; unit?: 'room' | 'stable' | 'fence' | 'canal'; max?: number; fixedFee?: Partial<Resource> }
   | { kind: 'occupationFees'; food: readonly number[] }
   | { kind: 'timedOperation'; operation: 'return-worker' | 'remove-worker' | 'release-held-worker' | 'skip-harvest' | 'skip-field-and-breed' | 'exclusive-use-expires' | 'receive-guest'; actionNameKey?: string }
   | { kind: 'formulaGain'; resources: Readonly<Partial<Record<keyof Resource, RuleAmount>>> }
@@ -967,7 +969,7 @@ export type StableConstruction = FarmTilePosition & { ordinal: number } & (
   | { kind: 'special'; sourceCardId: string }
 )
 
-export const FARM_LAYOUT_KEYS = ['roomTiles', 'stableTiles', 'fields', 'fenceSegments', 'pastures', 'farmTerrain', 'farmyardExtensions', 'farmyardSpaceStates'] as const satisfies readonly (keyof PlayerState)[]
+export const FARM_LAYOUT_KEYS = ['roomTiles', 'stableTiles', 'fields', 'fenceSegments', 'pastures', 'farmTerrain', 'farmyardExtensions', 'farmyardSpaceStates', 'canals'] as const satisfies readonly (keyof PlayerState)[]
 
 export type FarmOperationResult = {
   playerId: string
@@ -979,6 +981,7 @@ export type FarmOperationResult = {
 } & (
   | { kind: 'rooms'; roomType: PlayerState['houseType'] }
   | { kind: 'stables'; stables: StableConstruction[] }
+  | { kind: 'canals'; edges: string[] }
   | { kind: 'plow' | 'fence' | 'pastures' | 'space-states' | 'extension' | 'remove-stables' | 'remove-fences' | 'remove-fields' | 'remove-rooms' | 'crops' }
   | { kind: 'terrain'; terrainMode: FarmTerrainOperationMode; terrainChanges: FarmTerrainChange[] }
 )
@@ -1122,7 +1125,7 @@ export type SubFlowKind =
   | 'resource-quantity-select'
   | 'resource-batch-exchange-select'
 
-export type FarmSelectType = 'plow' | 'sow' | 'fence' | 'room' | 'stable'
+export type FarmSelectType = 'plow' | 'sow' | 'fence' | 'room' | 'stable' | 'canal'
 export type SelectionKind = 'farm-position' | 'occupation-hand'
 
 export type ChoiceMultiSelect = {
@@ -1272,6 +1275,11 @@ export type InteractionFarmSelection =
       minSelections?: number
       maxSelections?: number
       maxSeedSelections?: number
+    }
+  | {
+      farmType: 'canal'
+      selectableEdges: string[]
+      maxSelections: number
     }
 
 export type FarmPositionSelectionTarget = FarmTilePosition & {

@@ -52,4 +52,5 @@ export const soloRoomOptions = (configuration: SoloCreationConfiguration, name?:
   enableParentCards: configuration.enableParentCards, draftParents: configuration.draftParents,
   enableThroughTheSeasons: configuration.enableThroughTheSeasons, enableFarmersOfTheMoor: configuration.enableFarmersOfTheMoor,
   enableMoorBalanceRules: isMoorBalanceRulesEnabled(configuration),
+  ...(configuration.enableIrrigation ? { enableIrrigation: true } : {}),
 })

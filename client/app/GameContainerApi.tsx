@@ -89,6 +89,7 @@ import {
   allowIncompleteFarmersOfTheMoorMinorDealFromQuery,
   canTakeVisibleMoorSpecialAction,
   enableFarmersOfTheMoorFromQuery,
+  enableIrrigationFromQuery,
   enableMoorBalanceRulesFromQuery,
   enableSnakeOpeningFromQuery,
   enableThroughTheSeasonsFromQuery,
@@ -368,6 +369,7 @@ const useTransportSetup = (
             draftParents: params.get('draftParents') === 'false' ? false : undefined,
             enableThroughTheSeasons: enableThroughTheSeasonsFromQuery(window.location.search) || undefined,
             enableFarmersOfTheMoor: enableFarmersOfTheMoorFromQuery(window.location.search) || undefined,
+            enableIrrigation: enableIrrigationFromQuery(window.location.search) || undefined,
             enableMoorBalanceRules: enableMoorBalanceRulesFromQuery(window.location.search) || undefined,
             allowIncompleteFarmersOfTheMoorMinorDeal: allowIncompleteFarmersOfTheMoorMinorDealFromQuery(window.location.search) || undefined,
             enableSnakeOpening: enableSnakeOpeningFromQuery(window.location.search) || undefined,
@@ -910,6 +912,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     })
     const farmType =
       interactionPresentationPlan.kind === 'farm-fence-selection' ||
+      interactionPresentationPlan.kind === 'farm-canal-selection' ||
       interactionPresentationPlan.kind === 'farm-room-selection' ||
       interactionPresentationPlan.kind === 'farm-stable-selection' ||
       interactionPresentationPlan.kind === 'farm-plow-selection' ||
@@ -1237,6 +1240,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   }, [seasonActions, takeAction])
 
   const isSelectingFences = pendingChoice?.promptKey === 'ui.interactionFenceSelect'
+  const isSelectingCanals = pendingChoice?.promptKey === 'ui.interactionCanalSelect'
   const isSelectingStables = pendingChoice?.promptKey === 'ui.interactionStableSelect'
   const isSelectingRooms = pendingChoice?.promptKey === 'ui.interactionRoomSelect'
   const isSelectingPlow = pendingChoice?.promptKey === 'ui.interactionPlowSelect'
@@ -2076,6 +2080,8 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       pendingFenceSet: new Set<string>(),
       pendingFenceSourceMap: undefined,
       pendingPalisadeSet: new Set<string>(),
+      pendingCanalSet: new Set<string>(),
+      canalSelectableSet: new Set<string>(),
     } : {}),
     locale,
     visiblePlayerIds: isHotseat
@@ -2113,6 +2119,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     updateSowSelection: farmSelectionDraft.controls.updateSowSelection,
     togglePositionSelection: wrappedTogglePositionSelection,
     toggleFenceEdge: farmSelectionDraft.controls.toggleFenceEdge,
+    toggleCanalEdge: farmSelectionDraft.controls.toggleCanalEdge,
     adjustReorgAnimal,
     confirmAnimalReorg,
     cancelAnimalDiscardPrompt,
@@ -2206,6 +2213,8 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       pendingRoomTilesLength: farmSelectionDraft.interactionBarDraft.pendingRoomTilesLength,
       maxRoomSelections: farmSelectionDraft.interactionBarDraft.maxRoomSelections,
       pendingFenceEdgesLength: farmSelectionDraft.interactionBarDraft.pendingFenceEdgesLength,
+      pendingCanalEdgesLength: farmSelectionDraft.interactionBarDraft.pendingCanalEdgesLength,
+      maxCanalSelections: farmSelectionDraft.interactionBarDraft.maxCanalSelections,
       pendingStableTilesLength: farmSelectionDraft.interactionBarDraft.pendingStableTilesLength,
       maxStableSelections: farmSelectionDraft.interactionBarDraft.maxStableSelections,
       pendingSpecialStableSelected: farmSelectionDraft.interactionBarDraft.pendingSpecialStableSelected,
@@ -2215,6 +2224,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       hasPendingPlowSelection: farmSelectionDraft.interactionBarDraft.hasPendingPlowSelection,
       errors: {
         fence: farmSelectionDraft.interactionBarDraft.fenceErrorText ?? '',
+        canal: farmSelectionDraft.interactionBarDraft.canalErrorText ?? '',
         room: farmSelectionDraft.interactionBarDraft.roomErrorText ?? '',
         stable: farmSelectionDraft.interactionBarDraft.stableErrorText ?? '',
         plow: farmSelectionDraft.interactionBarDraft.plowErrorText ?? '',
@@ -2222,6 +2232,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       },
       selecting: {
         fences: isSelectingFences,
+        canals: isSelectingCanals,
         rooms: isSelectingRooms,
         stables: isSelectingStables,
         plow: isSelectingPlow,
@@ -2475,7 +2486,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       <div
         className="game-layout"
         data-player-count={state.players.length}
-        data-action-rail={actionBoardRailWidth(baseActions) > 0 ? 'moor' : undefined}
+        data-action-rail={actionBoardRailWidth(baseActions) > 0 ? 'expansion' : undefined}
         style={{ '--game-header-height': `${headerHeight}px`, '--desktop-action-rail': `${actionBoardRailWidth(baseActions)}px` } as CSSProperties}
       >
         {!isDesktopTable ? <div className="game-layout__players">{playerOverviewPresentation}</div> : null}

@@ -3,7 +3,7 @@ import { paintGatheringSite } from './gathering'
 import { paintPlace } from './places'
 import { glow, line, randomSource, type Brush } from './drawing'
 import { seasonTree, type SeasonArt } from './seasonal'
-import { sceneCenter, type MapPlan, type Site } from './sites'
+import { railEnd, sceneCenter, type MapPlan, type Site } from './sites'
 import { terrain } from './terrain'
 
 export type InkArt = SeasonArt & {
@@ -198,8 +198,11 @@ export function paintInk(c: Brush, map: MapPlan, art: InkArt) {
     if (map.count === 3) put(6, -83, 108, 87)
   }
   if (map.rail) {
-    for (let i = 0; i < 13; i++)
-      put(i % 3 === 0 ? 11 : 7, (i % 2 ? 28 : 112) - east, 353 + i * 36, 28 + rng() * 50)
+    const end = railEnd(map)
+    for (let i = 0; i < 13; i++) {
+      const size = 28 + rng() * 50
+      if (353 + i * 36 > end + 36) put(i % 3 === 0 ? 11 : 7, (i % 2 ? 28 : 112) - east, 353 + i * 36, size)
+    }
   }
   for (let x = -east; x <= 830; x += 27 + rng() * 27) {
     put(8, x, 14 + 8 * rng(), 45 + rng() * 24)

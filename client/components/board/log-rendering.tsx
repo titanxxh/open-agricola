@@ -516,6 +516,9 @@ export const prepareLogEntry = (
     if (effectData.fencing) {
       effects.push(t(locale, 'log.effectFencing', { count: effectData.fencing }))
     }
+    if (effectData.buildCanals) {
+      effects.push(t(locale, 'log.effectBuildCanals', { count: effectData.buildCanals }))
+    }
     if (effectData.palisading) {
       effects.push(t(locale, 'log.effectPalisading', { count: effectData.palisading }))
     }

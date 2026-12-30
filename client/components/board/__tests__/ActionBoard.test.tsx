@@ -367,6 +367,21 @@ describe('ActionBoard', () => {
     expectActionStyle(withoutMoor, 'farm-expansion', ['left:30px'])
   })
 
+  it.each([
+    ['alone', [], { irrigation: 'top:18px', trenching: 'top:160px' }],
+    ['below the Moor spaces', ['moor-infirmary', 'moor-resource-market-12'],
+      { 'moor-infirmary': 'top:18px', 'moor-resource-market-12': 'top:196px', irrigation: 'top:308px', trenching: 'top:450px' }],
+  ] as const)('places the Irrigation spaces in the expansion rail %s', (_name, moorSpaces, tops) => {
+    const owner = createPlayer('p1', 'PlayerA', 'red')
+    const html = renderToStaticMarkup(<ActionBoard locale="en"
+      baseActions={['farm-expansion', ...moorSpaces, 'irrigation', 'trenching'].map(id => createAction(id, `actions.${id}.name`))}
+      roundSlots={[]} currentPlayer={owner} players={[owner]} futureMeeples={[]}
+      canTakeAction={() => true} takeAction={vi.fn()} currentRound={1} devMode={false} />)
+    expect(html).toContain('width:966px')
+    for (const [spaceId, top] of Object.entries(tops)) expectActionStyle(html, spaceId, [top, 'left:11px'])
+    expectActionStyle(html, 'farm-expansion', ['left:166px'])
+  })
+
   it('renders non-card dynamic resource market with resource icons', () => {
     vi.stubGlobal('ResizeObserver', class {
       observe() {}

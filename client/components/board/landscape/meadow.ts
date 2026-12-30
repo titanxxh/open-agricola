@@ -4,7 +4,7 @@ import { fishingCove } from './fishing'
 import { paintGatheringSite } from './gathering'
 import { paintPlace } from './places'
 import { seasonGround, type SeasonArt } from './seasonal'
-import { roundArt, sceneCenter, type MapPlan, type Site } from './sites'
+import { railEnd, roundArt, sceneCenter, type MapPlan, type Site } from './sites'
 import { cropField, market, orchard, scatterStones, terrain } from './terrain'
 
 export type MeadowArt = SeasonArt & {
@@ -257,7 +257,13 @@ export function paintMeadow(c: Brush, map: MapPlan, art: MeadowArt) {
     fence(c, map.rail + 24, 604, 6, 15, 1.4)
   }
   if (map.rail) {
-    for (let i = 0; i < 18; i++) tree(random() * 116, 330 + random() * 475, 8 + random() * 10)
+    const end = railEnd(map)
+    for (let i = 0; i < 18; i++) {
+      const x = random() * 116
+      const y = 330 + random() * 475
+      const r = 8 + random() * 10
+      if (y - r * 2 > end) tree(x, y, r)
+    }
   }
   if (map.season) {
     c.save()

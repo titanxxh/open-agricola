@@ -77,7 +77,7 @@ usage() {
 Usage: ./restart-local.sh [--kill-only|--kill_only|-k]
                           [--players N | -p N | --players=N | -p=N]
                           [--parents] [--seasons] [--moor] [--draft] [--preview]
-                          [--snake] [--intranet] [--tailscale] [--instances 1|2] [-h|--help]
+                          [--irrigation] [--snake] [--intranet] [--tailscale] [--instances 1|2] [-h|--help]
 
 Without flags: stop any process on the frontend/backend ports, then start
 fresh backend (tsx) and frontend (vite) bound to 127.0.0.1, reachable only
@@ -93,6 +93,8 @@ are created automatically; each survives backend restarts independently.
   --seasons                      Enable Through the Seasons for fixed dev rooms.
   --moor                         Enable Farmers of the Moor for fixed dev
                                  rooms, allowing the incomplete FoM minor pool.
+  --irrigation                   Enable Irrigation for fixed dev rooms; can
+                                 be combined with --moor.
   --snake                        Enable the Snake Opening variant for fixed dev
                                  rooms (3 starting food, reversed round-1
                                  second placement).
@@ -127,6 +129,7 @@ PLAYERS="4"
 PARENTS_ENABLED=0
 SEASONS_ENABLED=0
 MOOR_ENABLED=0
+IRRIGATION_ENABLED=0
 SNAKE_ENABLED=0
 DRAFT_ENABLED=0
 PREVIEW_ENABLED=0
@@ -169,6 +172,10 @@ while [ $# -gt 0 ]; do
       ;;
     --moor)
       MOOR_ENABLED=1
+      shift
+      ;;
+    --irrigation)
+      IRRIGATION_ENABLED=1
       shift
       ;;
     --snake)
@@ -608,6 +615,12 @@ else
       RESET_REASONS+=("existing fixed dev room(s) are not Farmers of the Moor games: $MISSING_MOOR_ROOMS.")
     fi
   fi
+  if [ "$IRRIGATION_ENABLED" -eq 1 ]; then
+    MISSING_IRRIGATION_ROOMS="$(dev_rooms_without_variant irrigation)"
+    if [ -n "$MISSING_IRRIGATION_ROOMS" ]; then
+      RESET_REASONS+=("existing fixed dev room(s) are not Irrigation games: $MISSING_IRRIGATION_ROOMS.")
+    fi
+  fi
   if [ "$SNAKE_ENABLED" -eq 1 ]; then
     MISSING_SNAKE_ROOMS="$(dev_rooms_without_variant snake)"
     if [ -n "$MISSING_SNAKE_ROOMS" ]; then
@@ -670,6 +683,7 @@ start_and_wait "backend" "$BACKEND_PORT" "$BACKEND_LOG" env \
   DEV_ENABLE_THROUGH_THE_SEASONS="$([ "$SEASONS_ENABLED" -eq 1 ] && echo true || echo false)" \
   DEV_ENABLE_FARMERS_OF_THE_MOOR="$([ "$MOOR_ENABLED" -eq 1 ] && echo true || echo false)" \
   DEV_ALLOW_INCOMPLETE_FARMERS_OF_THE_MOOR_MINOR_DEAL="$([ "$MOOR_ENABLED" -eq 1 ] && echo true || echo false)" \
+  DEV_ENABLE_IRRIGATION="$([ "$IRRIGATION_ENABLED" -eq 1 ] && echo true || echo false)" \
   DEV_ENABLE_SNAKE_OPENING="$([ "$SNAKE_ENABLED" -eq 1 ] && echo true || echo false)" \
   DEV_DRAFT_MODE="$([ "$DRAFT_ENABLED" -eq 1 ] && echo simultaneous || echo none)" \
   DEV_DRAFT_POOL_SIZE=7 \
@@ -725,6 +739,9 @@ if [ "$SEASONS_ENABLED" -eq 1 ]; then
 fi
 if [ "$MOOR_ENABLED" -eq 1 ]; then
   DEV_ROOM_QUERY_SUFFIX="${DEV_ROOM_QUERY_SUFFIX}&enableFarmersOfTheMoor=true&allowIncompleteFarmersOfTheMoorMinorDeal=true"
+fi
+if [ "$IRRIGATION_ENABLED" -eq 1 ]; then
+  DEV_ROOM_QUERY_SUFFIX="${DEV_ROOM_QUERY_SUFFIX}&enableIrrigation=true"
 fi
 if [ "$SNAKE_ENABLED" -eq 1 ]; then
   DEV_ROOM_QUERY_SUFFIX="${DEV_ROOM_QUERY_SUFFIX}&enableSnakeOpening=true"

@@ -1,5 +1,5 @@
 import { fence, glow, line, oval, randomSource, type Brush } from './drawing'
-import { type MapPlan, sceneCenter, type Site } from './sites'
+import { type MapPlan, railEnd, sceneCenter, type Site } from './sites'
 import { seasonTree, type SeasonArt } from './seasonal'
 import { stampTile } from './atlas'
 import { paintGatheringSite } from './gathering'
@@ -298,9 +298,11 @@ export function paintValley(c: Brush, map: MapPlan, art: ValleyArt) {
     if (map.count === 3) grove(-80, 34, 105, 6)
   }
   if (map.rail) {
+    const end = railEnd(map)
     for (let i = 0; i < 15; i++) {
       const dx = i % 2 ? 22 : 105
-      stamp(c, art, i % 3 ? 'reeds' : 'pines', dx, 359 + i * 28, 23 + rng() * 45)
+      const size = 23 + rng() * 45
+      if (359 + i * 28 > end + 36) stamp(c, art, i % 3 ? 'reeds' : 'pines', dx, 359 + i * 28, size)
     }
   }
   for (let x = 8; x < map.width; x += 11 + rng() * 20) {

@@ -44,6 +44,7 @@ const eventKeysByType: Record<string, readonly string[]> = {
   'farm.renovated': ['playerId', 'from', 'to', 'rooms'],
   'farm.stableBuilt': ['stables', 'newlyUsedTiles', 'seasonalGrant'],
   'farm.fenceBuilt': ['fences', 'paymentId', 'newFenceEdges', 'newPastures', 'newlyUsedTiles', 'newlyEnclosedPastureTiles'],
+  'farm.canalsBuilt': ['edges', 'paymentId'],
   'farm.fenceConsumed': ['count', 'reason'],
   'farm.animalMoved': ['animals', 'from', 'to', 'newlyPlacedOnFarmyard'],
   'farm.animalDiscarded': ['animals', 'reason'],
@@ -357,12 +358,13 @@ const assertActionDetailEffects = (value: unknown): void => {
     'renovate',
     'fencing',
     'palisading',
+    'buildCanals',
     'improvements',
     'minorImprovements',
     'startPlayer',
     'bakeBread',
   ], 'detailParts.effects')
-  for (const key of ['buildRoom', 'buildStables', 'growFamily', 'plow', 'sowGrain', 'sowVegetable', 'fencing', 'palisading']) {
+  for (const key of ['buildRoom', 'buildStables', 'growFamily', 'plow', 'sowGrain', 'sowVegetable', 'fencing', 'palisading', 'buildCanals']) {
     if (effects[key] !== undefined) assertFiniteNumberField(effects[key], `detailParts.effects.${key}`)
   }
   if (effects.startPlayer !== undefined && typeof effects.startPlayer !== 'boolean') {
@@ -534,6 +536,10 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
       if (!Array.isArray(event.fences)) throw new Error('GameEvent fences must be an array')
       if (event.newFenceEdges !== undefined) assertStringArray(event.newFenceEdges, 'newFenceEdges')
       if (event.newPastures !== undefined) assertFencePastures(event.newPastures, 'newPastures')
+      return
+    case 'farm.canalsBuilt':
+      assertOptionalStringField(event.paymentId, 'paymentId')
+      assertStringArray(event.edges, 'edges')
       return
     case 'farm.fenceConsumed':
       assertFiniteNumberField(event.count, 'count')

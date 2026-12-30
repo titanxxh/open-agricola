@@ -518,7 +518,7 @@ async function handleCreateRoom(ctx: ConnectionCtx, msg: Extract<ClientCommand, 
   const draftOptions = parseDraftOptions(input)
   if (!draftOptions.ok) { sendCommandError(ctx, draftOptions.error, msg.requestId); return }
   let setup: ReturnType<typeof parseGameSetupRequest>
-  try { setup = parseGameSetupRequest(input, draftOptions.value) }
+  try { setup = parseGameSetupRequest(input, draftOptions.value, ctx.irrigationEnabled) }
   catch (error) { sendCommandError(ctx, error instanceof Error ? error.message : 'Invalid game configuration', msg.requestId); return }
   const admissionRejection = cardEditionAdmissionRejection(buildInitialStateOptions(setup), classicEditionEnabled(ctx))
   if (admissionRejection) { sendAdmissionRejection(ctx, admissionRejection, msg.requestId); return }
@@ -582,6 +582,7 @@ async function handleCreateRoom(ctx: ConnectionCtx, msg: Extract<ClientCommand, 
     enableFarmersOfTheMoor: setup.enableFarmersOfTheMoor,
     enableMoorBalanceRules: setup.enableMoorBalanceRules,
     allowIncompleteFarmersOfTheMoorMinorDeal: setup.allowIncompleteFarmersOfTheMoorMinorDeal,
+    enableIrrigation: setup.enableIrrigation,
     enableSnakeOpening: setup.enableSnakeOpening,
     ...(setup.cardEdition === 'classic' ? { cardEdition: 'classic', classicDeckIds: setup.classicDeckIds } : {}),
   }
@@ -1354,6 +1355,7 @@ const rematchInitialStateOptions = (room: Room): InitialStateOptions => {
     enableFarmersOfTheMoor,
     enableMoorBalanceRules: enableFarmersOfTheMoor && state.enableMoorBalanceRules === true,
     allowIncompleteFarmersOfTheMoorMinorDeal: room.allowIncompleteFarmersOfTheMoorMinorDeal ?? false,
+    ...(state.enableIrrigation ? { enableIrrigation: true } : {}),
     enableSnakeOpening: room.enableSnakeOpening ?? (state.enableSnakeOpening === true),
     ...(cardEdition === 'classic'
       ? { cardEdition, classicDeckIds: room.classicDeckIds ?? state.classicDeckIds }
@@ -1392,7 +1394,7 @@ async function handleNewGame(ctx: ConnectionCtx, msg: Extract<ClientCommand, { t
   const draftMode = room.draftMode ?? room.session.state.draftMode
   const draftPoolSize = room.draftPoolSize ?? room.session.state.draftPoolSize
   const { enableParentCards, enableThroughTheSeasons, enableFarmersOfTheMoor, enableMoorBalanceRules,
-    allowIncompleteFarmersOfTheMoorMinorDeal, enableSnakeOpening, cardEdition, classicDeckIds } = options
+    allowIncompleteFarmersOfTheMoorMinorDeal, enableIrrigation, enableSnakeOpening, cardEdition, classicDeckIds } = options
   let session: GameSession
   try {
     session = new GameSession(
@@ -1470,7 +1472,7 @@ async function handleNewGame(ctx: ConnectionCtx, msg: Extract<ClientCommand, { t
         status: isDevRoom(nextRoomId) || room.hotseat === true || room.players.length >= room.maxPlayers ? 'playing' : 'waiting',
         colorConfirmationPlayerIndex: undefined,
         enableParentCards, draftMode, draftPoolSize, enableThroughTheSeasons,
-        enableFarmersOfTheMoor, enableMoorBalanceRules, allowIncompleteFarmersOfTheMoorMinorDeal, enableSnakeOpening,
+        enableFarmersOfTheMoor, enableMoorBalanceRules, allowIncompleteFarmersOfTheMoorMinorDeal, enableIrrigation, enableSnakeOpening,
         ...(cardEdition === 'classic' ? { cardEdition, classicDeckIds } : {}),
         customCardDbIds: [], customCards: [],
       }

@@ -345,6 +345,15 @@ describe('room-manager seat assignment', () => {
     })
   })
 
+  it('builds Irrigation fixed dev room options, alone and with Farmers of the Moor', () => {
+    const alone = parseFixedDevRoomStartupOptions({ DEV_ENABLE_IRRIGATION: 'true' })
+    expect(alone).toEqual({ enableIrrigation: true })
+    expect(buildFixedDevRoomInitialStateOptions(2, alone)).toEqual({ playerCount: 2, enableIrrigation: true })
+    const combined = parseFixedDevRoomStartupOptions({ DEV_ENABLE_IRRIGATION: '1', DEV_ENABLE_FARMERS_OF_THE_MOOR: 'true' })
+    expect(buildFixedDevRoomInitialStateOptions(2, combined))
+      .toEqual({ playerCount: 2, enableIrrigation: true, enableFarmersOfTheMoor: true })
+  })
+
   it('builds Snake Opening fixed dev room options', () => {
     expect(parseFixedDevRoomStartupOptions({ DEV_ENABLE_SNAKE_OPENING: 'true' })).toEqual({ enableSnakeOpening: true })
     expect(parseFixedDevRoomStartupOptions({ DEV_ENABLE_SNAKE_OPENING: '1' })).toEqual({ enableSnakeOpening: true })

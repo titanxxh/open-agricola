@@ -36,14 +36,22 @@ export const canTakeVisibleMoorSpecialAction = (
   state.players[state.currentPlayerIndex]?.id === currentPlayer.id
   && currentPlayer.moorSpecialActionAvailability?.[card.id]?.[actionId] === true
 
-export type FarmCommitType = 'fence' | 'room' | 'stable' | 'plow' | 'sow'
+export type FarmCommitType = 'fence' | 'canal' | 'room' | 'stable' | 'plow' | 'sow'
 
 const farmErrorKeys = {
+  canal: {
+    NO_SELECTION: 'ui.canalErrorNoSelection',
+    TOO_MANY_CANALS: 'ui.canalErrorTooMany',
+    INVALID_EDGE: 'ui.canalErrorInvalid',
+    CANAL_THROUGH_HOUSE: 'ui.canalErrorThroughHouse',
+    CANAL_NOT_CONNECTED: 'ui.canalErrorNotConnected',
+  },
   room: {
     NO_SELECTION: 'ui.roomErrorNoSelection',
     INVALID_POSITION: 'ui.roomErrorInvalid',
     OCCUPIED: 'ui.roomErrorOccupied',
     NOT_CONNECTED: 'ui.roomErrorNotConnected',
+    CANAL_THROUGH_HOUSE: 'ui.canalErrorThroughHouse',
     LOCKED: 'ui.roomErrorInvalid',
     'log.buildRoomFail': 'ui.roomErrorNoResources',
     'unable to pay room cost': 'ui.roomErrorNoResources',
@@ -332,6 +340,9 @@ export const enableThroughTheSeasonsFromQuery = (search: string): boolean =>
 
 export const enableFarmersOfTheMoorFromQuery = (search: string): boolean =>
   new URLSearchParams(search).get('enableFarmersOfTheMoor') === 'true'
+
+export const enableIrrigationFromQuery = (search: string): boolean =>
+  new URLSearchParams(search).get('enableIrrigation') === 'true'
 
 export const enableMoorBalanceRulesFromQuery = (search: string): boolean =>
   enableFarmersOfTheMoorFromQuery(search) && new URLSearchParams(search).get('enableMoorBalanceRules') === 'true'

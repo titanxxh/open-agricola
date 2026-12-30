@@ -22,6 +22,7 @@ export type PromptKey =
   | 'ui.interactionFence' | 'ui.interactionFenceSelect'
   | 'ui.interactionRoom' | 'ui.interactionRoomSelect'
   | 'ui.interactionStable' | 'ui.interactionStableSelect'
+  | 'ui.interactionCanalSelect'
   | 'ui.interactionSelection'
   | 'ui.interactionOccupationHand'
   | 'ui.interactionCardDraft'

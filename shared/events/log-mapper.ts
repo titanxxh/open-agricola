@@ -16,6 +16,7 @@ import type {
   FarmAnimalMovedEvent,
   FarmCropAddedEvent,
   FarmCropRemovedEvent,
+  FarmCanalsBuiltEvent,
   FarmFenceBuiltEvent,
   FarmFenceConsumedEvent,
   FutureMeepleRemovedEvent,
@@ -58,6 +59,7 @@ export type LogPresentationConsumedEventReason =
   | 'renovationPayment'
   | 'stablePayment'
   | 'fencePayment'
+  | 'canalPayment'
   | 'harvestExchange'
 
 export type LogPresentationSuppressedEventReason = 'futureResourceReceive'
@@ -766,6 +768,18 @@ const fencePaymentForEvent = (
     event.actorPlayerId === fence.actorPlayerId && event.paymentFor === 'fencing',
   ) : undefined
 
+const canalPaymentForEvent = (
+  events: readonly GameEvent[],
+  canals: FarmCanalsBuiltEvent,
+): ResourcePaidEvent | undefined =>
+  canals.paymentId ? events.find((event): event is ResourcePaidEvent =>
+    event.type === 'resource.paid' && event.paymentId === canals.paymentId &&
+    event.actorPlayerId === canals.actorPlayerId,
+  ) : undefined
+
+const isOwnedCanalPayment = (events: readonly GameEvent[], payment: ResourcePaidEvent): boolean =>
+  events.some(event => event.type === 'farm.canalsBuilt' && canalPaymentForEvent(events, event)?.seq === payment.seq)
+
 const isOwnedFencePayment = (events: readonly GameEvent[], payment: ResourcePaidEvent): boolean =>
   events.some(event => event.type === 'farm.fenceBuilt' && fencePaymentForEvent(events, event)?.seq === payment.seq)
 
@@ -1175,6 +1189,18 @@ export const buildLogPresentationPlan = (
         return entry ? presentationRows(event, [entry], payment ? consumeEvent(event, payment, 'fencePayment') : []) : []
       }
 
+      if (event.type === 'farm.canalsBuilt') {
+        const payment = canalPaymentForEvent(events, event)
+        return presentationRows(
+          event,
+          [actionDetailLog(ctx, event.actorPlayerId, event.sourceActionId ?? 'build-canals', {
+            ...(payment ? { costs: positiveResources(payment.resources) } : {}),
+            effects: { buildCanals: event.edges.length },
+          })],
+          payment ? consumeEvent(event, payment, 'canalPayment') : [],
+        )
+      }
+
       if (event.type === 'farm.fenceConsumed') {
         return presentationRows(event, [mapFarmFenceConsumed(event, ctx)])
       }
@@ -1234,7 +1260,7 @@ export const buildLogPresentationPlan = (
       if (event.type === 'resource.paid') {
         if (consumedEventSeqs.has(event.seq)) return []
         if (isNearestFollowingStablePayment(events, event)) return []
-        if (isOwnedFencePayment(events, event)) return []
+        if (isOwnedFencePayment(events, event) || isOwnedCanalPayment(events, event)) return []
         const cost = positiveResources(event.resources)
         if (event.paymentFor === 'feeding' || event.paymentFor === 'begging') {
           return presentationRows(event, [{

@@ -58,6 +58,7 @@ type RoomRow = {
   enable_farmers_of_the_moor: number
   enable_moor_balance_rules: number
   allow_incomplete_farmers_of_the_moor_minor_deal: number
+  enable_irrigation: number
   enable_snake_opening: number
   card_edition: 'classic' | null
   classic_deck_ids: string | null
@@ -211,6 +212,7 @@ const roomValues = (
   enableMoorBalanceRules: meta.enableFarmersOfTheMoor === true && meta.enableMoorBalanceRules === true ? 1 : 0,
   allowIncompleteFarmersOfTheMoorMinorDeal:
     meta.allowIncompleteFarmersOfTheMoorMinorDeal === true ? 1 : 0,
+  enableIrrigation: meta.enableIrrigation === true ? 1 : 0,
   enableSnakeOpening: meta.enableSnakeOpening === true ? 1 : 0,
   cardEdition: meta.cardEdition === 'classic' ? 'classic' : null,
   classicDeckIds: meta.cardEdition === 'classic' ? JSON.stringify(meta.classicDeckIds ?? []) : null,
@@ -260,6 +262,7 @@ const toSnapshot = (
     enableFarmersOfTheMoor: row.enable_farmers_of_the_moor === 1,
     enableMoorBalanceRules: row.enable_moor_balance_rules === 1,
     allowIncompleteFarmersOfTheMoorMinorDeal: row.allow_incomplete_farmers_of_the_moor_minor_deal === 1,
+    enableIrrigation: row.enable_irrigation === 1,
     enableSnakeOpening: row.enable_snake_opening === 1,
     ...(row.card_edition === 'classic'
       ? { cardEdition: 'classic' as const, classicDeckIds: parseIdList(row.classic_deck_ids) }
@@ -325,7 +328,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
               custom_cards_runtime_json,
               replay_recording, replay_viewer_build_id, replay_game_build_id, replay_package_version,
               enable_parent_cards, draft_parents, enable_through_the_seasons, enable_farmers_of_the_moor, enable_moor_balance_rules,
-              allow_incomplete_farmers_of_the_moor_minor_deal, enable_snake_opening, card_edition, classic_deck_ids, hotseat,
+              allow_incomplete_farmers_of_the_moor_minor_deal, enable_irrigation, enable_snake_opening, card_edition, classic_deck_ids, hotseat,
               started_at, updated_at
        FROM rooms LEFT JOIN game_creation_configurations ON game_creation_configurations.room_id=rooms.id WHERE id = ?`,
     )
@@ -338,14 +341,14 @@ export class PostgresRoomPersistence implements RoomPersistence {
         custom_cards_runtime_json, solo_hand_mode,
         replay_recording, replay_viewer_build_id, replay_game_build_id, replay_package_version,
         enable_parent_cards, draft_parents, enable_through_the_seasons, enable_farmers_of_the_moor, enable_moor_balance_rules,
-        allow_incomplete_farmers_of_the_moor_minor_deal, enable_snake_opening, card_edition, classic_deck_ids, hotseat, started_at,
+        allow_incomplete_farmers_of_the_moor_minor_deal, enable_irrigation, enable_snake_opening, card_edition, classic_deck_ids, hotseat, started_at,
         created_at, updated_at
       ) VALUES (
         @id, @createdBy, @invitedUserIds::jsonb, @colorConfirmationPlayerIndex, @stateJson, @inputWindowJson, @endProposalJson, @awaitingRematchPlayers, @maxPlayers, @status, COALESCE(@version, 0), @customCardIds,
         @customCards, @soloHandMode,
         @replayRecording, @replayViewerBuildId, @replayGameBuildId, @replayPackageVersion,
         @enableParentCards, @draftParents, @enableThroughTheSeasons, @enableFarmersOfTheMoor, @enableMoorBalanceRules,
-        @allowIncompleteFarmersOfTheMoorMinorDeal, @enableSnakeOpening, @cardEdition, @classicDeckIds, @hotseat, @startedAt,
+        @allowIncompleteFarmersOfTheMoorMinorDeal, @enableIrrigation, @enableSnakeOpening, @cardEdition, @classicDeckIds, @hotseat, @startedAt,
         @now, @now
       )
       ON CONFLICT(id) DO UPDATE SET
@@ -369,6 +372,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
         enable_farmers_of_the_moor = excluded.enable_farmers_of_the_moor,
         enable_moor_balance_rules = excluded.enable_moor_balance_rules,
         allow_incomplete_farmers_of_the_moor_minor_deal = excluded.allow_incomplete_farmers_of_the_moor_minor_deal,
+        enable_irrigation = excluded.enable_irrigation,
         enable_snake_opening = excluded.enable_snake_opening,
         card_edition = excluded.card_edition,
         classic_deck_ids = excluded.classic_deck_ids,
@@ -412,11 +416,11 @@ export class PostgresRoomPersistence implements RoomPersistence {
       INSERT INTO game_results (
         room_id, started_at, finished_at, rounds_played, player_count,
         enable_community_deck, enable_parent_cards, enable_through_the_seasons, enable_farmers_of_the_moor,
-        enable_snake_opening, enable_moor_balance_rules, card_edition, classic_deck_ids
+        enable_irrigation, enable_snake_opening, enable_moor_balance_rules, card_edition, classic_deck_ids
       ) VALUES (
         @roomId, @startedAt, @finishedAt, @roundsPlayed, @playerCount,
         @communityDeck, @parentCards, @throughTheSeasons, @farmersOfTheMoor,
-        @snakeOpening, @moorBalanceRules, @cardEdition, @classicDeckIds::jsonb
+        @irrigation, @snakeOpening, @moorBalanceRules, @cardEdition, @classicDeckIds::jsonb
       )
     `)
     this.insertResultPlayer = db.prepare(`
@@ -447,7 +451,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
              rooms.replay_recording, rooms.replay_viewer_build_id, rooms.replay_game_build_id, rooms.replay_package_version,
              rooms.enable_parent_cards, rooms.draft_parents,
              rooms.enable_through_the_seasons, rooms.enable_farmers_of_the_moor,
-             rooms.allow_incomplete_farmers_of_the_moor_minor_deal, rooms.enable_snake_opening,
+             rooms.allow_incomplete_farmers_of_the_moor_minor_deal, rooms.enable_irrigation, rooms.enable_snake_opening,
              rooms.card_edition, rooms.classic_deck_ids, rooms.hotseat,
              rooms.started_at, rooms.updated_at,
              room_players.user_id AS player_user_id, room_players.player_index
@@ -562,6 +566,7 @@ export class PostgresRoomPersistence implements RoomPersistence {
         throughTheSeasons: result.throughTheSeasons ? 1 : 0,
         farmersOfTheMoor: result.farmersOfTheMoor ? 1 : 0,
         moorBalanceRules: result.farmersOfTheMoor && result.moorBalanceRules === true ? 1 : 0,
+        irrigation: result.irrigation ? 1 : 0,
         snakeOpening: result.snakeOpening ? 1 : 0,
         cardEdition: result.cardEdition === 'classic' ? 'classic' : null,
         classicDeckIds: result.cardEdition === 'classic' ? JSON.stringify(result.classicDeckIds ?? []) : null,

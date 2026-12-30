@@ -77,7 +77,7 @@ Tests: `shared/events/__tests__/{event-mapping-policy,log-mapper}.test.ts`, `sha
 
 - Identity: `id`, `name`, `color`
 - Economy: `resources`, `familySize`, `workersAvailable`, `rooms`, `houseType`
-- Farm: `fields` with multiple `CropStack[]`, `roomTiles`, `stableTiles`, `fenceSegments`, `pastures`, Farmers of the Moor `farmTerrain` with top `kind` and optional `covered`, `farmyardExtensions`, `farmyardSpaceStates`
+- Farm: `fields` with multiple `CropStack[]`, `roomTiles`, `stableTiles`, `fenceSegments`, `canals`, `pastures`, Moor `farmTerrain` (top `kind`, optional `covered`), `farmyardExtensions`, `farmyardSpaceStates`
 - Animals: `houseAnimals` (room-position assignments), `stableAnimals`, `newbornCount`
 - Played cards: `improvements`, `minorPlayed`, `occupationPlayed`
 - Hands: `minorHand`, `occupationHand`

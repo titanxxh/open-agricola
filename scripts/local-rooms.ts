@@ -36,6 +36,7 @@ try {
         : variant === 'direct-parents' ? state?.enableParentCards && state.players.every(player => player.parentCards?.mother && player.parentCards?.father)
         : variant === 'seasons' ? state?.enableThroughTheSeasons
         : variant === 'moor' ? state?.enableFarmersOfTheMoor
+        : variant === 'irrigation' ? state?.enableIrrigation
         : variant === 'snake' ? state?.enableSnakeOpening : false
       if (!enabled) missing.push(id)
     }

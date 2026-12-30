@@ -85,6 +85,8 @@ export type InteractionBarPresentationInput = {
     pendingRoomTilesLength: number
     maxRoomSelections?: number
     pendingFenceEdgesLength: number
+    pendingCanalEdgesLength: number
+    maxCanalSelections: number
     pendingStableTilesLength: number
     maxStableSelections: number
     pendingSpecialStableSelected: boolean
@@ -94,6 +96,7 @@ export type InteractionBarPresentationInput = {
     hasPendingPlowSelection: boolean
     errors: {
       fence: string
+      canal: string
       room: string
       stable: string
       plow: string
@@ -101,6 +104,7 @@ export type InteractionBarPresentationInput = {
     }
     selecting: {
       fences: boolean
+      canals: boolean
       rooms: boolean
       stables: boolean
       plow: boolean
@@ -218,6 +222,7 @@ const textValue = (text: string): InteractionBarText => ({ text })
 
 const farmSelectionPrompts = new Set([
   'ui.interactionFenceSelect',
+  'ui.interactionCanalSelect',
   'ui.interactionRoomSelect',
   'ui.interactionStableSelect',
   'ui.interactionPlowSelect',
@@ -328,6 +333,12 @@ const buildChoiceSubtitles = (
   if (farm.selecting.fences) {
     out.push(textKey('ui.interactionFenceSelectSubtitle', { selected: farm.pendingFenceEdgesLength }))
   }
+  if (farm.selecting.canals) {
+    out.push(textKey('ui.interactionCanalSelectSubtitle', {
+      selected: farm.pendingCanalEdgesLength,
+      max: farm.maxCanalSelections,
+    }))
+  }
   if (choice.promptKey === 'ui.interactionRoomSelect') {
     const selected = farm.pendingRoomTilesLength
     out.push(farm.maxRoomSelections === undefined
@@ -365,6 +376,7 @@ const buildChoiceErrors = (input: InteractionBarPresentationInput): InteractionB
   if (farm.selecting.fences && farm.fence.borrowedSources?.hasMissingSources) {
     out.push(textKey('ui.borrowedFenceSourceMissing'))
   }
+  if (farm.selecting.canals && farm.errors.canal) out.push(textValue(farm.errors.canal))
   if (farm.selecting.rooms && farm.errors.room) out.push(textValue(farm.errors.room))
   if (farm.selecting.stables && farm.errors.stable) out.push(textValue(farm.errors.stable))
   if (farm.selecting.plow && farm.errors.plow) out.push(textValue(farm.errors.plow))
@@ -436,6 +448,9 @@ const buildChoiceModel = (
         (choice.promptKey === 'ui.interactionFenceSelect' &&
           (farm.fence.submitting || (option.value === 'confirm' &&
             (isFenceConfirmDisabled || !!farm.fence.borrowedSources?.hasMissingSources)))) ||
+        (choice.promptKey === 'ui.interactionCanalSelect' &&
+          option.value === 'confirm' &&
+          farm.pendingCanalEdgesLength === 0) ||
         (choice.promptKey === 'ui.interactionStableSelect' &&
           option.value === 'confirm' &&
           isStableConfirmDisabled) ||

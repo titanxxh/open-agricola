@@ -1,6 +1,7 @@
 import type { InitialStateOptions } from '../../shared/session/state-constants.ts'
 import type { SoloCreationConfiguration, SoloHandMode } from '../../shared/contract/game-creation'
 import { isMoorBalanceRulesEnabled } from '../../shared/contract/game-variants'
+import { IRRIGATION_ENABLED } from '../../shared/contract/irrigation'
 import { parseCardEditionChoice, type CardEditionChoice } from '../../shared/session/card-edition-admission'
 import { chosenRevisedDeckIds } from '../../shared/session/revised-deal-pool'
 
@@ -17,6 +18,7 @@ export type GameSetupRequest = CardEditionChoice & {
   enableFarmersOfTheMoor: boolean
   enableMoorBalanceRules: boolean
   allowIncompleteFarmersOfTheMoorMinorDeal: boolean
+  enableIrrigation: boolean
   enableSnakeOpening: boolean
   draft: DraftSetupOptions | null
   hotseat: boolean
@@ -38,8 +40,10 @@ export const asSetupPayload = (parsed: unknown): Record<string, unknown> =>
 export const parseGameSetupRequest = (
   raw: Record<string, unknown>,
   draft: DraftSetupOptions | null,
+  irrigationEnabled: boolean = IRRIGATION_ENABLED,
 ): GameSetupRequest => {
   assertSupportedGameConfiguration(raw)
+  if (raw.enableIrrigation === true && !irrigationEnabled) throw new Error('Irrigation games are not available')
   const cardEdition = parseCardEditionChoice(raw)
   const deckIds = cardEdition.cardEdition === 'classic' || !Array.isArray(raw.deckIds) ? undefined : chosenRevisedDeckIds(raw.deckIds)
   return {
@@ -55,6 +59,7 @@ export const parseGameSetupRequest = (
     enableFarmersOfTheMoor: raw.enableFarmersOfTheMoor === true,
     enableMoorBalanceRules: isMoorBalanceRulesEnabled(raw),
     allowIncompleteFarmersOfTheMoorMinorDeal: raw.allowIncompleteFarmersOfTheMoorMinorDeal === true,
+    enableIrrigation: raw.enableIrrigation === true,
     enableSnakeOpening: raw.enableSnakeOpening === true,
     draft,
     hotseat: raw.hotseat === true,
@@ -73,6 +78,7 @@ export const buildInitialStateOptions = (request: GameSetupRequest): InitialStat
   enableFarmersOfTheMoor: request.enableFarmersOfTheMoor,
   enableMoorBalanceRules: isMoorBalanceRulesEnabled(request),
   allowIncompleteFarmersOfTheMoorMinorDeal: request.allowIncompleteFarmersOfTheMoorMinorDeal,
+  ...(request.enableIrrigation ? { enableIrrigation: true } : {}),
   enableSnakeOpening: request.enableSnakeOpening,
   ...(request.draft
     ? { draftMode: request.draft.draftMode, draftPoolSize: request.draft.draftPoolSize }
@@ -90,6 +96,7 @@ export const soloCreationConfiguration = (setup: GameSetupRequest, customCardIds
   enableThroughTheSeasons: setup.enableThroughTheSeasons,
   enableFarmersOfTheMoor: setup.enableFarmersOfTheMoor,
   enableMoorBalanceRules: isMoorBalanceRulesEnabled(setup),
+  ...(setup.enableIrrigation ? { enableIrrigation: true } : {}),
 })
 
 export const WORKSHOP_CARDS_UNAVAILABLE = 'Workshop cards join games only after they are merged and released as community cards'

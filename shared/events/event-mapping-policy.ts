@@ -127,6 +127,13 @@ export const publicEventMappingPolicy = {
     resourceAnimation: silent(noAnimation),
     replay: 'replayable',
   },
+  'farm.canalsBuilt': {
+    log: mapped(),
+    notification: silent('canal building is represented by board highlight and log'),
+    highlight: mapped(),
+    resourceAnimation: silent(noAnimation),
+    replay: 'replayable',
+  },
   'farm.spacesUsed': {
     log: silent('committed usage facts accompany the source action without an additional log row'),
     notification: silent('usage qualification is a rule fact rather than an additional notification'),

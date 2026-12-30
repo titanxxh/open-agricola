@@ -41,6 +41,7 @@ type ResultRow = {
   enable_through_the_seasons: number
   enable_farmers_of_the_moor: number
   enable_moor_balance_rules: number
+  enable_irrigation: number
   enable_snake_opening: number
   card_edition: 'classic' | null
   classic_deck_ids: unknown
@@ -316,7 +317,7 @@ export class GameContextStore {
       SELECT started_at, finished_at, rounds_played, player_count,
              enable_community_deck, enable_parent_cards,
              enable_through_the_seasons, enable_farmers_of_the_moor, enable_moor_balance_rules,
-             enable_snake_opening, card_edition, classic_deck_ids
+             enable_irrigation, enable_snake_opening, card_edition, classic_deck_ids
       FROM game_results
       WHERE room_id = ?
     `).get(roomId)) as ResultRow | undefined
@@ -351,6 +352,7 @@ export class GameContextStore {
         enableThroughTheSeasons: result.enable_through_the_seasons === 1,
         enableFarmersOfTheMoor: result.enable_farmers_of_the_moor === 1,
         enableMoorBalanceRules: result.enable_moor_balance_rules === 1,
+        ...(result.enable_irrigation === 1 ? { enableIrrigation: true } : {}),
         enableSnakeOpening: result.enable_snake_opening === 1,
         ...(result.card_edition === 'classic' ? {
           cardEdition: 'classic' as const,
