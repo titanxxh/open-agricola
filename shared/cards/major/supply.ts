@@ -1,4 +1,5 @@
 import type { GameState, MajorSupplyStack } from '../../contract/types'
+import { createSeededRng, shuffleWithRng, type GameSeed } from '../../utils/rng'
 export type { MajorSupplyStack }
 
 export const standardMajorImprovementIds = [
@@ -85,9 +86,37 @@ const majorSupplyVariantRegistry: readonly MajorSupplyVariant[] = [
   },
 ]
 
+export const irrigationMajorImprovementIds = ['Major_Irrigation_FoodPress', 'Major_Irrigation_FermentationVat']
+
+export const irrigationMillIds = [
+  'Major_Irrigation_BrineMill',
+  'Major_Irrigation_GrainMill',
+  'Major_Irrigation_CommonMill',
+  'Major_Irrigation_PugMill',
+  'Major_Irrigation_WoodMill',
+  'Major_Irrigation_FiberMill',
+  'Major_Irrigation_CouncilMill',
+  'Major_Irrigation_FurrowMill',
+  'Major_Irrigation_GuildMill',
+  'Major_Irrigation_OrchardMill',
+  'Major_Irrigation_CiderMill',
+  'Major_Irrigation_DrainageMill',
+]
+
+const MILLS_PER_GAME = 4
+
+export const drawIrrigationMajorImprovementIds = (seed: GameSeed): string[] => [
+  ...irrigationMajorImprovementIds,
+  ...shuffleWithRng(irrigationMillIds, createSeededRng(seed, 'irrigation-mills')).slice(0, MILLS_PER_GAME),
+]
+
+const singleCardStack = (cardId: string): MajorSupplyStack =>
+  ({ stackId: cardId, familyId: cardId, visibleId: cardId, cardIds: [cardId] })
+
 const canonicalMajorSupplyTemplates = [
   ...farmersOfTheMoorMajorSupplyTemplate,
   ...sixPlayerMajorSupplyTemplate,
+  ...irrigationMajorImprovementIds.map(singleCardStack),
 ]
 
 const canonicalMajorStackByCard = new Map<string, CanonicalMajorStack>()
@@ -168,12 +197,13 @@ const findCanonicalMajorStackForReturn = (
 
 export const createMajorImprovementSupply = (
   playerCount: number,
-  options: { enableFarmersOfTheMoor?: boolean } = {},
+  options: { enableFarmersOfTheMoor?: boolean; irrigationMajorIds?: readonly string[] } = {},
 ): MajorSupplyStack[] | undefined => {
+  if (options.irrigationMajorIds && !options.enableFarmersOfTheMoor) return undefined
   const variant = majorSupplyVariantRegistry.find((candidate) =>
     candidate.matches({ playerCount, ...options }),
   )
-  return variant ? cloneTemplate(variant.template) : undefined
+  return variant ? [...cloneTemplate(variant.template), ...options.irrigationMajorIds?.map(singleCardStack) ?? []] : undefined
 }
 
 export const getVisibleMajorImprovementIds = (

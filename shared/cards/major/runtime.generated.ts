@@ -28,6 +28,20 @@ import { Major_Moor_VillageChurch } from './moor-village-church'
 import { Major_Moor_FurnitureStall } from './moor-furniture-stall'
 import { Major_Moor_CeramicsStall } from './moor-ceramics-stall'
 import { Major_Moor_BasketStall } from './moor-basket-stall'
+import { Major_Irrigation_FoodPress } from './irrigation-food-press'
+import { Major_Irrigation_FermentationVat } from './irrigation-fermentation-vat'
+import { Major_Irrigation_BrineMill } from './irrigation-brine-mill'
+import { Major_Irrigation_GrainMill } from './irrigation-grain-mill'
+import { Major_Irrigation_CommonMill } from './irrigation-common-mill'
+import { Major_Irrigation_PugMill } from './irrigation-pug-mill'
+import { Major_Irrigation_WoodMill } from './irrigation-wood-mill'
+import { Major_Irrigation_FiberMill } from './irrigation-fiber-mill'
+import { Major_Irrigation_CouncilMill } from './irrigation-council-mill'
+import { Major_Irrigation_FurrowMill } from './irrigation-furrow-mill'
+import { Major_Irrigation_GuildMill } from './irrigation-guild-mill'
+import { Major_Irrigation_OrchardMill } from './irrigation-orchard-mill'
+import { Major_Irrigation_CiderMill } from './irrigation-cider-mill'
+import { Major_Irrigation_DrainageMill } from './irrigation-drainage-mill'
 import { Major_CookingHearth1 } from './cooking-hearth'
 import { Major_Fireplace1 } from './fireplace'
 import { Major_Moor_Cookhouse1 } from './moor-cookhouse'
@@ -62,6 +76,20 @@ export const majorCardSources = [
   Major_Moor_FurnitureStall,
   Major_Moor_CeramicsStall,
   Major_Moor_BasketStall,
+  Major_Irrigation_FoodPress,
+  Major_Irrigation_FermentationVat,
+  Major_Irrigation_BrineMill,
+  Major_Irrigation_GrainMill,
+  Major_Irrigation_CommonMill,
+  Major_Irrigation_PugMill,
+  Major_Irrigation_WoodMill,
+  Major_Irrigation_FiberMill,
+  Major_Irrigation_CouncilMill,
+  Major_Irrigation_FurrowMill,
+  Major_Irrigation_GuildMill,
+  Major_Irrigation_OrchardMill,
+  Major_Irrigation_CiderMill,
+  Major_Irrigation_DrainageMill,
   Major_CookingHearth1,
   Major_Fireplace1,
   Major_Moor_Cookhouse1,

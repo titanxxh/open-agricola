@@ -35,7 +35,7 @@ export const loadEncyclopediaSources = (
 ): EncyclopediaSources => ({
   ordinaryCards: fghDecksEnabled ? catalogCardDefinitions : catalogCardDefinitions.filter(card => !isFghDeck(card.deck)),
   classicCards: classicEditionEnabled ? classicCardDefinitions : [],
-  majorCards: majorCardDefinitionsList,
+  majorCards: majorCardDefinitionsList.filter(card => !card.requiresIrrigation),
   baseMajorIds: standardMajorImprovementIds,
   fiveSixMajorIds: sixPlayerDuplicateMajorImprovementIds,
   parentCards,

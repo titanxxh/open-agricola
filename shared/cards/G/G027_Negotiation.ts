@@ -2,7 +2,7 @@ import { defineMinorCard } from '../card-source'
 import { createEventQuery } from '../../events/query'
 import { collectCardsAs, isMajorCardId } from '../helpers/card-type'
 import { isCardFlagged } from '../helpers/card-state'
-import { isImprovementPledged } from '../../domain/pledged-improvement'
+import { canImprovementLeave } from '../../domain/pledged-improvement'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'G027_Negotiation'
@@ -13,7 +13,7 @@ const cardImpl = {
       id: CARD_ID, cardIds: [CARD_ID], actions: ['improvement'], phases: ['computeCosts'],
       handler: ({ player, cardId }) => {
         if (!cardId || !isMajorCardId(cardId) || isCardFlagged(player, CARD_ID)) return
-        const cardIds = collectCardsAs(player, 'major').filter(id => !isImprovementPledged(player, id))
+        const cardIds = collectCardsAs(player, 'major').filter(id => canImprovementLeave(player, id))
         if (cardIds.length) return { returnInstead: { sourceCard: CARD_ID, cardIds } }
       },
     },

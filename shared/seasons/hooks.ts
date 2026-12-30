@@ -47,11 +47,12 @@ export const registerThroughTheSeasonsHooks = (actionHooks: ActionHookRegistry):
 
   actionHooks.register({
     id: 'through-the-seasons:summer-day-laborer-grain',
-    actions: ['gain'],
+    actions: ['gain', 'collect'],
     phases: ['after'],
     handler: (context) => {
       if (!isThroughTheSeasonsSeason(context.state, 'summer')) return
       if (context.space.id !== 'day-laborer') return
+      if (context.actionId === 'collect' && !context.space.coveredBy) return
       const actionToken = readTurnScopeToken(context.player)
       if (actionToken !== undefined) {
         if (readActionSnapshotExtraData<boolean>(context.player, SUMMER_DAY_LABORER_USED_KEY)) return

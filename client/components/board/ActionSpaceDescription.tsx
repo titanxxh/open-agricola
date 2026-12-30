@@ -14,6 +14,7 @@ const ACTION_SYMBOLS: Readonly<Partial<Record<string, string>>> = {
   'actions.fencing.name': 'fence-icon',
   'actions.build-canals.name': 'canal',
   'actions.plant-fruit-trees.name': 'fruit-tree',
+  'actions.lessons.occupationFood': 'food',
 }
 
 const occupationPortrait = (
@@ -28,7 +29,7 @@ const occupationPortrait = (
 
 type HouseType = Extract<RuleCondition, { kind: 'house-type' }>['houseType']
 
-export const ActionSpaceDescription = ({ locale, preview }: { locale: Locale; preview: ChoiceDescriptionPreview }) => {
+export const ActionSpaceDescription = ({ locale, preview, collection }: { locale: Locale; preview: ChoiceDescriptionPreview; collection?: ReactNode }) => {
   const symbol = (icon: string, label: string) => (
     <span className={`res-icon res-icon-${icon}`} role="img" aria-label={label} title={label}>
       {icon === 'occupation' && occupationPortrait}
@@ -87,6 +88,8 @@ export const ActionSpaceDescription = ({ locale, preview }: { locale: Locale; pr
         return <span className="icon-line">{effect.resources.map((resource, index) => <Fragment key={resource}>
           {index > 0 ? arrow : null}<ResourceLine locale={locale} resources={{ [resource]: effect.amount }} />
         </Fragment>)}</span>
+      case 'collection':
+        return collection ?? <span className="action-description">{renderEffectPreview(locale, effect)}</span>
       case 'resourceBundle':
       case 'resourceExchange':
       case 'payment':

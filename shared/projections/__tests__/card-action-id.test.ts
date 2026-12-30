@@ -18,5 +18,6 @@ describe('card action ids', () => {
     expect(cardActionSourceCardId('forest')).toBeUndefined()
     expect(cardActionSourceCardId('__subflow:top-level')).toBeUndefined()
     expect(cardActionSourceCardId('card_CFL039_Cosmographer_place')).toBe('CFL039_Cosmographer')
+    expect(cardActionSourceCardId('card_Major_Irrigation_PugMill_place')).toBe('Major_Irrigation_PugMill')
   })
 })

@@ -375,7 +375,7 @@ const improvementOptions = (context: ActionAvailabilityContext): ImprovementCand
   const trueAction = readTrueAction(params, actionContext)
   const allowed = readAllowedPurchases(params)
   const majors = types.includes('major') ? majorCardDefinitions
-    .filter(card => canPlayMajor(state, card.id, allowed))
+    .filter(card => canPlayMajor(state, player, card.id, allowed))
     .map(card => offerMajorSupplyImprovement(card.id, 'major')) : []
   const minors = player.minorHand
     .filter(id => canPlayMinor(state, player, id, types, allowed, trueAction))
@@ -400,7 +400,7 @@ const improvementOptions = (context: ActionAvailabilityContext): ImprovementCand
     if (purchase.sourceKind !== kind) continue
     const key = `${purchase.sourceKind}:${purchase.cardType}:${id}`
     if (seen.has(key)) continue
-    if (kind === 'major' && (nativeMajors.has(id) || !canPlayMajor(state, id, allowed))) continue
+    if (kind === 'major' && (nativeMajors.has(id) || !canPlayMajor(state, player, id, allowed))) continue
     if (kind === 'minor') {
       const minor = getMinorImprovement(id)
       if (!minor || !isMinorImprovementEligibleForAction(minor, types, trueAction)

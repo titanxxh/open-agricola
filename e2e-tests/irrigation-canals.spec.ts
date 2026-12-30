@@ -1,6 +1,7 @@
 // @covers client/components/board/
 // @covers shared/irrigation/
 import { devices, expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test'
+import { canalsForLevel, mill, offerMills, ownMill } from '../server/__tests__/_helpers/irrigation-fixtures'
 import { createWorkSession, revealRoundSpaces } from '../server/__tests__/_helpers/session-fixtures'
 import { serializeState } from '../shared/session/serialization'
 import { addWorkerRef } from '../shared/domain/space'
@@ -242,4 +243,41 @@ test('pays cider to join a person on an empty Forest with Farmers of the Moor', 
   expect(joined.state.actionSpaces.find(({ id }) => id === 'forest')!.takenBy).toHaveLength(2)
   await expect(page.locator('body')).toContainText(/drinks 1 cider with .+ at Forest\. Each draws 1 minor improvement/)
   await page.screenshot({ path: testInfo.outputPath('irrigation-cider-joined.png') })
+})
+
+test('builds a mill on a chosen farm space and changes the covered action space', async ({ page, request }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await prepare(page, request, { playerCount: 2, moor: true }, state => {
+    const [player] = state.players
+    revealRoundSpaces(state, 'major-improvement')
+    ownMill(state, 0, 'Fiber', 'reed-bank', { tile: { row: 1, col: 4 }, goods: { food: 2, reed: 1 } })
+    ownMill(state, 1, 'Wood', 'forest')
+    ownMill(state, 1, 'Common', 'day-laborer', { tile: { row: 1, col: 4 } })
+    ownMill(state, 1, 'Brine', 'fishing', { tile: { row: 2, col: 4 } })
+    offerMills(state, 'Pug', 'Furrow')
+    player!.farmTerrain = []
+    player!.canals = canalsForLevel(3)
+    Object.assign(player!.resources, { wood: 1, clay: 1 })
+  })
+  const space = (id: string) => page.locator(`.action-board [data-action-id="${id}"]`)
+  await expect(space('forest').locator('.action-space-mill')).toBeVisible()
+  await expect(space('clay-pit').locator('.action-space-mill')).toHaveCount(0)
+  await expect(farm(page).locator('[data-farm-tile-key="1-4"] .farm-mill-goods')).toHaveText('21')
+  await page.screenshot({ path: testInfo.outputPath('irrigation-mills-before.png') })
+
+  const opened = await sendAndRead(page, '/api/game/action', () => space('major-improvement').locator('button').first().click())
+  expect(opened.ok, opened.error).toBe(true)
+  const card = page.locator(`.major-row [data-card-anchor="${mill('Pug')}"]`).first()
+  await expect(card).toBeVisible()
+  await page.locator('.major-row').screenshot({ path: testInfo.outputPath('irrigation-mills-supply.png') })
+  const chosen = await sendAndRead(page, '/api/game/choice', () => card.click())
+  expect(chosen.ok, chosen.error).toBe(true)
+  await farm(page).locator('[data-farm-tile-key="0-4"]').click()
+  const built = await sendAndRead(page, '/api/game/commit-selection', () => page.locator('.interaction-bar [data-choice-value="confirm"]').click())
+  expect(built.ok, built.error).toBe(true)
+  await expect(farm(page).locator('[data-farm-tile-key="0-4"] .farm-mill-level')).toHaveText('3')
+  await expect(space('clay-pit').locator('.action-space-mill')).toBeVisible()
+  await expect(space('clay-pit').locator('.gain-amount')).toHaveText('2')
+  await space('forest').hover()
+  await page.screenshot({ path: testInfo.outputPath('irrigation-mills-after.png') })
 })

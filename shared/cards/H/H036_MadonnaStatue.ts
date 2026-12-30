@@ -8,13 +8,13 @@ import { isCardFlagged } from '../helpers/card-state'
 import { getCardEffect } from '../card-effects'
 import { getPlayerActionSpaceConfig } from '../player-action-space'
 import { releaseSupplyWorker } from '../../domain/supply-workers'
-import { isImprovementPledged } from '../../domain/pledged-improvement'
+import { canImprovementLeave } from '../../domain/pledged-improvement'
 
 const CARD_ID = 'H036_MadonnaStatue'
 const REMOVE = 'card_H036_MadonnaStatue_remove'
 
 const removable = (player: PlayerState) =>
-  [...player.improvements, ...player.minorPlayed].filter(id => id !== CARD_ID && !isImprovementPledged(player, id))
+  [...player.improvements, ...player.minorPlayed].filter(id => id !== CARD_ID && canImprovementLeave(player, id))
 const removeLeaf = (left: number): ActionFlow => ({ type: 'leaf', actionId: REMOVE, sourceCard: CARD_ID, params: { left } })
 
 const keepAway = (player: PlayerState, workerIds: string[]) => {

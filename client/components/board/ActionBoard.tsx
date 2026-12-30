@@ -272,6 +272,9 @@ const getFutureResourceLabel = (locale: Locale, resource: keyof FutureMeepleReso
   return t(locale, `resources.${resource}`)
 }
 
+const accumulateDirection = (space: ActionSpace) =>
+  ACCUMULATE_DIR[space.id] ?? (space.coveredBy && positiveGains(space).length > 0 ? 'left' : undefined)
+
 const positiveGains = (space: ActionSpace) =>
   Object.entries(space.gainPerRound).filter(([, amount]) => (amount ?? 0) > 0)
 
@@ -596,7 +599,7 @@ export const ActionBoard = ({
     ))
     const description = items.map(item => `${item.amount} ${getFutureResourceLabel(locale, item.resource)}`).join(t(locale, 'ui.listSeparator'))
     const gains = positiveGains(space)
-    if (ACCUMULATE_DIR[space.id] && items.length === 1 && gains.length === 1 && gains[0][0] === items[0].resource) {
+    if (accumulateDirection(space) && items.length === 1 && gains.length === 1 && gains[0][0] === items[0].resource) {
       return { description, inline: holders[0] }
     }
     const separate = items.length === 1
@@ -623,6 +626,23 @@ export const ActionBoard = ({
         <span className="res-icon res-icon-barn" />
       </div>
     ))
+  }
+
+  const coveringMill = (space: ActionSpace) => {
+    const { coveredBy } = space
+    const owner = coveredBy && players.find(player => player.mills?.some(({ cardId }) => cardId === coveredBy))
+    return owner && coveredBy
+      ? { color: owner.color, label: t(locale, 'ui.coveredByMill', { mill: getCardDisplayName(locale, coveredBy), player: playerDisplayName(owner) }) }
+      : undefined
+  }
+
+  const renderMillMarker = (space: ActionSpace) => {
+    const mill = coveringMill(space)
+    return mill ? (
+      <div className="action-space-mill" data-player-color={mill.color} role="img" aria-label={mill.label} title={mill.label}>
+        <span className="res-icon res-icon-mill" />
+      </div>
+    ) : null
   }
 
   const renderActionSpaceAttachments = (space: ActionSpace) => {
@@ -792,11 +812,15 @@ export const ActionBoard = ({
     Object.values(space.gainPerRound).some((v) => (v ?? 0) > 0)
 
   const renderSpaceDescription = (space: ActionSpace, stock?: React.ReactNode) => {
-    const rate = ACCUMULATE_DIR[space.id] && renderGainDisplay(space)
+    const rate = accumulateDirection(space) && renderGainDisplay(space)
     if (rate) {
       return (
         <div className="action-yield">
-          <div className="action-desc">{rate}</div>
+          <div className="action-desc">
+            {space.coveredBy && space.baseDescriptionPreview
+              ? <ActionSpaceDescription locale={locale} preview={space.baseDescriptionPreview} collection={rate} />
+              : rate}
+          </div>
           {stock}
         </div>
       )
@@ -848,6 +872,7 @@ export const ActionBoard = ({
     const id = info.actionId
     if (!id) return null
     const action = info.action
+    if (action?.coveredBy) return <><strong>{coveringMill(action)?.label}</strong><p>{t(locale, action.descriptionKey)}</p></>
     if (action && hasGainPerRound(action)) return renderGainDisplay(action)
     return action?.baseDescriptionPreview ? renderDescriptionPreview(locale, action.baseDescriptionPreview) : action ? t(locale, action.nameKey) : null
   }
@@ -961,7 +986,7 @@ export const ActionBoard = ({
           {renderLinkedActionMarkers()}
 
           {fixed.map(({ space, pos, canTake }) => {
-            const accDir = ACCUMULATE_DIR[space.id]
+            const accDir = accumulateDirection(space)
             const stock = renderStock(space)
             const frozen = space.id === 'fishing' && weather.frozen
             const blocked = isBlocked(space)
@@ -1009,6 +1034,7 @@ export const ActionBoard = ({
                 {renderFutureMeepleHolder(space)}
                 {renderFarmerHolder(space)}
                 {renderStableMarker(space)}
+                {renderMillMarker(space)}
                 {renderActionSpaceAttachments(space)}
                 {renderExclusiveUseMarker(space)}
                 {renderBlockedMarker(space)}
@@ -1018,7 +1044,7 @@ export const ActionBoard = ({
 
           {turns.map(({ slot, pos, isExclusiveVisible, visible, canTake }) => {
             const action = slot.action
-            const accDir = action ? ACCUMULATE_DIR[action.id] : undefined
+            const accDir = action && accumulateDirection(action)
             const blocked = action ? isBlocked(action) : false
             const stock = action && visible ? renderStock(action, true) : {}
             const hasFarmer = action ? action.takenBy.length > 0 : false

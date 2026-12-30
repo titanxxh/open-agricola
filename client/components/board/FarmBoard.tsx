@@ -33,7 +33,7 @@ import { WorkerIcons } from '../common/WorkerIcons'
 import { ParentCardFace } from '../common/ParentCardFace'
 import { PlayerCard, type CardType } from '../common/PlayerCard'
 import { getCardDisplayName } from '../common/cardText'
-import type { FarmBoardProjectionCardFieldTarget } from '../../app/farm-board-projection'
+import type { FarmBoardProjectionCardFieldTarget, FarmBoardProjectionMill } from '../../app/farm-board-projection'
 import { specialStableTopLeftFromCenterKey } from './specialStableCenter'
 import { tileVariant } from './farm-tile-variants'
 import { boardContent, sameBoardInput } from './board-render-input'
@@ -307,6 +307,11 @@ const SowChoiceButtons = ({
 type FieldInfo = { stacks: CropStack[]; food?: number }
 type FarmTerrainTile = NonNullable<PlayerState['farmTerrain']>[number]
 
+const millTileLabel = (locale: Locale, { cardId, level, goods }: FarmBoardProjectionMill): string => [
+  t(locale, 'ui.tileMill', { mill: getCardDisplayName(locale, cardId), level }),
+  ...goods.map(([good, amount]) => `${amount} ${t(locale, `resources.${good}`)}`),
+].join(t(locale, 'ui.listSeparator'))
+
 type FarmCellTileRenderState = {
   tileKey?: string
   isRoom?: boolean
@@ -323,6 +328,7 @@ type FarmCellTileRenderState = {
   sowSelectableCrops?: PendingSowCrop[]
   isLocked?: boolean
   treeWood?: number
+  mill?: FarmBoardProjectionMill
 }
 
 type FarmCell = FarmCellTileRenderState & {
@@ -1417,7 +1423,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                 ? t(locale, 'ui.tileStable')
                 : cell.treeWood
                   ? t(locale, 'ui.tileFruitTree', { wood: cell.treeWood })
-                  : terrainLabel ?? t(locale, 'ui.tileEmpty')
+                  : cell.mill ? millTileLabel(locale, cell.mill) : terrainLabel ?? t(locale, 'ui.tileEmpty')
           return (
             <div
               key={cell.key}
@@ -1479,6 +1485,17 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                 <div className="farm-fruit-tree" data-tree-wood={cell.treeWood} aria-hidden="true">
                   <span className="res-icon res-icon-fruit-tree" />
                   <span className="farm-fruit-tree-wood">{cell.treeWood}<span className="res-icon res-icon-wood" /></span>
+                </div>
+              ) : null}
+              {cell.mill ? (
+                <div className="farm-mill" data-mill-level={cell.mill.level} data-player-color={displayPlayer.color} aria-hidden="true">
+                  <span className="farm-mill-level">{cell.mill.level}<span className="res-icon res-icon-canal" /></span>
+                  <span className="res-icon res-icon-mill" />
+                  {cell.mill.goods.length > 0 ? (
+                    <span className="farm-mill-goods">
+                      {cell.mill.goods.map(([good, amount]) => <span key={good}>{amount}<span className={`res-icon res-icon-${good}`} /></span>)}
+                    </span>
+                  ) : null}
                 </div>
               ) : null}
               {isSowSelectable ? (

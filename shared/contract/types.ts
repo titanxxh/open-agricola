@@ -359,6 +359,8 @@ export type StableAnimalAssignment = {
 
 export type FruitTree = FarmTilePosition & { wood: number }
 
+export type Mill = FarmTilePosition & { cardId: string }
+
 export type PlayerState = {
   id: string
   name: string
@@ -370,6 +372,7 @@ export type PlayerState = {
   farmyardSpaceStates?: FarmyardSpaceState[]
   canals?: string[]
   fruitTrees?: FruitTree[]
+  mills?: Mill[]
   workers: Worker[]
   guests?: GuestRecord[]
   sickWorkerIds?: string[]
@@ -976,7 +979,7 @@ export type StableConstruction = FarmTilePosition & { ordinal: number } & (
   | { kind: 'special'; sourceCardId: string }
 )
 
-export const FARM_LAYOUT_KEYS = ['roomTiles', 'stableTiles', 'fields', 'fenceSegments', 'pastures', 'farmTerrain', 'farmyardExtensions', 'farmyardSpaceStates', 'canals', 'fruitTrees'] as const satisfies readonly (keyof PlayerState)[]
+export const FARM_LAYOUT_KEYS = ['roomTiles', 'stableTiles', 'fields', 'fenceSegments', 'pastures', 'farmTerrain', 'farmyardExtensions', 'farmyardSpaceStates', 'canals', 'fruitTrees', 'mills'] as const satisfies readonly (keyof PlayerState)[]
 
 export type FarmOperationResult = {
   playerId: string
@@ -989,7 +992,7 @@ export type FarmOperationResult = {
   | { kind: 'rooms'; roomType: PlayerState['houseType'] }
   | { kind: 'stables'; stables: StableConstruction[] }
   | { kind: 'canals'; edges: string[] }
-  | { kind: 'fruit-trees' }
+  | { kind: 'fruit-trees' | 'mill' }
   | { kind: 'plow' | 'fence' | 'pastures' | 'space-states' | 'extension' | 'remove-stables' | 'remove-fences' | 'remove-fields' | 'remove-rooms' | 'crops' }
   | { kind: 'terrain'; terrainMode: FarmTerrainOperationMode; terrainChanges: FarmTerrainChange[] }
 )
@@ -1095,6 +1098,7 @@ export type ActionSpace = ActionDefinition & {
   takenBy: WorkerRef[]
   blockedBy?: BlockedActionSpaceRef[]
   exclusiveUse?: { playerId: string; sourceCardId: string; untilRound: number }
+  coveredBy?: string
 }
 
 export type ResourceBatchExchangePayload = {

@@ -2,7 +2,8 @@ import type { GameState, PlayerState } from '../../contract/types'
 import type { CardDefinition } from '../../contract/cards'
 import { getRegisteredMinorImprovement } from '../registry-display'
 import { getMajorCard } from '../major'
-import { collectCardsAs } from './card-type'
+import { collectCardsAs, countOccupations } from './card-type'
+export { countOccupations }
 import { countUnusedFarmyardSpaces } from '../../domain/farm'
 import { requireActiveCardRegistry } from '../active-registry'
 import type { AnimalKey } from '../../contract/animals'
@@ -13,9 +14,6 @@ type CardPrerequisiteSource = Pick<
   CardDefinition,
   'id' | 'prerequisite' | 'occupationPrerequisites' | 'improvementPrerequisites' | 'maxRound'
 >
-
-export const countOccupations = (player: PlayerState) =>
-  player.occupationPlayed.length + (player.extraOccupationsFromCards?.length ?? 0)
 
 const countAllImprovements = (player: PlayerState) =>
   player.improvements.length + player.minorPlayed.length

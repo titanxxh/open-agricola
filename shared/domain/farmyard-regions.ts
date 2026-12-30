@@ -2,7 +2,7 @@ import type { FarmTilePosition, Pasture, PlayerState } from '../contract/types'
 import { getFarmyardTilePositions, positionKey } from './farmyard-geometry'
 import { getPastureBorderKeys, getPlacementBlockedFarmyardSpaceKeys } from './farmyard-space-states'
 
-type FencedRegionSource = Pick<PlayerState, 'farmyardExtensions' | 'farmyardSpaceStates' | 'farmTerrain' | 'fruitTrees'> & {
+type FencedRegionSource = Pick<PlayerState, 'farmyardExtensions' | 'farmyardSpaceStates' | 'farmTerrain' | 'fruitTrees' | 'mills'> & {
   roomTiles: readonly FarmTilePosition[]
   fields: readonly FarmTilePosition[]
 }

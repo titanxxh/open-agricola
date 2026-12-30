@@ -1703,6 +1703,20 @@ import { Major_Moor_RidingStables } from './major/moor-riding-stables'
 import { Major_Moor_MuseumOfTheMoors } from './major/moor-museum-of-the-moors'
 import { Major_Moor_HeatingOven } from './major/moor-heating-oven'
 import { Major_Moor_VillageChurch } from './major/moor-village-church'
+import { Major_Irrigation_FoodPress } from './major/irrigation-food-press'
+import { Major_Irrigation_FermentationVat } from './major/irrigation-fermentation-vat'
+import { Major_Irrigation_BrineMill } from './major/irrigation-brine-mill'
+import { Major_Irrigation_GrainMill } from './major/irrigation-grain-mill'
+import { Major_Irrigation_CommonMill } from './major/irrigation-common-mill'
+import { Major_Irrigation_PugMill } from './major/irrigation-pug-mill'
+import { Major_Irrigation_WoodMill } from './major/irrigation-wood-mill'
+import { Major_Irrigation_FiberMill } from './major/irrigation-fiber-mill'
+import { Major_Irrigation_CouncilMill } from './major/irrigation-council-mill'
+import { Major_Irrigation_FurrowMill } from './major/irrigation-furrow-mill'
+import { Major_Irrigation_GuildMill } from './major/irrigation-guild-mill'
+import { Major_Irrigation_OrchardMill } from './major/irrigation-orchard-mill'
+import { Major_Irrigation_CiderMill } from './major/irrigation-cider-mill'
+import { Major_Irrigation_DrainageMill } from './major/irrigation-drainage-mill'
 
 export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'A001_Shelter': A001_Shelter.impl,
@@ -3406,6 +3420,20 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'Major_Moor_MuseumOfTheMoors': Major_Moor_MuseumOfTheMoors.impl,
   'Major_Moor_HeatingOven': Major_Moor_HeatingOven.impl,
   'Major_Moor_VillageChurch': Major_Moor_VillageChurch.impl,
+  'Major_Irrigation_FoodPress': Major_Irrigation_FoodPress.impl,
+  'Major_Irrigation_FermentationVat': Major_Irrigation_FermentationVat.impl,
+  'Major_Irrigation_BrineMill': Major_Irrigation_BrineMill.impl,
+  'Major_Irrigation_GrainMill': Major_Irrigation_GrainMill.impl,
+  'Major_Irrigation_CommonMill': Major_Irrigation_CommonMill.impl,
+  'Major_Irrigation_PugMill': Major_Irrigation_PugMill.impl,
+  'Major_Irrigation_WoodMill': Major_Irrigation_WoodMill.impl,
+  'Major_Irrigation_FiberMill': Major_Irrigation_FiberMill.impl,
+  'Major_Irrigation_CouncilMill': Major_Irrigation_CouncilMill.impl,
+  'Major_Irrigation_FurrowMill': Major_Irrigation_FurrowMill.impl,
+  'Major_Irrigation_GuildMill': Major_Irrigation_GuildMill.impl,
+  'Major_Irrigation_OrchardMill': Major_Irrigation_OrchardMill.impl,
+  'Major_Irrigation_CiderMill': Major_Irrigation_CiderMill.impl,
+  'Major_Irrigation_DrainageMill': Major_Irrigation_DrainageMill.impl,
 }
 
 export type AllCardImpls = typeof ALL_CARD_IMPLS

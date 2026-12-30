@@ -11,8 +11,10 @@ import {
 import { createSeed, createSeededRng, resolveSeed, shuffleWithRng, type GameSeed } from '../utils/rng'
 import { createActionSpaces } from '../actions'
 import { majorImprovementIds } from '../cards/major'
+import { coverActionSpace } from '../cards/action-space-cover'
 import {
   createMajorImprovementSupply,
+  drawIrrigationMajorImprovementIds,
   getVisibleMajorImprovementIds,
   normalizeMajorImprovementSupply,
   standardMajorImprovementIds,
@@ -287,6 +289,10 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
     }
     actionSpaces.push(pas)
   }
+  for (const space of actionSpaces) {
+    const coveredBy = spaceMap.get(space.id)?.coveredBy
+    if (enableIrrigation && coveredBy) coverActionSpace(space, coveredBy)
+  }
   actionSpaces.push(...restoreCardWorkerSpaces(raw.actionSpaces ?? []))
   const allBaseActionIds = new Set(createActionSpaces().map((space) => space.id))
   const knownIds = new Set(actionSpaces.map((s) => s.id))
@@ -401,9 +407,11 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
     if (enableIrrigation) {
       normalized.canals = [...(player.canals ?? [])]
       normalized.fruitTrees = (player.fruitTrees ?? []).map(tree => ({ ...tree }))
+      normalized.mills = (player.mills ?? []).map(mill => ({ ...mill }))
     } else {
       delete normalized.canals
       delete normalized.fruitTrees
+      delete normalized.mills
       delete normalized.resources.fruit
       delete normalized.resources.cider
     }
@@ -424,6 +432,7 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
     const used = new Set(normalized.roomTiles.map((tile) => positionKey(tile)))
     normalized.farmTerrain?.forEach((tile) => used.add(positionKey(tile)))
     normalized.fruitTrees?.forEach((tile) => used.add(positionKey(tile)))
+    normalized.mills?.forEach((tile) => used.add(positionKey(tile)))
     const allPositions = getFarmyardTilePositions(normalized)
     const allPositionKeys = getFarmyardTileKeySet(normalized)
     const nextEmpty = () =>
@@ -705,7 +714,7 @@ const createInitialPlayers = (
       stats: createInitialPlayerStats({ isFirstPlayer: info.startPlayer }),
       parentCards: { mother: null, father: null },
       supplyTokensConsumed: {},
-      ...(options.enableIrrigation === true ? { canals: [], fruitTrees: [] } : {}),
+      ...(options.enableIrrigation === true ? { canals: [], fruitTrees: [], mills: [] } : {}),
     }
     return player
   })
@@ -906,7 +915,8 @@ export const createInitialState = (
     visibility: 'public',
   }]
   const playerNames = Object.fromEntries(players.map((p) => [p.id, p.name]))
-  const majorImprovementSupply = createMajorImprovementSupply(players.length, { enableFarmersOfTheMoor })
+  const irrigationMajorIds = enableIrrigation ? drawIrrigationMajorImprovementIds(gameSeed) : undefined
+  const majorImprovementSupply = createMajorImprovementSupply(players.length, { enableFarmersOfTheMoor, irrigationMajorIds })
   const initialState: GameState = {
     round: 1,
     phase,
@@ -941,7 +951,8 @@ export const createInitialState = (
     nextPublicEventArchivePacketSeq: 2,
     roundActionOrder,
     gameSeed,
-    availableMajorImprovements: getVisibleMajorImprovementIds(majorImprovementSupply) ?? [...standardMajorImprovementIds],
+    availableMajorImprovements: getVisibleMajorImprovementIds(majorImprovementSupply)
+      ?? [...standardMajorImprovementIds, ...irrigationMajorIds ?? []],
     majorImprovementSupply,
     futureMeeples: [],
     pendingFutureMeeples: [],

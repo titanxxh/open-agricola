@@ -800,6 +800,25 @@
 .lazybones-stable-marker[data-player-color="black"] .res-icon-barn { background-position-x: 75%; }
 .lazybones-stable-marker[data-player-color="green"] { border: 2px solid #168a4a; }
 .lazybones-stable-marker[data-player-color="purple"] { border: 2px solid #7c3aed; }
+.action-space-mill {
+  position: absolute;
+  top: -18px;
+  left: -10px;
+  z-index: 16;
+  display: grid;
+  padding: 1px;
+  background: #fffbe9;
+  border: 2px solid #1f2937;
+  border-radius: 5px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.action-space-mill .res-icon { font-size: 18px; }
+.action-space-mill[data-player-color="red"] { border-color: var(--color-danger); }
+.action-space-mill[data-player-color="yellow"] { border-color: #d6b332; }
+.action-space-mill[data-player-color="blue"] { border-color: #3f6ee8; }
+.action-space-mill[data-player-color="green"] { border-color: #168a4a; }
+.action-space-mill[data-player-color="purple"] { border-color: #7c3aed; }
 .action-space-attachments {
   position: absolute;
   right: 4px;
@@ -4204,7 +4223,7 @@
   -webkit-mask: url('/assets/revised/stables.png') 100% 0 / 500% 100% no-repeat;
   mask: url('/assets/revised/stables.png') 100% 0 / 500% 100% no-repeat;
 }
-.farm-fruit-tree {
+:is(.farm-fruit-tree, .farm-mill) {
   position: absolute;
   inset: 0;
   display: flex;
@@ -4216,7 +4235,8 @@
   z-index: 1;
 }
 .farm-fruit-tree .res-icon-fruit-tree { font-size: calc(var(--tile, 60px) * 0.56); }
-.farm-fruit-tree-wood {
+.farm-mill .res-icon-mill { font-size: calc(var(--tile, 60px) * 0.6); }
+:is(.farm-fruit-tree-wood, .farm-mill-goods, .farm-mill-level) {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -4228,7 +4248,9 @@
   font-weight: 700;
   line-height: 1.25;
 }
-.farm-fruit-tree-wood .res-icon-wood { font-size: calc(var(--tile, 60px) * 0.22); }
+:is(.farm-fruit-tree-wood, .farm-mill-goods) .res-icon { font-size: calc(var(--tile, 60px) * 0.22); }
+.farm-mill-level { position: absolute; top: calc(var(--tile, 60px) * 0.04); right: calc(var(--tile, 60px) * 0.04); }
+.farm-mill-level .res-icon { font-size: calc(var(--tile, 60px) * 0.16); }
 .farm-terrain-marker-person {
   left: 50%;
   right: auto;
@@ -5339,6 +5361,11 @@
 .res-icon-fruit { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 6C6 3 2 6 2 11s4 8 6 8c1 0 1-.6 2-.6s1 .6 2 .6c2 0 6-3 6-8s-4-8-8-5Z' fill='%23d8432e' stroke='%237c1d12' stroke-width='1.2'/><path d='M5 10c0-2 1-3 2-3' fill='none' stroke='%23ffb39e' stroke-width='1.4' stroke-linecap='round'/><path d='M10 6V2' stroke='%235e3820' stroke-width='1.6' stroke-linecap='round'/><path d='M10.5 3.6C12 .8 15 .8 16 1.5 15.2 4 13 5 10.5 3.6Z' fill='%236aa53f' stroke='%23355f1f' stroke-width='.8'/></svg>"); }
 .res-icon-cider { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M13 7c6-1 6 8 0 7' fill='none' stroke='%235e3820' stroke-width='2'/><path d='M3 5h11l1 12q-6.5 3-13 0Z' fill='%23e2a13d' stroke='%236b4115' stroke-width='1.2'/><path d='M3 5q5.5-4 11 0-5.5 3-11 0Z' fill='%23fff2cf' stroke='%236b4115' stroke-width='1'/><path d='M6 9l.4 6' stroke='%23ffe0a0' stroke-width='1.4' stroke-linecap='round'/></svg>"); }
 .res-icon-fruit-tree { width: 1em; height: 1.06em; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 34'><path d='M14 32q2-8 .5-15h4q-1 8 2 15Z' fill='%238a5a2e' stroke='%235e3820'/><path d='M4 14C1 8 6 3 11 4c3-4 10-3 12 1 6 0 8 7 4 11-3 4-8 3-11 3-4 2-10 1-12-5Z' fill='%235f9a3c' stroke='%23355f1f' stroke-width='1.4'/><path d='M8 9c1-2 3-3 5-2M18 6c3-1 5 1 5 3' fill='none' stroke='%23a5d070' stroke-width='1.6' stroke-linecap='round'/><g fill='%23d8432e' stroke='%237c1d12' stroke-width='.7'><circle cx='10' cy='13.5' r='2'/><circle cx='16' cy='9.5' r='2'/><circle cx='22' cy='13.5' r='2'/><circle cx='15.5' cy='16' r='1.800'/></g></svg>"); }
+.res-icon-mill {
+  width: 1.1em;
+  height: 1.1em;
+  background: center / contain no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M10 13 20 4l10 9v15H10Z' fill='%23d9b27c' stroke='%235e3820' stroke-width='1.4'/><path d='M8 14 20 2.5 31.5 14' fill='none' stroke='%239c3b22' stroke-width='3' stroke-linejoin='round'/><path d='M20 28v-7h5v7' fill='%237a4a25' stroke='%235e3820'/><path d='M1 28.5h30' stroke='%234ba7d1' stroke-width='4'/><circle cx='10' cy='21' r='8' fill='none' stroke='%236b4115' stroke-width='2.2'/><path d='M10 12v18M1 21h18M3.6 14.6l12.800 12.800M16.400 14.6 3.6 27.400' stroke='%236b4115' stroke-width='1.6'/><circle cx='10' cy='21' r='2' fill='%236b4115'/></svg>");
+}
 .res-icon-grain-veg-stack {
   background-image: url('/assets/revised/grain_veg_stack.png');
   background-size: 100% 100%;

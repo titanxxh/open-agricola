@@ -38,6 +38,13 @@ describe('classic card art', () => {
   })
 })
 
+describe('Irrigation major improvement art', () => {
+  it('shows no picture of another card while the faces are missing', () => {
+    expect(officialCardArtPath('Major_Irrigation_PugMill', 'major')).toBeUndefined()
+    expect(officialCardArtPath('Major_Well', 'major')).toBe('/assets/revised/majors_icons.jpg')
+  })
+})
+
 describe('F, G and H card art', () => {
   it.each([
     ['F002_PigWallow', 'minor', '/assets/revised/deckF/F002.png'],

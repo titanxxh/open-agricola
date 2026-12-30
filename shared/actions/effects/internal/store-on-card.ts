@@ -1,11 +1,15 @@
 import type { ActionDefinition, PlayerState, Resource } from '../../../contract/types'
 import { REAL_RESOURCE_KEYS } from '../../../contract/resource-keys'
 import { isAnimalResourceKey } from '../../../domain/animal-payment'
+import { getMill } from '../../../domain/mills'
 import { initCardState } from '../../../cards/helpers/card-state'
 
 const supplyGoods: readonly (keyof Resource)[] = REAL_RESOURCE_KEYS.filter(key =>
   key !== 'begging' && !isAnimalResourceKey(key),
 )
+
+const pickRealGoods = (stored: Partial<Resource>): Partial<Resource> =>
+  Object.fromEntries(REAL_RESOURCE_KEYS.flatMap(key => stored[key] ? [[key, stored[key]]] : []))
 
 const storageGoods = (player: PlayerState, params: Record<string, unknown> = {}): Partial<Resource> | undefined => {
   const { fromPlayerSupply, ...amounts } = params
@@ -50,6 +54,15 @@ export const storeOnCardAction: ActionDefinition = {
         type: 'resource.moved', resources: stored, reason: 'cardEffect', sourceCardId: sourceCard,
         from: { kind: 'player', playerId: player.id },
         to: { kind: 'card', playerId: player.id, cardId: sourceCard },
+      })
+    }
+    const mill = getMill(player, sourceCard)
+    const goods = pickRealGoods(stored)
+    if (mill && Object.keys(goods).length > 0) {
+      eventSink.emit<'resource.moved'>({
+        type: 'resource.moved', resources: goods, reason: 'cardEffect', sourceCardId: sourceCard,
+        from: { kind: 'supply' },
+        to: { kind: 'field', playerId: player.id, row: mill.row, col: mill.col },
       })
     }
     return { type: 'ok', extraData: { stored } }
