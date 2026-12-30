@@ -11,7 +11,7 @@ A sale or purchase between players can stay open while other players respond. Pa
 
 - A player who starts a sale or accepts a purchase commits the required resources without transferring them. Cards declare commitments through `computeResourceCommitments(state, owner)`, a read-only list of participant minima.
 - The authoritative command boundary rejects any command that would break a live commitment and restores its checkpoint before publication. A completed trade transfers both sides atomically and releases every participant's commitment.
-- Resource Commitment is separate from Continuation Guard: participants may still take legal anytime actions that keep committed resources, such as obtaining food before accepting a purchase. Mandatory-continuation and Protected Observation restrictions are unchanged.
+- Resource Commitment is separate from Continuation Guard: participants may still take legal anytime actions that keep committed resources, such as obtaining food before accepting a purchase. Mandatory-continuation and Protected Observation restrictions still apply. Their checks treat committed resources as spent, because the open trade will take them.
 - Feeding settles player by player, so a pending participant's inventory is not spent before their feeding step.
 
 ## Consequences
