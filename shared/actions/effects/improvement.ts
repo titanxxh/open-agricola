@@ -2,6 +2,7 @@ import type { ActionHookRegistry } from '../hooks'
 import type { ActionAvailabilityContext, ActionDefinition, ActionExecutionContext, ActionExecutionResult, ActionChoiceOption, ChoiceEffectPreview, ExactCost, GameState, ImprovementPurchase, InternalActionChild, InternalActionChildren, PaymentResourceMap, PlayerState } from '../../contract/types'
 import { payAction } from './pay'
 import { MAX_DETAILED_CARD_CHOICES, readTrueAction } from '../helpers/card-choice'
+import { refreshChoiceOptions } from '../helpers/refresh-choice-options'
 import { getMinorImprovement } from '../../cards/registry-display'
 import { CardPurchasePayment } from '../payment'
 import type { CardPurchasePreview } from '../payment'
@@ -466,6 +467,10 @@ export const improvementAction: ActionDefinition = {
   },
   roundAvailable: 1,
   gainPerRound: {},
+  projectInteractionRequest: ({ afterAnytime, ...context }, request) =>
+    afterAnytime && request.kind === 'choice'
+      ? { request: { ...request, options: refreshChoiceOptions(request.options, improvementChoiceOptions(context)) } }
+      : { request },
   canBeOfferedByPlayer: (state, player, context) => {
     const query = { ...context, state, player, actionHooks: context?.actionHooks }
     const { policyFor } = createImprovementChoiceQuery(query)

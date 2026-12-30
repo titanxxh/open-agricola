@@ -1,5 +1,6 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { GameSession } from '../game/authoritative-session'
+import { GameSession, type SessionResponse } from '../game/authoritative-session'
+import { getChoiceOptions, getFarmSelection } from './_helpers/session-assertions'
 import type { FatherParentCardId } from '../../shared/parents'
 import { completeParentFatherAction } from '../../shared/parents/father-completion'
 import type { DraftGameEvent, EventSink } from '../../shared/contract/events'
@@ -1376,6 +1377,49 @@ describe('Parent father completion session', () => {
     expect(player.cardStates.PS07?.extraData?.fatherCompletedTier).toBe(1)
     expect(player.cardStates.PS07?.infobox).toBe('Completed')
     expect(anytimeIds(completed)).not.toContain(ACTION_ID)
+  })
+
+  describe('after an exchange at an open prompt', () => {
+    const trade = (session: GameSession, label: string) => {
+      const menu = session.takeAnytimeAction(0, 'exchange')
+      const recipe = getChoiceOptions(menu).find((option) => option.labelKey === label)!
+      const traded = session.resolveChoice(0, `bulk:${recipe.value.split(':')[1]}=1`)
+      expect(traded.ok, traded.error).toBe(true)
+      return traded
+    }
+
+    it('lets PS07 sow the grain that the player just got and keeps the tier limit', () => {
+      const session = setup('PS07', (player) => {
+        player.occupationPlayed = ['A100_Curator', 'H125_Dockworker']
+        Object.assign(player.resources, { grain: 0, vegetable: 1, wood: 3 })
+        player.fields = [{ row: 0, col: 2, stacks: [] }, { row: 0, col: 3, stacks: [] }]
+      })
+      const crops = (response: SessionResponse) => {
+        const farm = getFarmSelection(response)
+        if (farm?.farmType !== 'sow') throw new Error('expected a sow prompt')
+        expect(farm).toMatchObject({ minSelections: 0, maxSelections: 1 })
+        return farm.selectableFields.map(({ allowedCrops }) => [...allowedCrops].sort())
+      }
+      expect(crops(session.takeAnytimeAction(0, ACTION_ID))).toEqual([['vegetable'], ['vegetable']])
+      expect(crops(trade(session, 'wood → 1 grain'))).toEqual([['grain', 'vegetable'], ['grain', 'vegetable']])
+      const sown = session.commitSelectionChoice(0, { crops: [{ row: 0, col: 2, crop: 'grain' }] })
+      expect(sown.ok, sown.error).toBe(true)
+      expect(sown.state.players[0]!.cardStates.PS07?.extraData?.fatherCompletedTier).toBe(1)
+    })
+
+    it('offers PS11 the tiers that the current grain reaches', () => {
+      const session = setup('PS11', (player) => {
+        player.occupationPlayed = ['H125_Dockworker']
+        Object.assign(player.resources, { grain: 4, wood: 3 })
+      })
+      const tiers = (response: SessionResponse) => getChoiceOptions(response)
+        .filter((option) => !option.disabled).map((option) => option.value)
+      expect(tiers(session.takeAnytimeAction(0, ACTION_ID))).toEqual(['PS11:1', 'PS11:2'])
+      expect(tiers(trade(session, 'wood → 1 grain'))).toEqual(['PS11:1', 'PS11:2', 'PS11:3'])
+      expect(tiers(trade(session, 'grain → 1 wood'))).toEqual(['PS11:1'])
+      expect(session.resolveChoice(0, 'PS11:3').ok).toBe(false)
+      expect(session.resolveChoice(0, 'PS11:1').ok).toBe(true)
+    })
   })
 
   it('does not expose or execute father completion when Parent Cards are disabled', () => {
