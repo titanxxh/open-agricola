@@ -35,6 +35,35 @@ export const parsePositionKey = (key: string): FarmTilePosition | null => {
   return { row, col }
 }
 
+const neighborKeys = ({ row, col }: FarmTilePosition): string[] => [
+  positionKey({ row: row - 1, col }),
+  positionKey({ row: row + 1, col }),
+  positionKey({ row, col: col - 1 }),
+  positionKey({ row, col: col + 1 }),
+]
+
+export const getNextConnectedPositions = <Tile extends FarmTilePosition>(
+  candidates: readonly Tile[],
+  joined: readonly FarmTilePosition[],
+): Tile[] => {
+  if (joined.length === 0) return [...candidates]
+  const taken = new Set(joined.map(positionKey))
+  const adjacent = new Set(joined.flatMap(neighborKeys))
+  return candidates.filter(tile => adjacent.has(positionKey(tile)) && !taken.has(positionKey(tile)))
+}
+
+export const keepConnectedPositions = (
+  picks: readonly FarmTilePosition[],
+  connectedTo: readonly FarmTilePosition[],
+): FarmTilePosition[] => {
+  const kept: FarmTilePosition[] = connectedTo.length > 0 ? [] : picks.slice(0, 1)
+  for (;;) {
+    const next = getNextConnectedPositions(picks, [...connectedTo, ...kept])
+    if (next.length === 0) return kept
+    kept.push(...next)
+  }
+}
+
 export const normalizeFarmyardExtensions = (
   extensions?: FarmyardExtension[],
 ): FarmyardExtension[] => {

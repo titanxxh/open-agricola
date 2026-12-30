@@ -1,13 +1,10 @@
 import { defineOccupationCard } from '../card-source'
 import { Scoring } from '../../domain'
 import type { CardImpl } from '../registry'
+import { isFourPointCategory } from '../helpers/scoring-categories'
 
 const CARD_ID = 'E127_DiligentFarmer'
 
-const MAX_SCORE_CATEGORIES = [
-  'fields', 'pastures', 'grains', 'vegetables',
-  'sheeps', 'boars', 'cattles', 'stables',
-]
 const FREE_SINGLE_ROOM_CONTEXT = {
   maxRooms: 1,
   exactCost: { max: 1 },
@@ -24,7 +21,7 @@ const cardImpl = {
 
     let maxCount = 0
     for (const cat of playerScore.categories) {
-      if (!MAX_SCORE_CATEGORIES.includes(cat.key)) continue
+      if (!isFourPointCategory(state, cat.key)) continue
       if (cat.total >= 4) {
         maxCount += 1
       }

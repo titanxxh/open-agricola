@@ -66,6 +66,8 @@ export type PlayerFarmState = {
     cattle: number
     horse?: number
     fuel?: number
+    fruit?: number
+    cider?: number
     begging: number
   }
   rooms: number
@@ -77,6 +79,7 @@ export type PlayerFarmState = {
   stableTiles: FarmTilePosition[]
   farmTerrain?: PlayerState['farmTerrain']
   canals?: PlayerState['canals']
+  fruitTrees?: PlayerState['fruitTrees']
   fenceSegments: FenceSegment[]
   pastures: Pasture[]
 }

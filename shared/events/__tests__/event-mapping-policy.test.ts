@@ -36,6 +36,7 @@ const expectedPublicEventTypes = [
   'farm.fenceBuilt',
   'farm.fenceConsumed',
   'farm.fieldPlowed',
+  'farm.fruitTreesChanged',
   'farm.renovated',
   'farm.roomBuilt',
   'farm.sown',
@@ -142,6 +143,12 @@ const findCardPassedEmitters = (): string[] => {
 }
 
 const publicEventFixtureMatrix: Partial<PublicEventFixtureMatrix> = {
+  'farm.fruitTreesChanged': {
+    log: {
+      mapped: { ...base, type: 'farm.fruitTreesChanged', change: 'grow', trees: [{ row: 0, col: 4, wood: 3 }], levels: 2 },
+      silent: { ...base, type: 'farm.fruitTreesChanged', change: 'cut', trees: [{ row: 0, col: 4, wood: 3 }] },
+    },
+  },
   'worker.placed': {
     log: {
       mapped: { ...base, type: 'worker.placed', workerId: '1', spaceId: 'fishing' },

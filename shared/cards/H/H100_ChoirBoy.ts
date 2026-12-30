@@ -4,7 +4,7 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'H100_ChoirBoy'
 
-const GOODS = ['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable'] as const
+const GOODS = ['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable', 'fruit'] as const
 
 const cardImpl = {
   prerequisiteCheck: player =>

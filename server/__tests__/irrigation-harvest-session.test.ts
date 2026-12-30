@@ -4,29 +4,14 @@ import type { GameState, PlayerState } from '../../shared/contract/types'
 import type { InitialStateOptions } from '../../shared/session/state-bootstrap'
 import { getLogicalFields } from '../../shared/cards/helpers/card-field'
 import { eventsToLogEntries } from '../../shared/events/log-mapper'
-import { markAllWorkersUsed } from '../../shared/domain/player'
+import { answerHarvest, createIrrigationGame, enterHarvestRound, irrigationVariants, moorOptions } from './_helpers/irrigation-fixtures'
 import { createWorkSession, forkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
-const moor: InitialStateOptions = {
-  enableFarmersOfTheMoor: true,
-  allowIncompleteFarmersOfTheMoorMinorDeal: true,
-}
-
 const game = (configure: (state: GameState, player: PlayerState) => void, options: InitialStateOptions = {}) => {
-  const session = createWorkSession({
-    options: { enableIrrigation: true, ...options },
-    configure: state => {
-      for (const player of state.players) {
-        player.resources.food = 20
-        if (state.enableFarmersOfTheMoor) player.resources.fuel = 20
-        if (player.farmTerrain) player.farmTerrain = []
-      }
-      configure(state, state.players[0]!)
-    },
-  })
+  const session = createIrrigationGame(configure, options)
   sessions.push(session)
   return session
 }
@@ -38,26 +23,6 @@ const fence = (player: PlayerState, edges: string[]) => {
   player.fenceSegments.push(...edges.map(edge => ({
     edge, type: 'fence' as const, source: { kind: 'own' as const, ownerPlayerId: player.id },
   })))
-}
-
-const answerHarvest = (session: GameSession, started = session.performRoundEnd()): SessionResponse => {
-  let response = started
-  for (let step = 0; step < 20; step += 1) {
-    expect(response.ok, response.error).toBe(true)
-    if (response.interaction.stateId !== 'wait') return response
-    const { request, playerIndex } = response.interaction
-    if (request.kind === 'animal-reorg') return response
-    if (request.kind === 'feed') response = session.resolveChoice(playerIndex, 'confirm', { selections: [] })
-    else if (request.kind === 'heating') response = session.resolveChoice(playerIndex, 'confirm', { fuelUsed: request.required, selections: [] })
-    else if (request.kind === 'choice') response = session.resolveChoice(playerIndex, '__skip__')
-    else throw new Error(`Unexpected harvest interaction: ${request.kind}`)
-  }
-  throw new Error('The harvest did not finish')
-}
-
-const harvestRound = (state: GameState, round = 4) => {
-  state.round = round
-  state.players.forEach(player => markAllWorkersUsed(state, player))
 }
 
 const sowable = (response: SessionResponse) => {
@@ -82,10 +47,7 @@ const sowGame = (configure: (player: PlayerState) => void, options?: InitialStat
   configure(player)
 }, options)
 
-describe.each([
-  ['Irrigation alone', {}],
-  ['Irrigation with Farmers of the Moor', moor],
-] satisfies [string, InitialStateOptions][])('sowing and harvesting: %s', (_name, options) => {
+describe.each(irrigationVariants)('sowing and harvesting: %s', (_name, options) => {
   it('sows only on fields with water and places 1 food for each water side', () => {
     const session = sowGame(player => {
       player.fields = [field(0, 1), field(0, 4), field(1, 4)]
@@ -113,7 +75,7 @@ describe.each([
 
   it('collects 1 crop and 1 food from each field, and all food with the last crop', () => {
     const session = game((state, player) => {
-      harvestRound(state)
+      enterHarvestRound(state)
       player.fields = [
         field(0, 4, [{ kind: 'grain', remaining: 3 }], 3),
         field(1, 4, [{ kind: 'vegetable', remaining: 1 }], 4),
@@ -165,8 +127,7 @@ describe('food on fields', () => {
 
   it('moves the food to the supply when a card takes the last crop', () => {
     const session = game((state, player) => {
-      state.round = 5
-      state.players.forEach(entry => markAllWorkersUsed(state, entry))
+      enterHarvestRound(state, 5)
       player.minorPlayed = ['A070_LiftingMachine']
       player.fields = [field(0, 4, [{ kind: 'vegetable', remaining: 1 }], 3)]
     })
@@ -217,12 +178,12 @@ const promptTrigger = (response: SessionResponse) =>
 
 describe.each([
   ['Irrigation alone', {}, 'cattle'],
-  ['Irrigation with Farmers of the Moor', moor, 'horse'],
+  ['Irrigation with Farmers of the Moor', moorOptions, 'horse'],
 ] satisfies [string, InitialStateOptions, 'cattle' | 'horse'][])('breeding: %s', (_name, options, animal) => {
   it('gives 1 newborn for each pair, up to the number of canals next to the pasture', () => {
     const born = (count: number, canals: string[]) => {
       const session = game((state, player) => {
-        harvestRound(state)
+        enterHarvestRound(state)
         player.canals = canals
         player.stableTiles = [{ row: 0, col: 3 }, { row: 0, col: 4 }]
         enclose(player, 'wet', animal, count)
@@ -235,7 +196,7 @@ describe.each([
 
   it('does not breed animals in a pasture without water, a stable or the house', () => {
     const session = game((state, player) => {
-      harvestRound(state)
+      enterHarvestRound(state)
       player.stableTiles = [{ row: 1, col: 4 }]
       player.stableAnimals = { '1-4': { animalType: animal, animalCount: 1 } }
       player.houseAnimals = { '2-0': animal }
@@ -249,7 +210,7 @@ describe.each([
 
   it('asks to move animals before breeding only when that can add a newborn', () => {
     const session = game((state, player) => {
-      harvestRound(state)
+      enterHarvestRound(state)
       enclose(player, 'wet', null, 0)
       enclose(player, 'dry', animal, 3)
     }, options)
@@ -323,7 +284,7 @@ describe('fields that are not ordinary field tiles', () => {
   })
 
   it.each([
-    ['M111_NoTillFarming', 'grain', moor],
+    ['M111_NoTillFarming', 'grain', moorOptions],
     ['H118_LandscapeArchitect', 'wood', {}],
   ] satisfies [string, 'grain' | 'wood', InitialStateOptions][])('lets %s plant %s on a dry space that is not a field', (card, crop, options) => {
     const session = sowGame(player => {
@@ -348,7 +309,7 @@ describe('fields that are not ordinary field tiles', () => {
       player.farmyardExtensions = [{ id: 'extension', sourceCardId: 'M050_FarmExtension', tiles: [{ row: -1, col: 1 }, { row: -1, col: 2 }] }]
       player.fields = [field(-1, 1)]
       player.canals = canals
-    }, moor)
+    }, moorOptions)
     expect(extended([]).takeAction(0, 'grain-utilization').ok).toBe(false)
     const session = extended(['H-0-4', 'H-0-3', 'H-0-2', 'H-0-1'])
     expect(sowable(openSow(session))).toEqual(['-1-1'])
@@ -365,7 +326,7 @@ describe('cards that count or discard the goods on a field', () => {
   it.each([[1, { food: 1, sheep: 1 }], [0, { food: 1, sheep: 0 }]])(
     'counts harvested food for G167_BargainingHarvester (%i food on the field)', (food, gained) => {
       const session = game((state, player) => {
-        harvestRound(state)
+        enterHarvestRound(state)
         player.occupationPlayed = ['G167_BargainingHarvester']
         player.fields = [field(1, 4, grain(3), food)]
       })
@@ -379,7 +340,7 @@ describe('cards that count or discard the goods on a field', () => {
 
   it.each([[1, true], [0, false]])('counts harvested food for CWM078_FarmSchool (%i food on the field)', (food, offered) => {
     const session = game((state, player) => {
-      harvestRound(state)
+      enterHarvestRound(state)
       player.minorPlayed = ['CWM078_FarmSchool']
       player.occupationHand = ['A110_Roughcaster']
       player.fields = [field(1, 4, grain(3), food)]
@@ -398,7 +359,7 @@ describe('cards that count or discard the goods on a field', () => {
 
   it.each([[4, 2], [3, 0]])('counts food for D032_WoodRake (3 grain and %i food)', (food, points) => {
     const session = game((state, player) => {
-      harvestRound(state, 14)
+      enterHarvestRound(state, 14)
       player.minorPlayed = ['D032_WoodRake']
       player.fields = [field(0, 4, grain(3), food)]
     })
@@ -423,7 +384,7 @@ describe('cards that count or discard the goods on a field', () => {
 
   it.each([[2, false], [1, true]])('offers D071_Changeover only for a field left with exactly 1 good (%i food before the harvest)', (food, offered) => {
     const session = game((state, player) => {
-      harvestRound(state)
+      enterHarvestRound(state)
       player.minorPlayed = ['D071_Changeover']
       player.fields = [field(0, 4, vegetable(2), food)]
     })
@@ -466,7 +427,7 @@ describe('cards that count or discard the goods on a field', () => {
 
   it('takes the food from a field whose grain E112_GrainThief leaves there', () => {
     const session = game((state, player) => {
-      harvestRound(state)
+      enterHarvestRound(state)
       player.occupationPlayed = ['E112_GrainThief']
       player.fields = [field(0, 4, grain(3), 2)]
     })
@@ -486,7 +447,7 @@ describe('cards that count or discard the goods on a field', () => {
 describe('fields that give only their food in the harvest', () => {
   const leaveGrain = (food: number) => {
     const session = game((state, player) => {
-      harvestRound(state)
+      enterHarvestRound(state)
       player.occupationPlayed = ['E112_GrainThief']
       player.minorPlayed = ['D063_Lynchet', 'D071_Changeover']
       player.canals = ['H-1-4', 'H-1-3', 'H-1-2', 'H-1-1']
@@ -527,7 +488,7 @@ describe('breeding with other effects', () => {
     [[], 'anytime'],
   ])('knows the extra room for sheep in a pasture (%j)', (minorPlayed, trigger) => {
     const session = game((state, player) => {
-      harvestRound(state)
+      enterHarvestRound(state)
       player.minorPlayed = minorPlayed
       player.canals = ['H-1-4']
       player.pastures.push({ id: 'corner', tiles: [{ row: 0, col: 4 }], animalType: 'sheep', animalCount: 2 })
@@ -579,7 +540,7 @@ describe('breeding with other effects', () => {
   it('does not ask to fill the only pasture that E036_HerbalGarden keeps empty', () => {
     const prompt = (dryPasture: boolean) => {
       const session = game((state, player) => {
-        harvestRound(state)
+        enterHarvestRound(state)
         player.minorPlayed = ['E036_HerbalGarden']
         enclose(player, 'wet', null, 0)
         if (dryPasture) return enclose(player, 'dry', 'sheep', 2)
@@ -596,7 +557,7 @@ describe('breeding with other effects', () => {
 
   it('offers C071_Slurry a card field while every field tile is dry', () => {
     const session = game((state, player) => {
-      harvestRound(state)
+      enterHarvestRound(state)
       player.minorPlayed = ['C071_Slurry', 'B068_Beanfield']
       player.resources.vegetable = 1
       player.fields = [field(2, 1)]
@@ -616,8 +577,7 @@ describe('breeding with other effects', () => {
   it('breeds a card action only from pastures with water', () => {
     const bred = (pasture: keyof typeof PASTURES) => {
       const session = game((state, player) => {
-        state.round = 5
-        state.players.forEach(entry => markAllWorkersUsed(state, entry))
+        enterHarvestRound(state, 5)
         player.occupationPlayed = ['D167_PureBreeder']
         enclose(player, 'wet', pasture === 'wet' ? 'sheep' : null, pasture === 'wet' ? 2 : 0)
         enclose(player, 'dry', pasture === 'dry' ? 'sheep' : null, pasture === 'dry' ? 2 : 0)
@@ -639,7 +599,7 @@ describe('breeding with other effects', () => {
   it("breeds a lone sheep in a pasture with Dolly's Mother, but not the sheep on the card", () => {
     const born = (inPasture: number) => {
       const session = game((state, player) => {
-        harvestRound(state)
+        enterHarvestRound(state)
         player.minorPlayed = ['E084_DollysMother']
         enclose(player, 'wet', inPasture ? 'sheep' : null, inPasture)
         if (!inPasture) {
@@ -656,7 +616,7 @@ describe('breeding with other effects', () => {
 
   it('keeps every parent of a larger litter off the cooking menu', () => {
     const session = game((state, player) => {
-      harvestRound(state)
+      enterHarvestRound(state)
       player.canals = ['H-1-4']
       player.stableTiles = [{ row: 0, col: 3 }]
       player.improvements = ['Major_Fireplace1']

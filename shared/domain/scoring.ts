@@ -112,6 +112,8 @@ const RESOURCE_KEYS: (keyof Resource)[] = [
   'cattle',
   'horse',
   'fuel',
+  'fruit',
+  'cider',
   'begging',
 ]
 
@@ -483,7 +485,9 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
 
     if (state.enableFarmersOfTheMoor === true) {
       const horseCount = scoringAnimals.horse
-      const baseHorseScore = horseCount > 0 ? horseCount : -1
+      const countedHorses = state.enableIrrigation === true
+        ? Math.min(horseCount, Math.max(sheepCount, boarCount, cattleCount)) : horseCount
+      const baseHorseScore = horseCount > 0 ? countedHorses : -1
       const horseScore = baseHorseScore + getAnimalScoreAdjustment(state, player, 'horse', {
         quantity: horseCount,
         baseScore: baseHorseScore,
@@ -495,6 +499,19 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
         quantity: horseCount,
         entries: [{ type: 'quantity', quantity: horseCount, score: horseScore }],
       })
+    }
+
+    if (state.enableIrrigation === true) {
+      const quantities = {
+        fruits: [player.resources.fruit ?? 0, ['0', '1-2', '3-4', '5-6', '7+']],
+        fruitTrees: [player.fruitTrees?.length ?? 0, ['0', '1', '2', '3', '4+']],
+        canals: [player.canals?.length ?? 0, ['0-2', '3-4', '5-6', '7-8', '9+']],
+      } satisfies Partial<Record<ScoreCategoryKey, [number, string[]]>>
+      for (const key of ['fruits', 'fruitTrees', 'canals'] as const) {
+        const [quantity, ranges] = quantities[key]
+        const score = scoreByRanges(quantity, ranges)
+        categories.push({ key, total: score, quantity, entries: [{ type: 'quantity', quantity, score }] })
+      }
     }
 
     const usedTiles = getUsedFarmyardTileKeys(player)

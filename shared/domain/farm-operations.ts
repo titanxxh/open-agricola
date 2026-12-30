@@ -1,6 +1,6 @@
 import { planFarmyardExtension } from './farmyard-extensions'
 import type { FarmTerrainKind } from '../moor/types'
-import type { FarmOperationResult, FarmTilePosition, FarmyardExtension, FarmyardSpaceState, PlayerState, Resource, StableConstruction } from '../contract/types'
+import type { FarmOperationResult, FarmTilePosition, FarmyardExtension, FarmyardSpaceState, FruitTree, PlayerState, Resource, StableConstruction } from '../contract/types'
 import type { EventSink, FarmTerrainChangedEvent } from '../contract/events'
 import { getAdjacentTilesForEdge, parsePositionKey, getFarmyardTilePositions, positionKey } from './farmyard-geometry'
 import { normalizeFarmyardSpaceStates, getFarmyardSpaceStates } from './farmyard-space-states'
@@ -21,6 +21,7 @@ export type FarmOperation = (
       standingSpecialStableCount: number; specialStables?: Array<FarmTilePosition & { sourceCardId: string }> }
   | { kind: 'plow'; position: FarmTilePosition; preparedPlayer: PlayerState }
   | { kind: 'canals'; edges: readonly string[] }
+  | { kind: 'fruit-trees'; trees: readonly FruitTree[]; positions: readonly FarmTilePosition[] }
   | { kind: 'fence'; positions: readonly FarmTilePosition[]; preparedPlayer: PlayerState }
   | { kind: 'pastures'; positions: readonly FarmTilePosition[]; pastures: PlayerState['pastures'];
       replacesTerrain?: readonly Pick<FarmTerrainChangedEvent, 'playerId' | 'changes'>[] }
@@ -36,6 +37,7 @@ const copyLayout = (player: PlayerState): FarmOperationResult['before'] => ({
   pastures: player.pastures.map(pasture => ({ ...pasture, tiles: pasture.tiles?.map(({ row, col }) => ({ row, col })) })),
   farmyardSpaceStates: (player.farmyardSpaceStates ?? []).map(state => ({ ...state, ...(state.resources ? { resources: { ...state.resources } } : {}), ...(state.crop ? { crop: { ...state.crop } } : {}) })),
   ...(player.canals ? { canals: [...player.canals] } : {}),
+  ...(player.fruitTrees ? { fruitTrees: player.fruitTrees.map(tree => ({ ...tree })) } : {}),
   ...(player.farmTerrain ? { farmTerrain: player.farmTerrain.map(tile => ({ ...tile })) } : {}),
   ...(player.farmyardExtensions ? { farmyardExtensions: player.farmyardExtensions.map(extension => ({ ...extension, tiles: extension.tiles.map(({ row, col }) => ({ row, col })) })) } : {}),
 })
@@ -118,6 +120,9 @@ export function commitFarmOperation(player: PlayerState, operation: FarmOperatio
       break
     case 'canals':
       player.canals = [...(player.canals ?? []), ...operation.edges]
+      break
+    case 'fruit-trees':
+      player.fruitTrees = operation.trees.map(({ row, col, wood }) => ({ row, col, wood }))
       break
     default: {
       const exhaustive: never = operation

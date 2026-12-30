@@ -17,6 +17,7 @@ import type {
   FarmCropAddedEvent,
   FarmCropRemovedEvent,
   FarmCanalsBuiltEvent,
+  FarmFruitTreesChangedEvent,
   FarmFenceBuiltEvent,
   FarmFenceConsumedEvent,
   FutureMeepleRemovedEvent,
@@ -60,6 +61,7 @@ export type LogPresentationConsumedEventReason =
   | 'stablePayment'
   | 'fencePayment'
   | 'canalPayment'
+  | 'fruitTreePayment'
   | 'harvestExchange'
 
 export type LogPresentationSuppressedEventReason = 'futureResourceReceive'
@@ -768,17 +770,18 @@ const fencePaymentForEvent = (
     event.actorPlayerId === fence.actorPlayerId && event.paymentFor === 'fencing',
   ) : undefined
 
-const canalPaymentForEvent = (
+const irrigationPaymentForEvent = (
   events: readonly GameEvent[],
-  canals: FarmCanalsBuiltEvent,
+  built: FarmCanalsBuiltEvent | FarmFruitTreesChangedEvent,
 ): ResourcePaidEvent | undefined =>
-  canals.paymentId ? events.find((event): event is ResourcePaidEvent =>
-    event.type === 'resource.paid' && event.paymentId === canals.paymentId &&
-    event.actorPlayerId === canals.actorPlayerId,
+  built.paymentId ? events.find((event): event is ResourcePaidEvent =>
+    event.type === 'resource.paid' && event.paymentId === built.paymentId &&
+    event.actorPlayerId === built.actorPlayerId,
   ) : undefined
 
-const isOwnedCanalPayment = (events: readonly GameEvent[], payment: ResourcePaidEvent): boolean =>
-  events.some(event => event.type === 'farm.canalsBuilt' && canalPaymentForEvent(events, event)?.seq === payment.seq)
+const isOwnedIrrigationPayment = (events: readonly GameEvent[], payment: ResourcePaidEvent): boolean =>
+  events.some(event => (event.type === 'farm.canalsBuilt' || event.type === 'farm.fruitTreesChanged')
+    && irrigationPaymentForEvent(events, event)?.seq === payment.seq)
 
 const isOwnedFencePayment = (events: readonly GameEvent[], payment: ResourcePaidEvent): boolean =>
   events.some(event => event.type === 'farm.fenceBuilt' && fencePaymentForEvent(events, event)?.seq === payment.seq)
@@ -1190,7 +1193,7 @@ export const buildLogPresentationPlan = (
       }
 
       if (event.type === 'farm.canalsBuilt') {
-        const payment = canalPaymentForEvent(events, event)
+        const payment = irrigationPaymentForEvent(events, event)
         return presentationRows(
           event,
           [actionDetailLog(ctx, event.actorPlayerId, event.sourceActionId ?? 'build-canals', {
@@ -1198,6 +1201,21 @@ export const buildLogPresentationPlan = (
             effects: { buildCanals: event.edges.length },
           })],
           payment ? consumeEvent(event, payment, 'canalPayment') : [],
+        )
+      }
+
+      if (event.type === 'farm.fruitTreesChanged') {
+        if (event.change === 'cut') return []
+        const payment = irrigationPaymentForEvent(events, event)
+        return presentationRows(
+          event,
+          [actionDetailLog(ctx, event.actorPlayerId, event.sourceActionId ?? 'plant-fruit-trees', {
+            ...(payment ? { costs: positiveResources(payment.resources) } : {}),
+            effects: event.change === 'plant'
+              ? { plantFruitTrees: event.trees.length }
+              : { growFruitTrees: event.levels ?? event.trees.length },
+          })],
+          payment ? consumeEvent(event, payment, 'fruitTreePayment') : [],
         )
       }
 
@@ -1260,7 +1278,7 @@ export const buildLogPresentationPlan = (
       if (event.type === 'resource.paid') {
         if (consumedEventSeqs.has(event.seq)) return []
         if (isNearestFollowingStablePayment(events, event)) return []
-        if (isOwnedFencePayment(events, event) || isOwnedCanalPayment(events, event)) return []
+        if (isOwnedFencePayment(events, event) || isOwnedIrrigationPayment(events, event)) return []
         const cost = positiveResources(event.resources)
         if (event.paymentFor === 'feeding' || event.paymentFor === 'begging') {
           return presentationRows(event, [{

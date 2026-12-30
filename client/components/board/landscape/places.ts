@@ -74,6 +74,43 @@ function ditch(c: Brush, x: number, y: number, snow: boolean, digging: boolean) 
   c.restore()
 }
 
+function fruitTree(c: Brush, x: number, y: number, size: number, snow: boolean) {
+  c.save()
+  c.translate(x, y)
+  c.scale(size, size)
+  shadow(c, 0, 27, 22)
+  path(c, 'M-4 26Q-1 12-3 2H4Q2 14 6 26Z', '#8a5a2e', '#5e3820', 1.6)
+  path(c, 'M-24 0C-31-13-20-25-10-23-5-33 12-32 15-23 27-22 30-7 21 1 15 9 5 5 0 6-8 10-20 8-24 0Z',
+    snow ? '#dfeaf0' : '#5f9a3c', snow ? '#8ea6b5' : '#3d6a27', 2)
+  path(c, 'M-18-6C-19-15-10-19-4-17M4-22C11-24 17-19 17-13', null, snow ? '#ffffffcc' : '#9ac866', 2.4)
+  for (const [left, top] of [[-13, -5], [-2, -12], [9, -4], [15, -14], [-6, 1]] as const) {
+    path(c, `M${left} ${top}a3.4 3.4 0 1 0 .1 0Z`, '#d8432e', '#8d2317', 1)
+  }
+  c.restore()
+}
+
+function ciderJug(c: Brush, x: number, y: number) {
+  c.save()
+  c.translate(x, y)
+  shadow(c, 0, 13, 12)
+  path(c, 'M6-3C16-4 16 9 6 8', null, '#5e3820', 3)
+  path(c, 'M-7-9H6L8 11Q0 15-9 11Z', '#d99a3a', '#6b4115', 1.6)
+  path(c, 'M-8-9Q0-14 7-9 0-5-8-9Z', '#fff2cf', '#6b4115', 1.2)
+  c.restore()
+}
+
+function fruitBasket(c: Brush, x: number, y: number) {
+  c.save()
+  c.translate(x, y)
+  shadow(c, 0, 17, 24)
+  for (const [left, top] of [[-13, -7], [-3, -11], [8, -8], [-8, -1], [3, -2], [13, -1]] as const) {
+    path(c, `M${left} ${top - 5}a5.6 5.6 0 1 0 .1 0Z`, '#d8432e', '#8d2317', 1.2)
+  }
+  path(c, 'M-22 1H22L16 18Q0 23-16 18Z', '#c38344', '#5e3820', 2)
+  path(c, 'M-20 7H20M-18 13H18M-8 2-6 19M8 2 6 19', null, '#8e5123', 1.4)
+  c.restore()
+}
+
 export function paintPlace(c: Brush, p: Site, style: Landscape, art: SeasonArt) {
   const snow = art.season === 'winter'
   if (p.id === 'day-laborer') {
@@ -94,6 +131,18 @@ export function paintPlace(c: Brush, p: Site, style: Landscape, art: SeasonArt) 
   if (p.id === 'irrigation' || p.id === 'trenching') {
     const [x, y] = sceneCenter(p, style)
     ditch(c, x, y, snow, p.id === 'trenching')
+    return true
+  }
+  if (p.id === 'fruit-seeds' || p.id === 'fruit-utilization') {
+    const [x, y] = sceneCenter(p, style)
+    glow(c, x, y + 4, 58, 40, snow ? '#e8f5ffad' : '#f6db8861')
+    if (p.id === 'fruit-seeds') {
+      fruitBasket(c, x - 14, y)
+      ciderJug(c, x + 24, y + 2)
+    } else {
+      fruitTree(c, x - 14, y - 4, 1, snow)
+      ciderJug(c, x + 26, y + 10)
+    }
     return true
   }
   const place = placeFor(p.id)

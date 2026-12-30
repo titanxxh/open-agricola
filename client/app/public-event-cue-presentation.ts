@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { GameEvent } from '../../shared/contract/events'
 import type { GameSyncPayload } from '../../shared/contract/protocol/game'
 import type { Resource } from '../../shared/contract/types'
-import { resourceKeyList } from '../../shared/contract/state-constants'
+import { extendedResourceKeyList } from '../../shared/contract/state-constants'
 import type { PlayerNames } from '../../shared/projections/card-infobox'
 import type { Locale } from '../../shared/i18n'
 import type {
@@ -114,7 +114,7 @@ const fenceEdgeHighlightKey = (target: PublicEventFenceEdgeHighlightTarget): str
   `${target.playerId}:${target.edgeId}`
 
 const resourceAnimationResourcesKey = (resources: Partial<Resource>): string =>
-  resourceKeyList
+  extendedResourceKeyList
     .map((key) => `${key}:${resources[key] ?? 0}`)
     .join('|')
 

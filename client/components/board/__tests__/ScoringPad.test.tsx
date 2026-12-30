@@ -182,6 +182,22 @@ describe('ScoringPad', () => {
     expect(html).not.toContain('occupations.A092_AdoptiveParents.name')
   })
 
+  it('shows rows for fruit, fruit trees and canals only when the scores contain them', () => {
+    const labels = ['Fruit', 'Fruit Trees', 'Canals']
+    const categories = (['fruits', 'fruitTrees', 'canals'] as const).map((key, index) => (
+      { key, total: index - 1, entries: [{ type: 'quantity' as const, quantity: index, score: index - 1 }] }))
+    const rows = (scores: PlayerScoreSummary[]) => {
+      const { container, unmount } = render(<ScoringPad locale="en" scores={scores} players={mockPlayers} onClose={() => {}} />)
+      const found = labels.map(label => [...container.querySelectorAll('.scoring-row')]
+        .find(row => [...row.querySelectorAll('*')].some(cell => cell.textContent === label))
+        ?.querySelector('.scoring-cell-value')?.textContent)
+      unmount()
+      return found
+    }
+    expect(rows([{ ...mockScores[0]!, categories }])).toEqual(['-1', '0', '+1'])
+    expect(rows(mockScores)).toEqual([undefined, undefined, undefined])
+  })
+
   it('hides Draft tab during the game and Score is active by default', () => {
     render(<ScoringPad locale="en" scores={mockScores} players={mockPlayers} onClose={() => {}} />)
     expect(screen.getByRole('button', { name: 'Score' })).toBeTruthy()

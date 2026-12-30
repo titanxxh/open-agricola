@@ -47,12 +47,17 @@ export const normalizeFarmyardSpaceStates = (input: unknown): FarmyardSpaceState
 export const getFarmyardSpaceStates = (player: Pick<PlayerState, 'farmyardSpaceStates'>) =>
   player.farmyardSpaceStates ?? []
 
-export const getBlockedFarmyardSpaceKeys = (player: Pick<PlayerState, 'farmyardSpaceStates'>) =>
-  new Set(
-    getFarmyardSpaceStates(player)
+type OccupiedSpaces = Pick<PlayerState, 'farmyardSpaceStates' | 'fruitTrees'>
+
+const getFruitTreeKeys = (player: OccupiedSpaces) => (player.fruitTrees ?? []).map(positionKey)
+
+export const getBlockedFarmyardSpaceKeys = (player: OccupiedSpaces) =>
+  new Set([
+    ...getFruitTreeKeys(player),
+    ...getFarmyardSpaceStates(player)
       .filter((state) => state.blocksPlacement === true)
       .map((state) => state.spaceKey),
-  )
+  ])
 
 export const getPastureBorderKeys = (player: Pick<PlayerState, 'farmyardSpaceStates'>) =>
   new Set(
@@ -61,15 +66,16 @@ export const getPastureBorderKeys = (player: Pick<PlayerState, 'farmyardSpaceSta
       .map((state) => state.spaceKey),
   )
 
-export const getPlacementBlockedFarmyardSpaceKeys = (player: Pick<PlayerState, 'farmyardSpaceStates'>) =>
-  new Set(
-    getFarmyardSpaceStates(player)
+export const getPlacementBlockedFarmyardSpaceKeys = (player: OccupiedSpaces) =>
+  new Set([
+    ...getFruitTreeKeys(player),
+    ...getFarmyardSpaceStates(player)
       .filter((state) =>
         state.blocksPlacement === true ||
         (state.kind === 'non-field-crop-space' && (state.crop?.remaining ?? 0) > 0),
       )
       .map((state) => state.spaceKey),
-  )
+  ])
 
 export const farmyardSpaceStateForTile = (
   player: Pick<PlayerState, 'farmyardSpaceStates'>,

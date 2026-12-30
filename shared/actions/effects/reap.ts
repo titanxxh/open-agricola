@@ -3,13 +3,15 @@ import type { ActionHookRegistry } from '../hooks'
 import type { ActionDefinition, ActionExecutionResult, ActionFlow, GameState, HarvestReapSummary, PlayerState } from '../../contract/types'
 import type { EventSink } from '../../contract/events'
 import { fieldTopStack, harvestFieldFood } from '../../domain/field'
+import { growFruitTrees } from '../../domain/fruit-trees'
 import { computeHarvestCount, harvestSupplySource } from '../helpers/harvest-count-registry'
 import { farmyardFieldAt, fieldFoodCollected, getLogicalFields, mutateLogicalFields, type LogicalField } from '../../cards/helpers/card-field'
-import { hasHarvestableCrops, takeOneOfEachNonFieldCrop } from '../../cards/helpers/non-field-crops'
+import { hasFieldPhaseYield, takeOneOfEachNonFieldCrop } from '../../cards/helpers/non-field-crops'
 import { grantCardEffectGain } from './gain'
 import {
   defaultReapTrigger,
   dispatchReapListeners,
+  type ReapedCropAmounts,
   type ReapListenerOptions,
   type ReapTrigger,
   type ReapReceipt,
@@ -147,6 +149,28 @@ export const plannedReapCrops = (state: GameState, player: PlayerState, options:
     })
   })
 
+const harvestFruitTrees = (
+  player: PlayerState,
+  reapSummary: HarvestReapSummary,
+  reapedCropAmounts: ReapedCropAmounts,
+  eventSink: EventSink | undefined,
+  trigger: ReapTrigger,
+) => {
+  const { grown, levels, fruit } = growFruitTrees(player, eventSink)
+  if (grown.length > 0) eventSink?.emit<'farm.fruitTreesChanged'>({
+    type: 'farm.fruitTreesChanged', actorPlayerId: player.id, targetPlayerId: player.id,
+    change: 'grow', trees: grown, levels, trigger,
+  })
+  if (fruit === 0) return
+  player.resources.fruit = (player.resources.fruit ?? 0) + fruit
+  reapSummary.resources.fruit = (reapSummary.resources.fruit ?? 0) + fruit
+  reapedCropAmounts.fruit = (reapedCropAmounts.fruit ?? 0) + fruit
+  eventSink?.emit<'resource.moved'>({
+    type: 'resource.moved', resources: { fruit }, from: { kind: 'supply' }, to: { kind: 'player', playerId: player.id },
+    reason: 'reap', trigger,
+  })
+}
+
 export const reap = (
   state: GameState,
   player: PlayerState,
@@ -163,7 +187,7 @@ export const reap = (
     harvestCountApplications: [],
     harvestedPositions: [],
   }
-  const reapedCropAmounts: Partial<Record<FieldCrop, number>> = {}
+  const reapedCropAmounts: ReapedCropAmounts = {}
   const suppliedCrops = new Map<string, Partial<Record<FieldCrop, number>>>()
   const countedFieldCrops = new Set<string>()
   const reactionChildren: ActionFlow[] = []
@@ -309,6 +333,8 @@ export const reap = (
     })
   }
 
+  if (!options.fieldsOnly) harvestFruitTrees(player, reapSummary, reapedCropAmounts, eventSink, trigger)
+
   const pendingCrops: Partial<Record<FieldCrop, number>> = {}
   for (const [sourceCard, crops] of suppliedCrops) {
     if (options.afterCompletion === 'action') {
@@ -380,7 +406,7 @@ export const reapAction: ActionDefinition = {
   gainPerRound: {},
   canBeExecutedByPlayer: (_state, player, context) => context?.actionContext?.fieldsOnly === true
     ? getLogicalFields(player).some((field) => field.stacks.length > 0)
-    : hasHarvestableCrops(player),
+    : hasFieldPhaseYield(player),
   execute: ({ state, player, sourceCard, actionContext, eventSink, actionHooks }) => {
     const trigger = readActionTrigger(actionContext, sourceCard)
     if (!reapAction.canBeExecutedByPlayer(state, player, { actionHooks, sourceCard, actionContext })) {

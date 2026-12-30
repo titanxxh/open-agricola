@@ -6,6 +6,7 @@ import { sumResourceMovedToPlayer } from '../helpers/event-provenance'
 import type { CardListenerContext } from '../card-listeners'
 
 const CARD_ID = 'G056_WildFruit'
+const CROPS = ['grain', 'vegetable', 'fruit'] as const
 
 const takeFood = (ctx: CardListenerContext) => {
   if (['harvest', 'field', 'feeding', 'breeding'].includes(ctx.state.roundPhase)) return
@@ -13,8 +14,8 @@ const takeFood = (ctx: CardListenerContext) => {
   const events = ctx.ownActionEvents ?? ctx.actionEvents ?? []
   const count = ctx.actionId === 'exchange' ? createEventQuery(events).filter('resource.exchanged')
     .reduce((n, e) => e.gainedTo.kind === 'player' && e.gainedTo.playerId === p.id
-      ? n + (e.gained.grain ?? 0) + (e.gained.vegetable ?? 0) : n, 0)
-    : sumResourceMovedToPlayer(events, 'grain', p.id) + sumResourceMovedToPlayer(events, 'vegetable', p.id)
+      ? CROPS.reduce((sum, crop) => sum + (e.gained[crop] ?? 0), n) : n, 0)
+    : CROPS.reduce((sum, crop) => sum + sumResourceMovedToPlayer(events, crop, p.id), 0)
   const food = Math.min(count, getStoredResource(p, CARD_ID, 'food'))
   if (!food) return
   return { sourceCard: CARD_ID, flow: { type: 'leaf' as const, actionId: 'take-from-card', sourceCard: CARD_ID,

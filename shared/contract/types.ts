@@ -30,6 +30,8 @@ export type Resource = {
   cattle: number
   horse?: number
   fuel?: number
+  fruit?: number
+  cider?: number
   begging: number
 }
 
@@ -355,6 +357,8 @@ export type StableAnimalAssignment = {
   animalCount: number
 }
 
+export type FruitTree = FarmTilePosition & { wood: number }
+
 export type PlayerState = {
   id: string
   name: string
@@ -365,6 +369,7 @@ export type PlayerState = {
   farmTerrain?: FarmTerrainTile[]
   farmyardSpaceStates?: FarmyardSpaceState[]
   canals?: string[]
+  fruitTrees?: FruitTree[]
   workers: Worker[]
   guests?: GuestRecord[]
   sickWorkerIds?: string[]
@@ -852,7 +857,7 @@ export type ChoiceEffectPreview =
   | { kind: 'fencePlan'; segments: { kind: FenceSegmentType; woodCost: number; min?: number; max?: number }[]; totalBounds?: { min?: number; max?: number }; fixedWood: number; freeFences: number; borrowed: boolean; paymentBudget?: PaymentResourceMap }
   | { kind: 'resourceTransfer'; resources: Partial<Resource>; recipients: NonNullable<ChoiceDescriptionPreview['actor']>[]; payer?: NonNullable<ChoiceDescriptionPreview['actor']> }
   | { kind: 'ruleOperation'; operation: RuleOperationPreview }
-  | { kind: 'unitCost'; resourcesPaid: Partial<Resource>; actionNameKey: string; unit?: 'room' | 'stable' | 'fence' | 'canal'; max?: number; fixedFee?: Partial<Resource> }
+  | { kind: 'unitCost'; resourcesPaid: Partial<Resource>; actionNameKey: string; unit?: 'room' | 'stable' | 'fence' | 'canal' | 'fruitTree'; max?: number; fixedFee?: Partial<Resource> }
   | { kind: 'occupationFees'; food: readonly number[] }
   | { kind: 'timedOperation'; operation: 'return-worker' | 'remove-worker' | 'release-held-worker' | 'skip-harvest' | 'skip-field-and-breed' | 'exclusive-use-expires' | 'receive-guest'; actionNameKey?: string }
   | { kind: 'formulaGain'; resources: Readonly<Partial<Record<keyof Resource, RuleAmount>>> }
@@ -971,7 +976,7 @@ export type StableConstruction = FarmTilePosition & { ordinal: number } & (
   | { kind: 'special'; sourceCardId: string }
 )
 
-export const FARM_LAYOUT_KEYS = ['roomTiles', 'stableTiles', 'fields', 'fenceSegments', 'pastures', 'farmTerrain', 'farmyardExtensions', 'farmyardSpaceStates', 'canals'] as const satisfies readonly (keyof PlayerState)[]
+export const FARM_LAYOUT_KEYS = ['roomTiles', 'stableTiles', 'fields', 'fenceSegments', 'pastures', 'farmTerrain', 'farmyardExtensions', 'farmyardSpaceStates', 'canals', 'fruitTrees'] as const satisfies readonly (keyof PlayerState)[]
 
 export type FarmOperationResult = {
   playerId: string
@@ -984,6 +989,7 @@ export type FarmOperationResult = {
   | { kind: 'rooms'; roomType: PlayerState['houseType'] }
   | { kind: 'stables'; stables: StableConstruction[] }
   | { kind: 'canals'; edges: string[] }
+  | { kind: 'fruit-trees' }
   | { kind: 'plow' | 'fence' | 'pastures' | 'space-states' | 'extension' | 'remove-stables' | 'remove-fences' | 'remove-fields' | 'remove-rooms' | 'crops' }
   | { kind: 'terrain'; terrainMode: FarmTerrainOperationMode; terrainChanges: FarmTerrainChange[] }
 )
@@ -1049,6 +1055,7 @@ export type ActionDefinition = {
   canBeExecutedByPlayer: CanBeExecutedByPlayer
   originalActionCondition?: (context: ActionExecutionContext) => boolean
   canBeOfferedByPlayer?: CanBeExecutedByPlayer
+  canBeOfferedBeforeScoring?: (state: GameState, player: PlayerState) => boolean
   isAlreadySatisfied?: (
     context: ActionExecutionContext & { transactionEvents: readonly GameEvent[] },
   ) => boolean
@@ -1298,6 +1305,7 @@ export type InteractionSelection =
       minSelections?: number
       allowedSelectionCounts?: number[]
       validPositionGroups?: FarmTilePosition[][]
+      connectedTo?: FarmTilePosition[]
     }
   | {
       kind: 'occupation-hand'
@@ -1316,6 +1324,9 @@ export type ScoreCategoryKey =
   | 'pastures'
   | 'grains'
   | 'vegetables'
+  | 'fruits'
+  | 'fruitTrees'
+  | 'canals'
   | 'sheeps'
   | 'boars'
   | 'cattles'

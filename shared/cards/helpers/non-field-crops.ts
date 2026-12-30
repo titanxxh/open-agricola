@@ -3,6 +3,7 @@ import type { FarmTilePosition, PlayerState } from '../../contract/types'
 import { commitFarmOperation } from '../../domain/farm-operations'
 import { parsePositionKey } from '../../domain/farmyard-geometry'
 import { getFarmyardSpaceStates } from '../../domain/farmyard-space-states'
+import { hasGrowingFruitTrees } from '../../domain/fruit-trees'
 import { getLogicalFields } from './card-field'
 
 export type NonFieldCrop = Readonly<{ sourceCard: string; tile: FarmTilePosition; crop: FieldCrop; remaining: number }>
@@ -32,8 +33,9 @@ export const getNonFieldCrops = (player: PlayerState): readonly NonFieldCrop[] =
   ...playedStores(player).flatMap(([sourceCard, store]) => store.read(player).map(crop => ({ sourceCard, ...crop }))),
 ]
 
-export const hasHarvestableCrops = (player: PlayerState): boolean =>
+export const hasFieldPhaseYield = (player: PlayerState): boolean =>
   getLogicalFields(player).some(field => field.stacks.length > 0) || getNonFieldCrops(player).length > 0
+  || hasGrowingFruitTrees(player)
 
 export const takeOneOfEachNonFieldCrop = (player: PlayerState): readonly NonFieldCrop[] => {
   const taken = getNonFieldCrops(player)

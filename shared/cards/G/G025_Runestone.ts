@@ -1,5 +1,5 @@
 import { defineMinorCard } from '../card-source'
-import { hasHarvestableCrops } from '../helpers/non-field-crops'
+import { hasFieldPhaseYield } from '../helpers/non-field-crops'
 import { canBreedAnimals, breedLeaf } from '../../actions/effects/breed'
 import type { ActionFlow } from '../../contract/types'
 
@@ -23,7 +23,7 @@ export const G025_Runestone = defineMinorCard({
       onRoundEnd: (state, player) => {
         if (![10, 12].includes(state.round)) return
         const children: ActionFlow[] = []
-        if (hasHarvestableCrops(player))
+        if (hasFieldPhaseYield(player))
           children.push({
             type: 'leaf',
             actionId: 'reap',

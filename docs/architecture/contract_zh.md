@@ -79,7 +79,7 @@
 
 - 身份：`id`、`name`、`color`
 - 经济：`resources`、`familySize`、`workersAvailable`、`rooms`、`houseType`
-- 农场：含多个 `CropStack[]` 的 `fields`、`roomTiles`、`stableTiles`、`fenceSegments`、`canals`、`pastures`、Moor 的 `farmTerrain`（顶层 `kind` 与可选 `covered`）、`farmyardExtensions`、`farmyardSpaceStates`
+- 农场：含多个 `CropStack[]` 的 `fields`、`roomTiles`、`stableTiles`、`fenceSegments`、`canals`、`fruitTrees`、`pastures`、Moor 的 `farmTerrain`（顶层 `kind` 与可选 `covered`）、`farmyardExtensions`、`farmyardSpaceStates`
 - 动物：`houseAnimals`（按房间位置安置）、`stableAnimals`、`newbornCount`
 - 已打出卡牌：`improvements`、`minorPlayed`、`occupationPlayed`
 - 手牌：`minorHand`、`occupationHand`

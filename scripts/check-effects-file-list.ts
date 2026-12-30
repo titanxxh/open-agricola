@@ -16,6 +16,7 @@ export const ALLOWED_EFFECT_FILES = [
   'family-growth.ts',
   'fencing.ts',
   'first-player.ts',
+  'fruit.ts',
   'gain.ts',
   'improvement.ts',
   'individual-food-cost.ts',

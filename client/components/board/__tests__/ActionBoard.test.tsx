@@ -246,6 +246,23 @@ describe('ActionBoard', () => {
     }
   })
 
+  it.each([['en', 'needs a cooking improvement'], ['zh', '需要带烹饪符号的改良']] as const)(
+    'says in the %s tooltip of Fruit Utilization what pressing needs', (locale, rule) => {
+      vi.stubGlobal('ResizeObserver', class {
+        observe() {}
+        disconnect() {}
+      })
+      const player = createPlayer('p1', 'Ann', 'blue')
+      const state = createInitialState(6069, { enableIrrigation: true })
+      const describe = createBaseActionDescriber(state)
+      const { container } = render(<ActionBoard locale={locale}
+        baseActions={state.actionSpaces.map(space => ({ ...space, baseDescriptionPreview: describe(space) }))}
+        roundSlots={[]} currentPlayer={player} players={[player]} futureMeeples={[]}
+        canTakeAction={() => true} takeAction={vi.fn()} currentRound={1} devMode={false} />)
+      fireEvent.mouseEnter(container.querySelector('[data-action-id="fruit-utilization"]')!)
+      expect(document.querySelector('.round-action-tooltip .action-rules')?.textContent).toContain(rule)
+    })
+
   it('uses the supplied rule quantities for action icons instead of a separate cost table', () => {
     const state = createInitialState(6069)
     const action = {
@@ -368,13 +385,14 @@ describe('ActionBoard', () => {
   })
 
   it.each([
-    ['alone', [], { irrigation: 'top:18px', trenching: 'top:160px' }],
+    ['alone', [], { 'fruit-seeds': 'top:18px', irrigation: 'top:110px', 'fruit-utilization': 'top:252px', trenching: 'top:394px' }],
     ['below the Moor spaces', ['moor-infirmary', 'moor-resource-market-12'],
-      { 'moor-infirmary': 'top:18px', 'moor-resource-market-12': 'top:196px', irrigation: 'top:308px', trenching: 'top:450px' }],
+      { 'moor-infirmary': 'top:18px', 'moor-resource-market-12': 'top:196px', 'fruit-seeds': 'top:308px', irrigation: 'top:400px',
+        'fruit-utilization': 'top:542px', trenching: 'top:684px' }],
   ] as const)('places the Irrigation spaces in the expansion rail %s', (_name, moorSpaces, tops) => {
     const owner = createPlayer('p1', 'PlayerA', 'red')
     const html = renderToStaticMarkup(<ActionBoard locale="en"
-      baseActions={['farm-expansion', ...moorSpaces, 'irrigation', 'trenching'].map(id => createAction(id, `actions.${id}.name`))}
+      baseActions={['farm-expansion', ...moorSpaces, 'irrigation', 'trenching', 'fruit-seeds', 'fruit-utilization'].map(id => createAction(id, `actions.${id}.name`))}
       roundSlots={[]} currentPlayer={owner} players={[owner]} futureMeeples={[]}
       canTakeAction={() => true} takeAction={vi.fn()} currentRound={1} devMode={false} />)
     expect(html).toContain('width:966px')

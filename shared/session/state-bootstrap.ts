@@ -328,13 +328,11 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
       ...player,
       color:
         player.color ?? defaultPlayerColors[index % defaultPlayerColors.length],
-      resources: enableFarmersOfTheMoor
-        ? {
-            ...player.resources,
-            fuel: player.resources?.fuel ?? 0,
-            horse: player.resources?.horse ?? 0,
-          }
-        : { ...player.resources },
+      resources: {
+        ...player.resources,
+        ...(enableFarmersOfTheMoor ? { fuel: player.resources?.fuel ?? 0, horse: player.resources?.horse ?? 0 } : {}),
+        ...(enableIrrigation ? { fruit: player.resources?.fruit ?? 0, cider: player.resources?.cider ?? 0 } : {}),
+      },
       houseType: player.houseType ?? 'wood',
       improvements: improvements.length > 0 ? improvements : [],
       minorHand:
@@ -400,8 +398,15 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
       delete normalized.resources.fuel
       delete normalized.resources.horse
     }
-    if (enableIrrigation) normalized.canals = [...(player.canals ?? [])]
-    else delete normalized.canals
+    if (enableIrrigation) {
+      normalized.canals = [...(player.canals ?? [])]
+      normalized.fruitTrees = (player.fruitTrees ?? []).map(tree => ({ ...tree }))
+    } else {
+      delete normalized.canals
+      delete normalized.fruitTrees
+      delete normalized.resources.fruit
+      delete normalized.resources.cider
+    }
     const desiredRooms = normalized.rooms ?? normalized.roomTiles.length
     if (normalized.roomTiles.length < desiredRooms) {
       const used = new Set(normalized.roomTiles.map((tile) => positionKey(tile)))
@@ -418,6 +423,7 @@ export const normalizeState = (raw: GameState, getActionDefinition?: ActionDefin
     }
     const used = new Set(normalized.roomTiles.map((tile) => positionKey(tile)))
     normalized.farmTerrain?.forEach((tile) => used.add(positionKey(tile)))
+    normalized.fruitTrees?.forEach((tile) => used.add(positionKey(tile)))
     const allPositions = getFarmyardTilePositions(normalized)
     const allPositionKeys = getFarmyardTileKeySet(normalized)
     const nextEmpty = () =>
@@ -662,9 +668,12 @@ const createInitialPlayers = (
       name: playerNames[index]?.trim() ? playerNames[index]! : info.name,
       nameIsDefault: !playerNames[index]?.trim(),
       color: info.color,
-      resources: enableFarmersOfTheMoor
-        ? { ...emptyResources, food: startingFood, fuel: 0, horse: 0 }
-        : { ...emptyResources, food: startingFood },
+      resources: {
+        ...emptyResources,
+        food: startingFood,
+        ...(enableFarmersOfTheMoor ? { fuel: 0, horse: 0 } : {}),
+        ...(options.enableIrrigation === true ? { fruit: 0, cider: 1 } : {}),
+      },
       workers: [
         { id: '1', isActive: true,  isNewborn: false },
         { id: '2', isActive: true,  isNewborn: false },
@@ -696,7 +705,7 @@ const createInitialPlayers = (
       stats: createInitialPlayerStats({ isFirstPlayer: info.startPlayer }),
       parentCards: { mother: null, father: null },
       supplyTokensConsumed: {},
-      ...(options.enableIrrigation === true ? { canals: [] } : {}),
+      ...(options.enableIrrigation === true ? { canals: [], fruitTrees: [] } : {}),
     }
     return player
   })

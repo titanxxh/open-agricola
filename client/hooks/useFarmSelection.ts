@@ -4,6 +4,10 @@ import type { PendingSowCrop } from '../types/ui'
 import { isFieldCrop } from '../../shared/contract/field-crops'
 import { isBorderEdge } from '../../shared/domain/farm'
 import { keepConnectedCanals, type CanalFarm } from '../../shared/domain/canals'
+import { keepConnectedPositions, parsePositionKey, positionKey as tileKey } from '../../shared/domain/farmyard-geometry'
+
+export const keepConnectedKeys = (keys: ReadonlySet<string>, connectedTo: readonly FarmTilePosition[]): Set<string> =>
+  new Set(keepConnectedPositions([...keys].flatMap(key => parsePositionKey(key) ?? []), connectedTo).map(tileKey))
 
 const computeEffectiveCount = (
   selections: Record<string, PendingSowCrop>,
@@ -229,6 +233,7 @@ export const useFarmSelection = () => {
     maxPositionSelections: number,
     positionKey: (tile: FarmTilePosition) => string,
     groupKeyByTile: Map<string, string | undefined>,
+    connectedTo?: readonly FarmTilePosition[],
   ) => {
     const key = positionKey(tile)
     setPendingPositionSelections((prev) => {
@@ -244,7 +249,7 @@ export const useFarmSelection = () => {
         }
         if (next.size < maxPositionSelections) next.add(key)
       }
-      return next
+      return connectedTo ? keepConnectedKeys(next, connectedTo) : next
     })
   }
 

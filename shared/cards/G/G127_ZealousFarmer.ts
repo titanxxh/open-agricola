@@ -1,10 +1,9 @@
 import { defineOccupationCard } from '../card-source'
 import { Scoring } from '../../domain'
 import { hasInactiveWorkerInSupply } from '../../domain/player'
+import { isFourPointCategory } from '../helpers/scoring-categories'
 
 const CARD_ID = 'G127_ZealousFarmer'
-
-const keys = ['fields', 'pastures', 'grains', 'vegetables', 'sheeps', 'boars', 'cattles', 'stables']
 
 export const G127_ZealousFarmer = defineOccupationCard({
   meta: {
@@ -25,7 +24,7 @@ export const G127_ZealousFarmer = defineOccupationCard({
         const score = Scoring.computeAll(state).find(x => x.playerId === player.id)
         if (
           score &&
-          score.categories.filter(c => keys.includes(c.key) && c.total >= 3).length >= 4 &&
+          score.categories.filter(c => isFourPointCategory(state, c.key) && c.total >= 3).length >= 4 &&
           hasInactiveWorkerInSupply(player)
         )
           return {

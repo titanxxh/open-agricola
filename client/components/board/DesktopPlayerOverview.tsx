@@ -7,7 +7,7 @@ import { WorkerIcons } from '../common/WorkerIcons'
 import { HarvestNeedAmount } from './HarvestNeedAmount'
 import { harvestNeedLabel } from './harvest-need'
 
-const resources = ['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable', 'food', 'sheep', 'boar', 'cattle', 'begging', 'fuel', 'horse'] as const
+const resources = ['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable', 'fruit', 'cider', 'food', 'sheep', 'boar', 'cattle', 'begging', 'fuel', 'horse'] as const
 
 type Props = {
   locale: Locale

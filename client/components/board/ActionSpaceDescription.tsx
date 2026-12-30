@@ -13,6 +13,7 @@ const ACTION_SYMBOLS: Readonly<Partial<Record<string, string>>> = {
   'actions.stables.name': 'barn',
   'actions.fencing.name': 'fence-icon',
   'actions.build-canals.name': 'canal',
+  'actions.plant-fruit-trees.name': 'fruit-tree',
 }
 
 const occupationPortrait = (

@@ -1,15 +1,14 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
+import { isFourPointCategory } from '../helpers/scoring-categories'
 
 const CARD_ID = 'D100_LordoftheManor'
 
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  computeBonusScore: (_state, _player, ctx) => {
-    const standardCategories = ['fields', 'pastures', 'grains', 'vegetables', 'sheeps', 'boars', 'cattles', 'stables']
-    return (ctx.categories ?? []).filter((cat) => standardCategories.includes(cat.key) && cat.total >= 4).length
-  },
+  computeBonusScore: (state, _player, ctx) =>
+    (ctx.categories ?? []).filter((cat) => isFourPointCategory(state, cat.key) && cat.total >= 4).length,
 },
   reaches: [] as readonly string[],
 } satisfies CardImpl

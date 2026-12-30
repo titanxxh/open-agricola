@@ -10,8 +10,9 @@ import type { Locale } from '../../shared/i18n'
 import { t } from '../../shared/i18n'
 import { getNextCanalEdges, type CanalFarm } from '../../shared/domain/canals'
 import { isFarmyardBorderEdge, positionKey } from '../../shared/domain/farm'
+import { getNextConnectedPositions, parsePositionKey } from '../../shared/domain/farmyard-geometry'
 import type { PendingSowCrop } from '../types/ui'
-import { useFarmSelection } from '../hooks/useFarmSelection'
+import { keepConnectedKeys, useFarmSelection } from '../hooks/useFarmSelection'
 import { getPlayerDisplayName } from '../utils/player-name'
 import { farmCommitErrorMessageKey, type FarmCommitType } from './game-container-helpers'
 import type { InteractionPresentationPlan, InteractionSubmitDraft } from './interaction-presentation'
@@ -171,8 +172,9 @@ export const useFarmSelectionDraftPresentation = ({
     if (selectionInteraction?.kind === 'farm-position') {
       const keys = new Set(selectionInteraction.selectablePositions.map(positionKey))
       setPendingPositionSelections(selected => {
-        const next = [...selected].filter(key => keys.has(key)).slice(0, selectionInteraction.maxSelections)
-        return next.length === selected.size ? selected : new Set(next)
+        const kept = new Set([...selected].filter(key => keys.has(key)).slice(0, selectionInteraction.maxSelections))
+        const next = selectionInteraction.connectedTo ? keepConnectedKeys(kept, selectionInteraction.connectedTo) : kept
+        return next.size === selected.size ? selected : next
       })
     }
   }, [farmInteraction, selectionInteraction, setPendingRoomTiles, setPendingStableTiles, setPendingSpecialStable,
@@ -233,6 +235,16 @@ export const useFarmSelectionDraftPresentation = ({
       : []
     return new Set([...farmDraft.pendingCanalEdges, ...next])
   }, [canalFarm, farmDraft.pendingCanalEdges, farmInteraction])
+  const connectedTo = selectionInteraction?.kind === 'farm-position' ? selectionInteraction.connectedTo : undefined
+  const connectedPositionSet = useMemo(() => {
+    if (selectionInteraction?.kind !== 'farm-position' || !connectedTo) return undefined
+    const picked = farmDraft.pendingPositionSelections
+    const next = picked.size < maxPositionSelections
+      ? getNextConnectedPositions(selectionInteraction.selectablePositions,
+          [...connectedTo, ...[...picked].flatMap(key => parsePositionKey(key) ?? [])]).map(positionKey)
+      : []
+    return new Set([...picked, ...next])
+  }, [connectedTo, farmDraft.pendingPositionSelections, maxPositionSelections, selectionInteraction])
   const pendingPalisadeSet = useMemo(
     () => new Set(farmDraft.pendingPalisadeEdges),
     [farmDraft.pendingPalisadeEdges],
@@ -292,9 +304,11 @@ export const useFarmSelectionDraftPresentation = ({
     pendingPalisadeSet,
     pendingCanalSet,
     canalSelectableSet,
+    connectedPositionSet,
     fencePlacementMode: isBorrowedFenceSelection ? 'fence' as const : farmDraft.fencePlacementMode,
   }), [
     canalSelectableSet,
+    connectedPositionSet,
     farmDraft.fencePlacementMode,
     farmDraft.pendingFenceSources,
     farmDraft.pendingPlowTile,
@@ -503,10 +517,12 @@ export const useFarmSelectionDraftPresentation = ({
         maxPositionSelections,
         positionKey,
         positionGroupKeyByTile,
+        connectedTo,
       ),
   }), [
     borrowedFenceSource,
     canalFarm,
+    connectedTo,
     displayPlayer,
     farmDraft,
     groupKeyByTile,

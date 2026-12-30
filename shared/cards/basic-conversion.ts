@@ -29,5 +29,18 @@ const woodToFuelExchange: CardExchange = {
   from: { wood: 1 }, to: { fuel: 1 }, triggers: ['anytime'], sourceId: BASIC_CONVERSION_SOURCE_ID,
 }
 
-export const getBasicConversionExchanges = (state?: Pick<GameState, 'enableFarmersOfTheMoor'>): readonly CardExchange[] =>
-  state?.enableFarmersOfTheMoor === true ? [...basicConversionExchanges, woodToFuelExchange] : basicConversionExchanges
+const FRUIT_EXCHANGE_INDEX = 3
+
+const fruitExchange: CardExchange = {
+  from: { fruit: 1 }, to: { food: 1 }, triggers: ['anytime'], sourceId: BASIC_CONVERSION_SOURCE_ID,
+}
+
+export type BasicConversion = { index: number; exchange: CardExchange }
+
+export const getBasicConversionExchanges = (
+  state?: Pick<GameState, 'enableFarmersOfTheMoor' | 'enableIrrigation'>,
+): readonly BasicConversion[] => [
+  ...(state?.enableFarmersOfTheMoor === true ? [{ index: WOOD_TO_FUEL_EXCHANGE_INDEX, exchange: woodToFuelExchange }] : []),
+  ...basicConversionExchanges.map((exchange, index) => ({ index, exchange })),
+  ...(state?.enableIrrigation === true ? [{ index: FRUIT_EXCHANGE_INDEX, exchange: fruitExchange }] : []),
+]

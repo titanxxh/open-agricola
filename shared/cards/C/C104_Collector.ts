@@ -3,21 +3,29 @@ import { registerPlayerActionSpace, createPlayerActionSpaces, definePlayerAction
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
 import { canUseResourceSetSelection, createResourceSetSelectionAction, type ResourceSetSelectionPlan } from '../../actions/plans/resource-set-selection'
 import { goodsForState } from '../helpers/goods'
+import type { GameState } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'C104_Collector'
 
 const SELECT_ACTION = `card_${CARD_ID}_select`
-const MOOR_SELECT_ACTION = `${SELECT_ACTION}_moor`
+type CollectorVariants = Partial<Pick<GameState, 'enableFarmersOfTheMoor' | 'enableIrrigation'>>
+const VARIANTS: readonly CollectorVariants[] = [
+  {},
+  { enableFarmersOfTheMoor: true },
+  { enableIrrigation: true },
+  { enableFarmersOfTheMoor: true, enableIrrigation: true },
+]
+const selectActionId = (variants: CollectorVariants) =>
+  `${SELECT_ACTION}${variants.enableFarmersOfTheMoor === true ? '_moor' : ''}${variants.enableIrrigation === true ? '_irrigation' : ''}`
 const selectionPlan = {
   choices: goodsForState(),
   countsByUse: [6, 7, 8, 9], resourcesPerChoice: 1, extraGain: { begging: 1 },
   usageFact: 'used', promptKey: 'ui.interactionCollectorSelect',
 } satisfies ResourceSetSelectionPlan
-registerAdHocAction(createResourceSetSelectionAction(CARD_ID, SELECT_ACTION, selectionPlan))
-registerAdHocAction(createResourceSetSelectionAction(CARD_ID, MOOR_SELECT_ACTION, {
-  ...selectionPlan, choices: goodsForState({ enableFarmersOfTheMoor: true }),
-}))
+VARIANTS.forEach(variants => registerAdHocAction(createResourceSetSelectionAction(CARD_ID, selectActionId(variants), {
+  ...selectionPlan, choices: goodsForState(variants),
+})))
 registerPlayerActionSpace({
   cardId: CARD_ID, access: 'owner',
   createDefinition: ownerId => definePlayerActionSpaceFlow({
@@ -25,7 +33,7 @@ registerPlayerActionSpace({
     canBeExecutedByPlayer: (_state, player) => player.id === ownerId && canUseResourceSetSelection(player, CARD_ID, selectionPlan),
     flowFactory: ({ state }) => ({
       type: 'leaf',
-      actionId: state.enableFarmersOfTheMoor === true ? MOOR_SELECT_ACTION : SELECT_ACTION,
+      actionId: selectActionId(state),
       sourceCard: CARD_ID,
     }),
   }),

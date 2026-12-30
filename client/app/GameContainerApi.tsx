@@ -2082,6 +2082,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       pendingPalisadeSet: new Set<string>(),
       pendingCanalSet: new Set<string>(),
       canalSelectableSet: new Set<string>(),
+      connectedPositionSet: undefined,
     } : {}),
     locale,
     visiblePlayerIds: isHotseat

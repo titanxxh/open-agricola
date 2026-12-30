@@ -4204,6 +4204,31 @@
   -webkit-mask: url('/assets/revised/stables.png') 100% 0 / 500% 100% no-repeat;
   mask: url('/assets/revised/stables.png') 100% 0 / 500% 100% no-repeat;
 }
+.farm-fruit-tree {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--tile, 60px) * 0.02);
+  pointer-events: none;
+  z-index: 1;
+}
+.farm-fruit-tree .res-icon-fruit-tree { font-size: calc(var(--tile, 60px) * 0.56); }
+.farm-fruit-tree-wood {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 calc(var(--tile, 60px) * 0.05);
+  border-radius: 999px;
+  background: rgba(255, 250, 232, 0.9);
+  color: #3b2411;
+  font-size: calc(var(--tile, 60px) * 0.18);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.farm-fruit-tree-wood .res-icon-wood { font-size: calc(var(--tile, 60px) * 0.22); }
 .farm-terrain-marker-person {
   left: 50%;
   right: auto;
@@ -4485,10 +4510,13 @@
   margin-bottom: 0;
 }
 .field-food {
+  position: absolute;
+  top: 0;
+  right: 100%;
   display: flex;
   align-items: center;
   gap: 1px;
-  margin-bottom: 3px;
+  margin-right: 1px;
   padding: 0 3px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.88);
@@ -5300,6 +5328,17 @@
   box-shadow: inset 0 0.08em 0.1em rgba(255, 255, 255, 0.65);
   width: 1.3em; height: 0.42em;
 }
+.res-icon-fruit,
+.res-icon-cider,
+.res-icon-fruit-tree {
+  width: 0.8em;
+  height: 0.8em;
+  background-position: center;
+  background-size: contain;
+}
+.res-icon-fruit { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M10 6C6 3 2 6 2 11s4 8 6 8c1 0 1-.6 2-.6s1 .6 2 .6c2 0 6-3 6-8s-4-8-8-5Z' fill='%23d8432e' stroke='%237c1d12' stroke-width='1.2'/><path d='M5 10c0-2 1-3 2-3' fill='none' stroke='%23ffb39e' stroke-width='1.4' stroke-linecap='round'/><path d='M10 6V2' stroke='%235e3820' stroke-width='1.6' stroke-linecap='round'/><path d='M10.5 3.6C12 .8 15 .8 16 1.5 15.2 4 13 5 10.5 3.6Z' fill='%236aa53f' stroke='%23355f1f' stroke-width='.8'/></svg>"); }
+.res-icon-cider { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M13 7c6-1 6 8 0 7' fill='none' stroke='%235e3820' stroke-width='2'/><path d='M3 5h11l1 12q-6.5 3-13 0Z' fill='%23e2a13d' stroke='%236b4115' stroke-width='1.2'/><path d='M3 5q5.5-4 11 0-5.5 3-11 0Z' fill='%23fff2cf' stroke='%236b4115' stroke-width='1'/><path d='M6 9l.4 6' stroke='%23ffe0a0' stroke-width='1.4' stroke-linecap='round'/></svg>"); }
+.res-icon-fruit-tree { width: 1em; height: 1.06em; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 34'><path d='M14 32q2-8 .5-15h4q-1 8 2 15Z' fill='%238a5a2e' stroke='%235e3820'/><path d='M4 14C1 8 6 3 11 4c3-4 10-3 12 1 6 0 8 7 4 11-3 4-8 3-11 3-4 2-10 1-12-5Z' fill='%235f9a3c' stroke='%23355f1f' stroke-width='1.4'/><path d='M8 9c1-2 3-3 5-2M18 6c3-1 5 1 5 3' fill='none' stroke='%23a5d070' stroke-width='1.6' stroke-linecap='round'/><g fill='%23d8432e' stroke='%237c1d12' stroke-width='.7'><circle cx='10' cy='13.5' r='2'/><circle cx='16' cy='9.5' r='2'/><circle cx='22' cy='13.5' r='2'/><circle cx='15.5' cy='16' r='1.800'/></g></svg>"); }
 .res-icon-grain-veg-stack {
   background-image: url('/assets/revised/grain_veg_stack.png');
   background-size: 100% 100%;

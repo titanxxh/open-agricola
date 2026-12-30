@@ -7,13 +7,13 @@ import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'E134_Omnifarmer'
-type Storable = 'grain' | 'vegetable' | 'sheep' | 'boar' | 'cattle' | 'horse'
+type Storable = 'grain' | 'vegetable' | 'fruit' | 'sheep' | 'boar' | 'cattle' | 'horse'
 
 const KEY_STORED = 'storedGoods'
 const DEPOSIT_AMOUNT = 1
 const DEPOSIT_ACTION = 'card_E134_Omnifarmer_deposit'
 registerAdHocAction(createCardGoodDepositAction(DEPOSIT_ACTION, CARD_ID, KEY_STORED, DEPOSIT_AMOUNT))
-const isStorable = (value: unknown): value is Storable => value === 'grain' || value === 'vegetable' || value === 'sheep' || value === 'boar' || value === 'cattle' || value === 'horse'
+const isStorable = (value: unknown): value is Storable => value === 'grain' || value === 'vegetable' || value === 'fruit' || value === 'sheep' || value === 'boar' || value === 'cattle' || value === 'horse'
 
 const readStored = (player: PlayerState): Storable[] =>
   readCardExtraData<Storable[]>(player, CARD_ID, KEY_STORED) ?? []

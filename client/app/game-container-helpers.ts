@@ -1,6 +1,6 @@
 import { isDevRoomId, roomIdFromQuery } from '../utils/game-room-url'
 export { isDevModeAllowedFromQuery } from '../utils/game-room-url'
-import { extendedResourceKeyList, resourceKeyList, roundCardActionIds } from '../../shared/contract/state-constants'
+import { extendedResourceKeyList, roundCardActionIds } from '../../shared/contract/state-constants'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../../shared/contract/placement-constants'
 import { seasonActionIds } from '../../shared/projections/season-actions'
 import type { ActionChoiceOption, ActionSpace, FarmTilePosition, GameState, PlayerState, Resource } from '../../shared/contract/types'
@@ -15,9 +15,11 @@ export const playerIdFromWsStatus = (status: WsStatus): string | null =>
   status.phase === 'ready' && status.viewer.kind === 'participant' ? `p${status.viewer.playerIndex + 1}` : null
 
 export const devResourceKeysForState = (
-  state?: { enableFarmersOfTheMoor?: boolean } | null,
-): (keyof Resource)[] =>
-  state?.enableFarmersOfTheMoor === true ? extendedResourceKeyList : resourceKeyList
+  state?: { enableFarmersOfTheMoor?: boolean; enableIrrigation?: boolean } | null,
+): (keyof Resource)[] => extendedResourceKeyList.filter(key =>
+  key === 'horse' || key === 'fuel' ? state?.enableFarmersOfTheMoor === true
+    : key === 'fruit' || key === 'cider' ? state?.enableIrrigation === true
+      : true)
 
 export const shouldShowDevPanel = ({
   devMode,

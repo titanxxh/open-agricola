@@ -34,6 +34,7 @@ export type PromptKey =
   | 'ui.interactionChooseMinorImprovement'
   | 'ui.interactionChooseOccupation'
   | 'ui.interactionGrainUtilizationChoice'
+  | 'ui.interactionFruitUtilizationChoice'
   | 'ui.interactionPlaceFarmerExtra'
   | 'ui.interactionRecallPlacedWorker'
   | 'ui.interactionMoveFarmerToSpace'
@@ -90,7 +91,7 @@ export type PromptParams<K extends PromptKey> =
   : K extends 'ui.interactionSow' | 'ui.interactionSowSelect'         ? { allowedCrops?: CropType[]; needed?: number }
   : K extends 'ui.interactionRoom' | 'ui.interactionRoomSelect'       ? { needed?: number; maxSelections?: number }
   : K extends 'ui.interactionStable' | 'ui.interactionStableSelect'   ? { needed?: number; maxSelections?: number }
-  : K extends 'ui.interactionSelection'   ? { maxSelections: number; minSelections?: number }
+  : K extends 'ui.interactionSelection'   ? { maxSelections: number; minSelections?: number; hintKey?: string }
   : K extends 'ui.interactionOccupationHand' ? { maxSelections: number; minSelections: number }
   : K extends 'ui.interactionCollectorSelect' | 'ui.interactionWorkshopAssistantSelect' ? { needed: number }
   : K extends `ui.cards.${string}`        ? Record<string, unknown>

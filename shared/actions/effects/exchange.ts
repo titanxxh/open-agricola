@@ -22,7 +22,7 @@ import { REAL_RESOURCE_KEYS } from '../../contract/resource-keys'
 import { addFoodFromConversion, incResourceConverted } from '../../session/stats'
 import type { ExchangeWindow } from '../../contract/cards'
 import { collectComputeExchanges } from '../../cards/card-listeners'
-import { BASIC_CONVERSION_SOURCE_ID, basicConversionExchanges, getBasicConversionExchanges, WOOD_TO_FUEL_EXCHANGE_INDEX } from '../../cards/basic-conversion'
+import { BASIC_CONVERSION_SOURCE_ID, getBasicConversionExchanges } from '../../cards/basic-conversion'
 import { dispatchTradeAppliedListener } from '../helpers/trade-applied-listener'
 import { exchangeToTrade } from '../helpers/trades'
 import { refreshChoiceOptions } from '../helpers/refresh-choice-options'
@@ -359,10 +359,8 @@ export const getExchangeCatalog = ({
     }
   }
   if (windows.includes('anytime')) {
-    const basic = getBasicConversionExchanges(state)
-    for (const index of [WOOD_TO_FUEL_EXCHANGE_INDEX, ...basicConversionExchanges.keys()]) {
-      const exchange = basic[index]
-      if (exchange) add(exchangeToTrade(exchange, BASIC_CONVERSION_SOURCE_ID), index, 'anytime')
+    for (const { index, exchange } of getBasicConversionExchanges(state)) {
+      add(exchangeToTrade(exchange, BASIC_CONVERSION_SOURCE_ID), index, 'anytime')
     }
   }
   return entries.filter((entry) => isTradeAllowedDuringPhase(entry.trade, state, player))
