@@ -19,6 +19,22 @@ describe('card sprite CSS', () => {
     expect(css).not.toContain('content: "M";')
   })
 
+  it('gives every lettered deck its own badge', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, '../../client/styles/card-sprite.css'), 'utf8')
+    const required: { files: string[] } = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../../public-assets.required.json'), 'utf8'),
+    )
+
+    for (const deck of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M']) {
+      expect(css, deck).toContain(`.card-deck[data-deck="${deck}"] {`)
+    }
+    for (const deck of ['C', 'D', 'E', 'F', 'G', 'H']) {
+      const badge = `assets/revised/deck${deck}/deck${deck}.png`
+      expect(css, deck).toContain(`url('/${badge}')`)
+      expect(required.files, deck).toContain(badge)
+    }
+  })
+
   it('renders 5+ player requirement badges from extracted scan assets', () => {
     const css = fs.readFileSync(path.resolve(__dirname, '../../client/styles/card-sprite.css'), 'utf8')
 
