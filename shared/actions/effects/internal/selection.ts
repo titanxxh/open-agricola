@@ -1,13 +1,22 @@
-import type { ActionDefinition, FarmOperationResult, PlayerState } from '../../../contract/types'
+import type { ActionDefinition, FarmOperationResult, FarmTilePosition, PlayerState } from '../../../contract/types'
 import { writeCardExtraData, writePrivateCardData } from '../../../cards/helpers/card-state'
 import {
   buildFarmPositionSelectionRequest,
   validateFarmPositionSelection,
 } from '../../../domain/farm-position-selection'
-import { runSelectionEffect, validateSelectionEffect } from '../../helpers/selection-effect-registry'
+import { currentSelectionCandidates, runSelectionEffect, validateSelectionEffect } from '../../helpers/selection-effect-registry'
 import { buildFarmPositionSelectionInteraction } from '../../../domain/farmyard-interaction'
 import { validateOccupationHandSelection } from '../../../domain/occupation-hand-selection'
 import { describeTerrainSelection } from '../../../moor/terrain-flow'
+
+const currentCandidates = (
+  player: PlayerState,
+  actionContext: Record<string, unknown> | undefined,
+): { selectableTiles: FarmTilePosition[] } | undefined => {
+  const effect = actionContext?.selectionEffect
+  const selectableTiles = typeof effect === 'string' ? currentSelectionCandidates(effect, player, actionContext) : undefined
+  return selectableTiles && { selectableTiles }
+}
 
 const validateFarmPositions = (
   positions: string[],
@@ -26,10 +35,18 @@ export const selectionAction: ActionDefinition = {
   roundAvailable: 1,
   gainPerRound: {},
   canBeExecutedByPlayer: (_state, player, context) =>
-    context?.actionContext?.liveTerrainPlacement !== true
-      || buildFarmPositionSelectionRequest(player, context.actionContext).selectablePositions.length > 0,
+    currentCandidates(player, context?.actionContext)?.selectableTiles.length !== 0,
   previewEffect: ({ actionContext }) => describeTerrainSelection(actionContext),
+  projectInteractionRequest: ({ player, actionContext, afterAnytime }, request) => {
+    const current = afterAnytime ? currentCandidates(player, actionContext) : undefined
+    if (!current || request.kind !== 'selection') return { request }
+    return {
+      request: { ...request, selection: buildFarmPositionSelectionInteraction(player, { ...actionContext, ...current }) },
+      actionContextWrite: current,
+    }
+  },
   execute: ({ player, actionContext }) => {
+    const current = currentCandidates(player, actionContext)
     const kind = (actionContext?.selectionKind as string | undefined) ?? 'farm-position'
     const promptKey =
       kind === 'occupation-hand'
@@ -43,11 +60,12 @@ export const selectionAction: ActionDefinition = {
         kind: 'selection',
         selection: kind === 'occupation-hand'
           ? { kind: 'occupation-hand', selectableCards: player.occupationHand, maxSelections, minSelections }
-          : buildFarmPositionSelectionInteraction(player, actionContext),
+          : buildFarmPositionSelectionInteraction(player, { ...actionContext, ...current }),
         options: [{ value: 'confirm', labelKey: 'ui.interactionSelectionConfirm' }],
       },
       promptKey,
       promptParams: { maxSelections, minSelections },
+      ...(current ? { extraData: { actionContextWrite: current } } : {}),
     }
   },
   resolveChoice: ({

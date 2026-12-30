@@ -1,4 +1,4 @@
-import type { ActionFlow, FarmOperationResult, GameState, PlayerState, ProtectedObservation } from '../../contract/types'
+import type { ActionFlow, FarmOperationResult, FarmTilePosition, GameState, PlayerState, ProtectedObservation } from '../../contract/types'
 import type { EventSink } from '../../contract/events'
 
 export type SelectionEffectContext = {
@@ -21,8 +21,14 @@ export type SelectionValidationHandler = (
   ctx: SelectionEffectContext,
 ) => string | void
 
+export type SelectionCandidates = (
+  player: PlayerState,
+  actionContext?: Record<string, unknown>,
+) => FarmTilePosition[] | undefined
+
 const registry = new Map<string, SelectionEffectHandler>()
 const validators = new Map<string, SelectionValidationHandler>()
+const candidates = new Map<string, SelectionCandidates>()
 
 export const registerSelectionEffect = (
   name: string,
@@ -37,6 +43,19 @@ export const registerSelectionValidator = (
 ) => {
   validators.set(name, handler)
 }
+
+export const registerSelectionCandidates = (
+  name: string,
+  handler: SelectionCandidates,
+) => {
+  candidates.set(name, handler)
+}
+
+export const currentSelectionCandidates = (
+  name: string,
+  player: PlayerState,
+  actionContext?: Record<string, unknown>,
+): FarmTilePosition[] | undefined => candidates.get(name)?.(player, actionContext)
 
 export const runSelectionEffect = (
   name: string,

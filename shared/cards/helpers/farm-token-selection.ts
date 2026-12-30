@@ -2,7 +2,7 @@ import type { ActionFlow, FarmTilePosition, FarmyardSpaceState, PlayerState } fr
 import { positionKey } from '../../domain/farm'
 import { addFarmyardSpaceState } from '../../domain/farm-operations'
 import { getUsableFarmyardTilePositions } from '../../domain/farmyard-usage'
-import { registerSelectionEffect, registerSelectionValidator } from '../../actions/helpers/selection-effect-registry'
+import { registerSelectionCandidates, registerSelectionEffect, registerSelectionValidator } from '../../actions/helpers/selection-effect-registry'
 
 export function farmTokenSelection(
   cardId: string,
@@ -28,6 +28,7 @@ export function farmTokenSelection(
           (room) => Math.abs(room.row - tile.row) + Math.abs(room.col - tile.col) === 1,
         ),
     )
+  registerSelectionCandidates(effect, candidates)
   registerSelectionValidator(effect, ({ player, positions }) => {
     const allowed = new Set(candidates(player).map(positionKey))
     if (positions.length !== 1 || !allowed.has(positions[0]!)) return 'log.actionNotAvailable'

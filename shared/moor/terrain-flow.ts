@@ -5,7 +5,7 @@ import {
 } from '../domain/farm'
 import { commitFarmOperation } from '../domain/farm-operations'
 import { getUsableFarmyardTilePositions } from '../domain/farmyard-usage'
-import { registerSelectionEffect, registerSelectionValidator } from '../actions/helpers/selection-effect-registry'
+import { registerSelectionCandidates, registerSelectionEffect, registerSelectionValidator } from '../actions/helpers/selection-effect-registry'
 import {
   getVisibleFarmTerrain,
   getVisibleTerrainTiles,
@@ -190,6 +190,9 @@ const terrainRequest = (positions: string[], actionContext?: Record<string, unkn
   if ((mode === 'replace-kind' || mode === 'cover') && isTerrainKind(fromKind) && isTerrainKind(toKind)) return { ...base, mode, fromKind, toKind }
   if (mode === 'replace-with-field' && isTerrainKind(fromKind)) return { ...base, mode, fromKind }
 }
+
+registerSelectionCandidates(TERRAIN_SELECTION_EFFECT, (player, actionContext) =>
+  actionContext?.terrainMode === 'place' ? getUnusedTerrainTiles(player) : undefined)
 
 registerSelectionValidator(TERRAIN_SELECTION_EFFECT, ({ player, positions, actionContext, sourceCard }) => {
   const request = terrainRequest(positions, actionContext, sourceCard)

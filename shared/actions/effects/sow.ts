@@ -351,6 +351,10 @@ export const sowAction: ActionDefinition = {
   roundAvailable: 1,
   gainPerRound: {},
   canBeExecutedByPlayer: (_state, player, context) => canSow(player, context?.actionContext),
+  projectInteractionRequest: ({ player, actionContext, afterAnytime }, request) =>
+    afterAnytime && request.kind === 'farm-select'
+      ? { request: { ...request, farm: buildSowFarmInteraction(player, actionContext) } }
+      : { request },
   execute: (ctx): ActionExecutionResult => {
     if (Array.isArray(ctx.params?.crops)) {
       return continueSow(ctx, ctx.params.crops as SowSelection[], {})
