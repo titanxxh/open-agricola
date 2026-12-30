@@ -53,12 +53,10 @@ const restoreSowActionContext = (payload: SowPayload | undefined) => payload
     }
   : undefined
 
-export const getEmptyFields = (player: PlayerState) =>
-  player.fields.filter(fieldIsEmpty)
-
-export const canSow = (player: PlayerState) =>
-  getEmptyFields(player).length > 0 &&
-  getOrdinaryFieldCrops(player).some((crop) => player.resources[crop] > 0)
+export const canSow = (player: PlayerState, actionContext?: Record<string, unknown>): boolean => {
+  const farm = buildSowFarmInteraction(player, actionContext)
+  return farm.farmType === 'sow' && farm.selectableFields.length > 0
+}
 
 export const isUnconditionalSow = (
   actionContext?: Record<string, unknown>,
@@ -352,10 +350,7 @@ export const sowAction: ActionDefinition = {
   descriptionKey: 'actions.sow.description',
   roundAvailable: 1,
   gainPerRound: {},
-  canBeExecutedByPlayer: (_state, player, context) => {
-    const farm = buildSowFarmInteraction(player, context?.actionContext)
-    return farm.farmType === 'sow' && farm.selectableFields.length > 0
-  },
+  canBeExecutedByPlayer: (_state, player, context) => canSow(player, context?.actionContext),
   execute: (ctx): ActionExecutionResult => {
     if (Array.isArray(ctx.params?.crops)) {
       return continueSow(ctx, ctx.params.crops as SowSelection[], {})

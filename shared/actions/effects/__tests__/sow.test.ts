@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { sowCrop, getEmptyFields, canSow, isUnconditionalSow, sowAction } from '../sow'
+import { sowCrop, canSow, isUnconditionalSow, sowAction } from '../sow'
 import { makeBlankPlayer } from '../../../domain/__tests__/helpers'
 import type { Field, GameState, PlayerState } from '../../../contract/types'
 
@@ -33,20 +33,11 @@ describe('sowCrop with stacks', () => {
     expect(res.type).toBe('fail')
   })
 
-  it('getEmptyFields returns only empty-stack fields', () => {
-    const player = mkPlayer([
-      { stacks: [], row: 0, col: 0 },
-      { stacks: [{ kind: 'grain', remaining: 1 }], row: 0, col: 1 },
-    ])
-    expect(getEmptyFields(player)).toHaveLength(1)
-  })
-
   it('canSow false when no empty field', () => {
-    const player = mkPlayer(
-      [{ stacks: [{ kind: 'grain', remaining: 1 }], row: 0, col: 0 }],
-      1,
-      0,
-    )
+    const player = makeBlankPlayer({
+      resources: { grain: 1, vegetable: 0 },
+      fields: [{ stacks: [{ kind: 'grain', remaining: 1 }], row: 0, col: 0 }],
+    }) as unknown as PlayerState
     expect(canSow(player)).toBe(false)
   })
 })
