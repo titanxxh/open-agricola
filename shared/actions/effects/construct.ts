@@ -124,19 +124,21 @@ const recordConstructCostAttribution = (
     rooms,
   )
 
+const roomPlacementError = (context: ActionAvailabilityContext, rooms: FarmTilePosition[]): string | undefined => {
+  const { state, player } = context
+  if (!areFarmTilesAllowed(rooms, readConstructActionContext(context))) return 'log.buildRoomFail'
+  const selection = playerBoard(state, state.players.indexOf(player)).farmyard.canBuildRoom(rooms, collectLockedFarmTileKeys(player))
+  return selection.ok ? undefined : selection.code ?? 'log.action'
+}
+
 const resolveRoomSelection = (
   ctx: ActionMutationContext,
   rooms: FarmTilePosition[],
   paymentChoice: string | undefined,
 ): ActionExecutionResult => {
   const { player } = ctx
-  if (!areFarmTilesAllowed(rooms, readConstructActionContext(ctx))) {
-    return { type: 'fail', errorKey: 'log.buildRoomFail', recoverable: true }
-  }
-  const lockedKeys = collectLockedFarmTileKeys(player)
-  const idx = ctx.state.players.indexOf(player)
-  const selection = playerBoard(ctx.state, idx).farmyard.canBuildRoom(rooms, lockedKeys)
-  if (!selection.ok) return { type: 'fail', errorKey: selection.code ?? 'log.action', recoverable: true }
+  const errorKey = roomPlacementError(ctx, rooms)
+  if (errorKey) return { type: 'fail', errorKey, recoverable: true }
 
   const input = constructPaymentInput(ctx)
   const payment = PaymentSolver.resolveRoomPaymentSelection({ ...input, roomCount: rooms.length, paymentChoice })
@@ -223,7 +225,7 @@ export const constructAction: ActionDefinition = {
       tile !== null && typeof tile === 'object' && typeof tile.row === 'number' && typeof tile.col === 'number')
     if (rooms.length !== payload.rooms.length) return { request }
     const input = constructPaymentInput(context)
-    const cost = rooms.length > 0 && rooms.length <= farm.maxSelections
+    const cost = rooms.length > 0 && rooms.length <= farm.maxSelections && !roomPlacementError(context, rooms)
       ? PaymentSolver.buildConstructCost({ ...input, roomCount: rooms.length }) : undefined
     const solutions = cost ? PaymentSolver.computeOptions(state, state.players.indexOf(player), cost, { actionId: 'construct', costType: 'construct' }) : []
     if (solutions.length > 0) {

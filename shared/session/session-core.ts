@@ -87,8 +87,9 @@ import type { EngineFrame, EngineSource, EngineStackCursor, FeedOpportunityBasel
 import { isProtectedActionCancel } from '../engine/protected-action-cancel.ts'
 import { continuationHostIdOf } from '../engine/continuation-host'
 import { projectUnrejectedTiles, responseOptionsExhausted } from './interaction-command-policy'
-import { isBlockedHostPending } from '../engine/pending-validation.ts'
+import { interactionRequestChoices, isBlockedHostPending } from '../engine/pending-validation.ts'
 import type { PendingCursor, PendingEnvelope } from '../engine/types.ts'
+import { refreshChoiceOptions } from '../actions/helpers/refresh-choice-options.ts'
 import type { ReorganizeTrigger } from '../actions/effects/reorganize.ts'
 import {
   cloneState,
@@ -2628,23 +2629,27 @@ export class GameCore {
 
   private refreshPendingInteractionRequest(resumedNodeId?: string): void {
     const frame = this.engineStack.current()
-    const envelope = this.engineStack.peekPendingEnvelope()
+    const issued = this.engineStack.peekPendingEnvelope()
     const view = this.engineStack.peekPendingView()
-    if (!frame || !envelope || !view) return
-    const nativeProject = envelope.pendingActionId ? this.registry.get(envelope.pendingActionId)?.projectInteractionRequest : undefined
+    if (!frame || !issued || !view) return
+    const action = issued.pendingActionId ? this.registry.get(issued.pendingActionId) : undefined
     const project = view.sourceCard ? getCardEffect(view.sourceCard)?.projectInteractionRequest : undefined
-    if (!nativeProject && !project) return
-    const player = this.state.players[this.effectiveOwnerIndexForFrame(frame, envelope.hostNodeId, view)]
+    if (!action?.projectInteractionRequest && !action?.getBaseChoiceOptions && !project) return
+    const player = this.state.players[this.effectiveOwnerIndexForFrame(frame, issued.hostNodeId, view)]
     if (!player) return
-    const afterAnytime = envelope.refreshAfterAnytime === true && resumedNodeId === envelope.hostNodeId
+    const space = this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId)
+    const afterAnytime = issued.refreshAfterAnytime === true && resumedNodeId === issued.hostNodeId
+    const available = afterAnytime ? frame.engine.refreshPendingOptions(this.buildEngineExecutionContext(player, space)) : undefined
+    const envelope = this.engineStack.peekPendingEnvelope() ?? issued
     const snapshot = pendingContextSnapshot(envelope)
-    const projection = nativeProject?.({
+    const projection = available ? undefined : action?.projectInteractionRequest?.({
       state: this.state, player, actionHooks: this.actionHooks, sourceCard: view.sourceCard,
-      space: resolveExecutionSpace(this.state,
-        this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId), snapshot?.actionContext),
+      space: resolveExecutionSpace(this.state, space, snapshot?.actionContext),
       params: snapshot?.params, actionContext: snapshot?.actionContext, afterAnytime,
     }, envelope.request)
-    let request = projection?.request ?? envelope.request
+    let request = projection?.request ?? (available && envelope.request.kind === 'choice'
+      ? { ...envelope.request, options: refreshChoiceOptions(envelope.request.options, available) }
+      : envelope.request)
     if (project) request = project(this.state, player, request, envelope.pendingActionId)
     if (!afterAnytime && request === envelope.request && !projection?.promptKey && !projection?.actionContextWrite) return
     this.commandEntryForHistory = undefined
@@ -2656,7 +2661,7 @@ export class GameCore {
         : {}),
       request,
       ...(projection?.promptKey ? { promptKey: projection.promptKey } : {}),
-      choices: request.kind === 'choice' ? request.options : envelope.choices,
+      choices: interactionRequestChoices(request),
     })
   }
 

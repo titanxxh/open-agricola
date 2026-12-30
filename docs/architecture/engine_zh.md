@@ -43,6 +43,8 @@ shared/engine/
 - `primary-body-nodes.ts` 与 `completion-runtime.ts` 为 Action Space Use 和 Moor Special Action 复用主体归属与完成 gate。每个 scope 在普通 sequence 节点上保留独立领域帧。支付、提交、必须的 onBuy 与动物整理先于最终 gate 完成。只有未开始的终点反应移入这些 gate，较早完成的动作保留原时点。嵌套 scope 和反应效果保留自己的身份与收据。归属、冻结来源和进度跨展开、替换、复制与游标恢复保留。见 [ADR 0031](../adr/0031-explicit-action-space-use-subscriptions.md)、[ADR 0032](../adr/0032-unified-moor-special-action-lifecycle.md) 和 [hooks](hooks.md)。
 - 完成反应只携带普通 `reactionPhase`；原生 listener 没有独立 settlement 模式或游标字段。选中反应及其后代先结清，再返回原 trigger-select 窗口。flow leaf 可声明 `completionBarrier`，该字段随私有游标保存。单人 Moor 留牌使用这条独立 barrier，在弃留结算前暂缓终点 after 反应。`effect-source.ts` 在返回 flow 中传递实际行动格商品来源，不从卡牌归因推断来源。回归测试：`server/__tests__/{space-reaction-settlement,standard-solo-moor}-session.test.ts`。
 - leaf 返回的每个请求都会打开 pending envelope，其选项来自 `interactionRequestChoices()`；提交后才执行完成反应。`InteractionRequest` 是协议形状，不是节点。
+- 注入的 anytime 序列完成后，引擎标记被打断的 pending envelope。下次回到该宿主时，Session 把 `afterAnytime` 传给行动的 `projectInteractionRequest`，只传一次。读取与撤销保留已发出的提示。投影按有效玩家的当前状态和已存输入推导选项、上限与目标，保留先前的回答、隐藏信息和随机结果。校验也需要新目标时用 `actionContextWrite`。不得重放 `execute` 来刷新提示。
+- `refreshPendingOptions()` 先于该投影执行，处理引擎负责的两类菜单。`getBaseChoiceOptions` 菜单只启用当前付得起的选项，提交的值也必须仍在其中。先付款、后提交的宿主会重新报价：宿主用 `committedChoice` 说明已选目标，引擎重复它的费用 hook 与 `resolveChoice`，再替换未付的价格和延后的结果。只有 `resolveChoice` 仅构建付款、不改状态时，才能声明 `committedChoice`。目标不再可选时，全部付款都禁用，直到撤销或另一次 anytime 行动让它重新可选。测试：`server/__tests__/anytime-stale-resource.test.ts`。
 - `before` 反应 leaf 可返回按命名空间和来源组织的 `beforeHostContributions`；引擎通过 `continuationParentHostNodeId` 把它们写入尚未开始的宿主 `actionContext`。没有有效 before 宿主的贡献会失败，同一来源重复贡献时替换原条目。它们随宿主经历 pending、恢复与撤销，嵌套或另行授予的行动不继承它们。
 
 
@@ -56,6 +58,7 @@ shared/engine/
 - `getPendingBlockedAnytimeIds()`：未完成 pending 请求的限制，包括挂起的决策；Session 策略跨帧合并这些限制，不会开放已关闭的窗口。
 - `peekPendingHost()`：承载该 envelope 的节点，用于查找 `sourceCard`、`actionContext` 与 owner。
 - `injectBeforeFlows(flows, ctx?)`：插入 hook flow。
+- `refreshPendingOptions(ctx)`：anytime 行动后，为被打断的付款重新报价，并返回引擎负责的菜单当前可选的选项；由行动的投影决定时返回 undefined。
 - `snapshot()` / `restore(snapshot)`：序列化与重建节点树，包括节点状态、pending envelope、owner、可选与触发 metadata。
 - `describe()` / `describeFlow()`：纯描述（[ActionChoiceOption 与预览](contract_zh.md#actionchoiceoption-与预览)）。
 

@@ -6,6 +6,7 @@ import type {
   ActionAvailabilityContext,
   ActionCostPreview,
   ActionDefinition,
+  ActionExecutionContext,
   ActionMutationContext,
   ActionExecutionResult,
   ComplexCost,
@@ -18,6 +19,7 @@ import { readSeasonalGrant } from '../../contract/seasonal-grant'
 import { positionKey } from '../../domain/farm'
 import { stableWoodCost } from './fencing'
 import { canExecuteWithCostPreview } from '../helpers/cost-preview'
+import { refreshChoiceOptions } from '../helpers/refresh-choice-options'
 import { PaymentSolver, describePaymentEffectPreview } from '../payment'
 import { buildInternalPayChild } from '../helpers/pay-child'
 import { playerBoard } from '../../domain'
@@ -115,8 +117,10 @@ const isWithinStableZoneFilter = (
   return stables.every((stable) => oneSizePastureCells.has(positionKey(stable)))
 }
 
+type StablePlacementContext = Pick<ActionExecutionContext, 'state' | 'player' | 'actionContext'>
+
 const validateStablePlacement = (
-  ctx: ActionMutationContext,
+  ctx: StablePlacementContext,
   stables: FarmTilePosition[],
 ): ActionExecutionResult | undefined => {
   const lockedKeys = collectLockedFarmTileKeys(ctx.player)
@@ -349,15 +353,12 @@ const finalizeStables = (
   }
 }
 
-const resolveStableSelection = (
-  ctx: ActionMutationContext,
+const validateStableSelection = (
+  ctx: StablePlacementContext,
   stables: FarmTilePosition[],
   specialStable: FarmTilePosition | undefined,
-): ActionExecutionResult => {
+): ActionExecutionResult | undefined => {
   const totalUnits = stables.length + (specialStable ? 1 : 0)
-  if (totalUnits === 0) {
-    return { type: 'fail', errorKey: 'NO_SELECTION', recoverable: true }
-  }
   if (totalUnits > getAvailableStableSupplyCount(ctx.state, ctx.player, readFutureStableId(ctx.actionContext))) {
     return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
   }
@@ -368,6 +369,20 @@ const resolveStableSelection = (
   )) {
     return { type: 'fail', errorKey: 'log.buildStableFail', recoverable: true }
   }
+  return undefined
+}
+
+const resolveStableSelection = (
+  ctx: ActionMutationContext,
+  stables: FarmTilePosition[],
+  specialStable: FarmTilePosition | undefined,
+): ActionExecutionResult => {
+  const totalUnits = stables.length + (specialStable ? 1 : 0)
+  if (totalUnits === 0) {
+    return { type: 'fail', errorKey: 'NO_SELECTION', recoverable: true }
+  }
+  const selectionError = validateStableSelection(ctx, stables, specialStable)
+  if (selectionError) return selectionError
   const costResolution = resolveStableTotalCostWithDiscount(
     ctx,
     totalUnits,
@@ -414,9 +429,10 @@ export const stablesAction: ActionDefinition = {
     if (!context.afterAnytime) return { request }
     if (request.kind === 'farm-select') return { request: { ...request, farm: buildStableFarmSelection(context) } }
     const selection = readPendingStables(context.actionContext)
-    const price = selection
-      && resolveStableTotalCostWithDiscount(context, selection.stables.length + (selection.specialStable ? 1 : 0))
-    if (!price) return { request }
+    if (request.kind !== 'choice' || !selection) return { request }
+    const price = validateStableSelection(context, selection.stables, selection.specialStable) ? null
+      : resolveStableTotalCostWithDiscount(context, selection.stables.length + (selection.specialStable ? 1 : 0))
+    if (!price) return { request: { ...request, options: refreshChoiceOptions(request.options, []) } }
     return {
       request: PaymentSolver.refreshCostPaymentChoice(request, context.player, price.paymentCost, 'pay:stable', {
         costType: 'stables', state: context.state,

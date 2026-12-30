@@ -1,9 +1,18 @@
 import { defineMinorCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
+import type { ActionChoiceOption, PlayerState } from '../../../contract/types'
+import { refreshChoiceOptions } from '../../../actions/helpers/refresh-choice-options'
 import { readCardExtraData, writeCardExtraData } from '../../helpers/card-state'
 import { positionKey } from '../../../domain/farm'
 
 const CARD_ID = 'CWM074_Donkey'
+
+const pastureOptions = (player: PlayerState): ActionChoiceOption[] =>
+  player.pastures.map((pasture, index) => ({
+    value: pasture.id,
+    labelKey: 'ui.pastureLabel',
+    labelParams: { index: index + 1 },
+  }))
 
 const cardImpl = {
   prerequisiteCheck: (player) => player.pastures.length > 0,
@@ -13,14 +22,12 @@ const cardImpl = {
       type: 'leaf',
       actionId: 'emit-choice',
       sourceCard: CARD_ID,
-      params: {
-        options: player.pastures.map((pasture, i) => ({
-          value: pasture.id,
-          labelKey: 'ui.pastureLabel',
-          labelParams: { index: i + 1 },
-        })),
-      },
+      params: { options: pastureOptions(player) },
     }),
+    projectInteractionRequest: (_state, player, request, actionId) =>
+      actionId === 'emit-choice' && request.kind === 'choice'
+        ? { ...request, options: refreshChoiceOptions(request.options, pastureOptions(player)) }
+        : request,
     resolveChoice: (_state, player, choice) => {
       const chosen = player.pastures.find((p) => p.id === choice)
       if (!chosen?.tiles[0]) return

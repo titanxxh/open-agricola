@@ -17,6 +17,8 @@ import { collectLockedFarmTileKeys } from '../../cards/card-effects'
 import { areFarmTilesAllowed, readAllowedFarmTileKeys } from '../../domain/farmyard-interaction'
 import { addCardResourceGained, recordActionCostAttribution } from '../../cards/helpers/card-state'
 import { PaymentSolver } from '../payment'
+import { collectFarmChoiceCostAdjustments } from '../../cards/card-listeners'
+import { requireActionHookRegistry } from '../hooks'
 import { winterPlowFoodCost } from '../../seasons/rules'
 import type { CardPayment } from '../../contract/events'
 
@@ -152,6 +154,12 @@ const canPayPlowCost = (
   return !!cost && PaymentSolver.canAffordTypedFlatCost(player, cost, 'plow')
 }
 
+const payablePlowTiles = (
+  player: PlayerState,
+  actionContext: Record<string, unknown> | undefined,
+  costs: Partial<Resource> | undefined,
+) => canPayPlowCost(player, actionContext, costs) ? getAvailablePlowTiles(player, actionContext) : []
+
 const sanitizePayableCost = (
   cost: Partial<Resource> | undefined,
 ): Partial<Resource> => {
@@ -246,14 +254,13 @@ export const plowAction: ActionDefinition = {
       && event.fields.some((field) => field.playerId === player.id),
     ),
   costPreview: plowCostPreview,
-  projectInteractionRequest: ({ player, actionContext, afterAnytime }, request) =>
-    afterAnytime && request.kind === 'farm-select' && request.farm.farmType === 'plow'
-      ? { request: { ...request, farm: { ...request.farm, selectableTiles: getAvailablePlowTiles(player, actionContext) } } }
-      : { request },
+  projectInteractionRequest: ({ state, player, space, params, sourceCard, actionContext, actionHooks, afterAnytime }, request) => {
+    if (!afterAnytime || request.kind !== 'farm-select' || request.farm.farmType !== 'plow') return { request }
+    const { costs } = collectFarmChoiceCostAdjustments(requireActionHookRegistry(actionHooks), state, player, 'plow', params ?? {}, space, { sourceCard, actionContext })
+    return { request: { ...request, farm: { ...request.farm, selectableTiles: payablePlowTiles(player, actionContext, costs) } } }
+  },
   execute: ({ player, actionContext, costs }): ActionExecutionResult => {
-    const selectableTiles = canPayPlowCost(player, actionContext, costs)
-      ? getAvailablePlowTiles(player, actionContext)
-      : []
+    const selectableTiles = payablePlowTiles(player, actionContext, costs)
     return {
       type: 'request',
       request: {

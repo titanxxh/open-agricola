@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { FarmTilePosition, GameState, PlayerState, Resource } from '../../shared/contract/types'
 import { getFarmyardTilePositions, positionKey } from '../../shared/domain/farm'
+import { takeMajorImprovementFromSupply } from '../../shared/cards/major/supply'
 import type { InitialStateOptions } from '../../shared/session/state-bootstrap'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { createWorkSession, forkSession, revealRoundSpaces } from './_helpers/session-fixtures'
@@ -135,17 +136,39 @@ describe('farm prompts after an anytime action', () => {
     expect(session.commitSelectionChoice(0, { crops: [{ ...freed, crop: 'grain' }] }).ok).toBe(true)
   })
 
-  it('plows a space whose crop was removed', () => {
-    const session = game((_state, player) => growGrain(player))
+  describe('a plow prompt', () => {
     const tiles = (response: SessionResponse) => {
       const open = farm(response)
       if (open.farmType !== 'plow') throw new Error('expected a plow prompt')
       return open.selectableTiles
     }
-    expect(tiles(session.takeAction(0, 'farmland'))).not.toContainEqual(freed)
-    expect(tiles(removeGrain(session))).toContainEqual(freed)
-    expect(session.commitSelectionChoice(0, { tile: freed }).ok).toBe(true)
-    expect(session.state.players[0]!.fields).toHaveLength(1)
+
+    it('offers a space whose crop was removed', () => {
+      const session = game((_state, player) => growGrain(player))
+      expect(tiles(session.takeAction(0, 'farmland'))).not.toContainEqual(freed)
+      expect(tiles(removeGrain(session))).toContainEqual(freed)
+      expect(session.commitSelectionChoice(0, { tile: freed }).ok).toBe(true)
+      expect(session.state.players[0]!.fields).toHaveLength(1)
+    })
+
+    it('offers no space while the winter price cannot be paid', () => {
+      const session = game((state, player) => {
+        state.throughTheSeasons = { startSeason: 'winter', currentSeason: 'winter' }
+        state.round = 6
+        player.occupationPlayed = ['A102_Grocer', DOCKWORKER]
+        player.cardStates.A102_Grocer = { stack: ['vegetable', 'grain'] }
+        Object.assign(player.resources, { clay: 2, grain: 0, food: 1 })
+      }, { enableThroughTheSeasons: true })
+      const offered = tiles(session.takeAction(0, 'farmland'))
+      expect(offered.length).toBeGreaterThan(0)
+      expect(tiles(trade(session, 'clay → 1 grain', 1))).toEqual(offered)
+      expect(tiles(session.takeAnytimeAction(0, 'A102-grocer-anytime'))).toEqual([])
+      const restored = reload(session)
+      assertRejectedUnchanged(restored, () => restored.commitSelectionChoice(0, { tile: offered[0]! }))
+      expect(tiles(trade(restored, 'grain → 1 food', 1))).toEqual(offered)
+      expect(restored.commitSelectionChoice(0, { tile: offered[0]! }).ok).toBe(true)
+      expect(restored.state.players[0]!).toMatchObject({ fields: { length: 1 }, resources: { grain: 1, food: 0 } })
+    })
   })
 
   it.each([
@@ -173,8 +196,9 @@ describe('farm prompts after an anytime action', () => {
     expect(placed.ok, placed.error).toBe(true)
   })
 
+  const WELL = 'CWM062_BackyardWell'
+
   describe.each(['M064_FamilyBurialPlot', 'M042_DeepPlow'])('%s', card => {
-    const WELL = 'CWM062_BackyardWell'
     const offer = (configure: (player: PlayerState) => void) => {
       const session = game((_state, player) => {
         player.farmTerrain = []
@@ -249,6 +273,75 @@ describe('farm prompts after an anytime action', () => {
       const restored = reload(session)
       expect(restored.resolveChoice(0, 'H100_ChoirBoy').ok).toBe(true)
       expect(restored.state.players[0]!.occupationPlayed).toContain('H100_ChoirBoy')
+    })
+
+    describe('CFL047_FarmLawyer', () => {
+      const LAWYER = 'CFL047_FarmLawyer'
+      const poor = (played: string[], stock: Partial<Resource>) => game((state, player) => {
+        state.players.slice(1).forEach((other, index) => { other.resources.food = [1, 3, 4][index]! })
+        player.occupationPlayed = played
+        player.occupationHand = [LAWYER]
+        player.cardStates.A102_Grocer = { stack: ['vegetable', 'grain'] }
+        goods(player, stock)
+      }, { playerCount: 4 })
+      const gains = (response: SessionResponse) => open(response).map(({ descriptionPreview }) => {
+        const effect = descriptionPreview?.kind === 'action' ? descriptionPreview.effectPreview : undefined
+        return effect?.kind === 'resourceExchange' ? effect.resourcesGained?.food : undefined
+      })
+
+      it('offers only players who still have more food', () => {
+        const session = poor([DOCKWORKER], { clay: 2, food: 1 })
+        const [poorest, target] = values(session.takeAction(0, 'lessons'))
+        expect(gains(session.getState())).toEqual([1, 3, 4])
+        expect(gains(trade(session, 'clay → 1 grain', 1))).toEqual([1, 3, 4])
+        expect(gains(trade(session, 'grain → 1 food', 1))).toEqual([2, 3])
+        const restored = reload(session)
+        assertRejectedUnchanged(restored, () => restored.resolveChoice(0, poorest!))
+        const { players } = restored.resolveChoice(0, target!).state
+        expect(players[0]!.resources.food).toBe(3)
+        expect(players[2]!.occupationHand).toContain(LAWYER)
+      })
+
+      it('offers a player who has more food once some is spent', () => {
+        const session = poor(['A102_Grocer'], { food: 2 })
+        expect(gains(session.takeAction(0, 'lessons'))).toEqual([2, 3])
+        expect(gains(session.takeAnytimeAction(0, 'A102-grocer-anytime')).sort()).toEqual([1, 3, 4])
+        const poorest = open(session.getState()).find((_, index, options) => gains(session.getState())[index] === 1 && options[index])!
+        const { players } = session.resolveChoice(0, poorest.value).state
+        expect(players[0]!.resources.food).toBe(1)
+        expect(players[1]!.occupationHand).toContain(LAWYER)
+      })
+    })
+
+    it('schedules no stable for CWM045_StableDeliveryman after the last one is built', () => {
+      const session = game((_state, player) => {
+        player.occupationPlayed = ['C094_StableCleaner']
+        player.occupationHand = ['CWM045_StableDeliveryman']
+        player.stableTiles = [0, 1, 2].map(col => ({ row: 0, col }))
+        goods(player, { wood: 1, food: 2 })
+      })
+      expect(values(session.takeAction(0, 'lessons'))).toEqual(['stable:4', 'stable:6', 'stable:8', 'stable:10', 'stable:stop'])
+      expect(session.takeAnytimeAction(0, 'C94-stable-cleaner-anytime').ok).toBe(true)
+      expect(values(session.commitSelectionChoice(0, { stables: [freed] }))).toEqual(['stable:stop'])
+      assertRejectedUnchanged(session, () => session.resolveChoice(0, 'stable:4'))
+      expect(session.resolveChoice(0, 'stable:stop').state.futureMeeples).toEqual([])
+    })
+
+    it('offers CWM074_Donkey the pastures that were fenced meanwhile', () => {
+      const edges = ['H-0-3', 'H-0-4', 'H-1-3', 'H-1-4', 'V-0-3', 'V-0-5', 'H-2-4', 'V-2-4', 'V-2-5', 'H-3-4']
+      const session = game((_state, player) => {
+        player.occupationPlayed = ['A170_Hayward']
+        player.minorHand = ['CWM074_Donkey']
+        player.fenceSegments = edges.map(edge => ({ edge, type: 'fence' }))
+        player.pastures = [[{ row: 0, col: 3 }, freed], [{ row: 2, col: 4 }]]
+          .map((tiles, index) => ({ id: `pasture-${index + 1}`, tiles, animalType: null, animalCount: 0 }))
+        goods(player, { wood: 1 })
+      })
+      session.takeAction(0, 'meeting-place')
+      expect(values(session.resolveChoice(0, 'action-improvement-1'))).toEqual(['pasture-1', 'pasture-2'])
+      expect(session.takeAnytimeAction(0, 'A170-hayward-anytime-fence').ok).toBe(true)
+      expect(values(session.commitSelectionChoice(0, { edges: ['V-0-4'], palisadeEdges: [] }))).toEqual(['pasture-1', 'pasture-2', 'pasture-3'])
+      expect(session.resolveChoice(0, 'pasture-3').state.players[0]!.cardStates.CWM074_Donkey?.extraData?.pastureTile).toBe('2-4')
     })
 
     it('keeps the fee of the Lessons space that a jump reaches', () => {
@@ -349,6 +442,226 @@ describe('farm prompts after an anytime action', () => {
         const { players } = pay(reload(session), { stone: 1 })
         expect(players[0]!.resources).toMatchObject({ wood: 2, clay: 1, reed: 0, stone: 0 })
         expect(players[0]!.stableTiles).toHaveLength(1)
+      })
+    })
+
+    describe('a target that changes before it is paid for', () => {
+      const well = { row: 0, col: 0 }
+      const returned = (response: SessionResponse) => open(response).map(({ effectPreview }) => effectPreview?.cardUsed)
+      const undoTo = (session: GameSession, steps: number) => {
+        for (let step = 1; step < steps; step += 1) expect(session.undoStep(0).ok).toBe(true)
+        return session.undoStep(0)
+      }
+      const rejectAll = (session: GameSession, offered: string[]) => {
+        expect(offered.length).toBeGreaterThan(1)
+        expect(values(session.getState())).toEqual([])
+        for (const value of offered) assertRejectedUnchanged(session, () => session.resolveChoice(0, value))
+      }
+
+      describe('an improvement paid for with a returned improvement', () => {
+        const buyWell = () => {
+          const session = game((state, player) => {
+            state.round = 8
+            for (const id of ['Major_Fireplace1', 'Major_ClayOven']) {
+              player.improvements.push(id)
+              takeMajorImprovementFromSupply(state, id)
+            }
+            player.minorPlayed = ['G027_Negotiation', 'E027_PiggyBank']
+            player.cardStates.E027_PiggyBank = { counters: { food: 6 } }
+            player.occupationPlayed = [DOCKWORKER]
+            goods(player, { wood: 1, stone: 2, reed: 2 })
+          })
+          session.takeAction(0, 'major-improvement')
+          expect(returned(session.resolveChoice(0, 'Major_Well'))).toEqual(['Major_ClayOven', 'Major_Fireplace1'])
+          return session
+        }
+        const buildFree = (session: GameSession, id: string) => {
+          expect(session.takeAnytimeAction(0, 'E27-piggy-bank-anytime').ok).toBe(true)
+          return session.resolveChoice(0, id)
+        }
+        const wellFood = ({ futureMeeples }: GameState) => futureMeeples.filter(({ cardId }) => cardId === 'Major_Well').length
+
+        it('is not built a second time', () => {
+          const session = buyWell()
+          const offered = values(session.getState())
+          buildFree(session, 'Major_Well')
+          rejectAll(session, offered)
+          trade(session, 'reed → 1 stone', 1)
+          const restored = reload(session)
+          rejectAll(restored, offered)
+          expect(restored.state.players[0]!.improvements).toEqual(['Major_Fireplace1', 'Major_ClayOven', 'Major_Well'])
+          expect(wellFood(restored.state)).toBe(5)
+          expect(values(undoTo(restored, 4))).toEqual(offered)
+        })
+
+        it('can be paid for with one that was built meanwhile', () => {
+          const session = buyWell()
+          expect(returned(buildFree(session, 'Major_Joinery'))).toEqual(['Major_ClayOven', 'Major_Fireplace1', 'Major_Joinery'])
+          const restored = reload(session)
+          const paid = restored.resolveChoice(0, values(restored.getState())[2]!)
+          expect(paid.ok, paid.error).toBe(true)
+          expect(paid.state.players[0]!.improvements).toEqual(['Major_Fireplace1', 'Major_ClayOven', 'Major_Well'])
+          expect(paid.state.players[0]!.resources).toMatchObject({ wood: 1, stone: 2, reed: 2 })
+          expect(wellFood(paid.state)).toBe(5)
+        })
+      })
+
+      it('does not close the bake menu of an improvement that was just built', () => {
+        const session = game((state, player) => {
+          state.round = 8
+          player.improvements.push('Major_Fireplace1')
+          takeMajorImprovementFromSupply(state, 'Major_Fireplace1')
+          player.occupationPlayed = ['A102_Grocer']
+          player.cardStates.A102_Grocer = { stack: ['vegetable', 'wood'] }
+          goods(player, { clay: 3, stone: 1, grain: 1, food: 1 })
+        })
+        session.takeAction(0, 'major-improvement')
+        const [accept] = values(session.resolveChoice(0, 'Major_ClayOven'))
+        const menu = ['Major_Fireplace1', 'Major_ClayOven']
+        expect(values(session.resolveChoice(0, accept!))).toEqual(menu)
+        expect(session.state.players[0]!.improvements).toEqual(menu)
+        expect(values(session.takeAnytimeAction(0, 'A102-grocer-anytime'))).toEqual(menu)
+        expect(session.resolveChoice(0, 'Major_ClayOven').state.players[0]!.resources).toMatchObject({ wood: 1, grain: 0, food: 5 })
+      })
+
+      it('keeps an occupation in hand while its prerequisite is not met', () => {
+        const session = game((_state, player) => {
+          player.occupationPlayed = [DOCKWORKER, 'A102_Grocer']
+          player.occupationHand = ['H100_ChoirBoy', '__test_placeholder__']
+          player.minorPlayed = ['A028_ForestSchool']
+          player.cardStates.A102_Grocer = { stack: ['vegetable', 'wood'] }
+          goods(player, { wood: 2, grain: 1, food: 1 })
+        })
+        const offered = values(session.takeAction(0, 'lessons'))
+        expect(costs(session.getState())).toEqual([{ food: 1 }, { wood: 1 }])
+        expect(session.takeAnytimeAction(0, 'A102-grocer-anytime').ok).toBe(true)
+        rejectAll(reload(session), offered)
+        expect(costs(trade(session, 'grain → 1 food', 1))).toEqual([{ food: 1 }, { wood: 1 }])
+        const played = reload(session).resolveChoice(0, offered[1]!)
+        expect(played.ok, played.error).toBe(true)
+        expect(played.state.players[0]!.occupationPlayed).toContain('H100_ChoirBoy')
+      })
+
+      describe('a renovation', () => {
+        const renovate = (configure: (player: PlayerState) => void) => {
+          const session = game((state, player) => {
+            state.round = 10
+            revealRoundSpaces(state, 'house-redevelopment')
+            configure(player)
+          })
+          expect(session.takeAction(0, 'house-redevelopment').ok).toBe(true)
+          return session
+        }
+        const renovations = ({ events }: GameState) => events?.flatMap(event => event.type === 'farm.renovated' ? [event] : [])
+
+        it('is not paid for once the house has that material', () => {
+          const session = renovate(player => {
+            player.occupationPlayed = ['A123_FrameBuilder']
+            player.minorPlayed = ['H013_BuildersTrowel']
+            goods(player, { wood: 2, clay: 4, reed: 2 })
+          })
+          const offered = values(session.getState())
+          expect(costs(session.getState())).toEqual([{ wood: 1, reed: 1 }, { clay: 2, reed: 1 }])
+          const inner = session.takeAnytimeAction(0, 'H013-builders-trowel-renovate')
+          session.resolveChoice(0, values(inner)[0]!)
+          rejectAll(reload(session), offered)
+          expect(renovations(session.state)).toHaveLength(1)
+          expect(values(undoTo(session, 2))).toEqual(offered)
+        })
+
+        it('is priced for a room that was added meanwhile', () => {
+          const session = renovate(player => {
+            player.occupationPlayed = ['A123_FrameBuilder', 'D087_MasterBuilder']
+            player.roomTiles.push({ row: 0, col: 0 }, { row: 0, col: 1 }, { row: 1, col: 1 })
+            player.rooms = 5
+            goods(player, { wood: 1, clay: 6, reed: 1 })
+          })
+          expect(costs(session.getState())).toEqual([{ wood: 1, clay: 3, reed: 1 }, { clay: 5, reed: 1 }])
+          expect(farm(session.takeAnytimeAction(0, 'D87-master-builder-anytime')).farmType).toBe('room')
+          expect(costs(session.commitSelectionChoice(0, { rooms: [{ row: 2, col: 1 }] })))
+            .toEqual([{ wood: 1, clay: 4, reed: 1 }, { clay: 6, reed: 1 }])
+          const restored = reload(session)
+          const paid = restored.resolveChoice(0, values(restored.getState())[1]!)
+          expect(paid.ok, paid.error).toBe(true)
+          expect(paid.state.players[0]!).toMatchObject({ houseType: 'clay', rooms: 6, resources: { wood: 1, clay: 0, reed: 0 } })
+          expect(renovations(paid.state)).toMatchObject([{ from: 'wood', to: 'clay', rooms: { length: 6 } }])
+        })
+
+        it('offers only the materials that can still be paid for', () => {
+          const session = renovate(player => {
+            player.occupationPlayed = ['A087_Conservator', DOCKWORKER]
+            goods(player, { clay: 2, stone: 2, reed: 1 })
+          })
+          expect(values(session.getState())).toEqual(['clay', 'stone'])
+          expect(values(trade(session, 'clay → 1 stone', 1))).toEqual(['stone'])
+          const restored = reload(session)
+          assertRejectedUnchanged(restored, () => restored.resolveChoice(0, 'clay'))
+          expect(restored.resolveChoice(0, 'stone').state.players[0]!).toMatchObject({ houseType: 'stone', resources: { stone: 1, reed: 0 } })
+          expect(values(trade(session, 'stone → 1 clay', 1))).toEqual([])
+          rejectAll(session, ['clay', 'stone'])
+          expect(values(undoTo(session, 2))).toEqual(['stone'])
+        })
+      })
+
+      const buildWell = (session: GameSession) => {
+        expect(session.takeAnytimeAction(0, `${WELL}-build`).ok).toBe(true)
+        return session.commitSelectionChoice(0, { positions: [well] })
+      }
+
+      it('does not offer to pay for a stable on a space that was used', () => {
+        const session = game((_state, player) => {
+          player.occupationPlayed = [DOCKWORKER, 'F116_Stonepiler']
+          player.minorPlayed = [WELL, 'C056_FeedFence']
+          goods(player, { wood: 2, clay: 1, reed: 2 })
+        })
+        session.takeAction(0, 'farm-expansion')
+        const offered = values(session.commitSelectionChoice(0, { stables: [well] }))
+        buildWell(session)
+        rejectAll(session, offered)
+        trade(session, 'reed → 1 stone', 1)
+        const restored = reload(session)
+        rejectAll(restored, offered)
+        expect(values(undoTo(restored, 4))).toEqual(offered)
+      })
+
+      describe('a room', () => {
+        const free = { row: 1, col: 1 }
+        const expand = (rooms: FarmTilePosition[], stock: Partial<Resource>) => {
+          const session = game((_state, player) => {
+            player.houseType = 'clay'
+            player.occupationPlayed = [DOCKWORKER, 'A123_FrameBuilder']
+            player.minorPlayed = [WELL]
+            goods(player, stock)
+          })
+          session.takeAction(0, 'farm-expansion')
+          expect(values(session.commitSelectionChoice(0, { rooms }))).toHaveLength(2)
+          return session
+        }
+        const tiles = (response: SessionResponse) => {
+          const choosing = farm(response)
+          if (choosing.farmType !== 'room') throw new Error('expected a room prompt')
+          return choosing.selectableTiles
+        }
+        const buildOne = (session: GameSession) => {
+          expect(costs(session.commitSelectionChoice(0, { rooms: [free] }))).toEqual([{ wood: 1, clay: 3, reed: 2 }, { clay: 5, reed: 2 }])
+          const built = session.resolveChoice(0, values(session.getState())[1]!)
+          expect(built.ok, built.error).toBe(true)
+          expect(built.state.players[0]!.roomTiles).toHaveLength(3)
+          expect(built.state.players[0]!.roomTiles).toContainEqual(free)
+        }
+
+        it('needs another space when the chosen one was used', () => {
+          const session = expand([well], { wood: 1, clay: 5, reed: 4 })
+          expect(tiles(buildWell(session))).not.toContainEqual(well)
+          buildOne(reload(session))
+        })
+
+        it('can be built alone when two became too expensive', () => {
+          const session = expand([well, free], { wood: 1, clay: 10, reed: 4 })
+          expect(costs(trade(session, 'clay → 1 grain', 1))).toEqual([{ wood: 1, clay: 8, reed: 4 }])
+          expect(tiles(trade(session, 'clay → 1 grain', 1))).toContainEqual(well)
+          buildOne(reload(session))
+        })
       })
     })
 

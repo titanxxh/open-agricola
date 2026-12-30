@@ -1080,6 +1080,10 @@ export type ActionDefinition = {
     result: Extract<ActionExecutionResult, { type: 'ok' }>,
     internalResults: Record<string, ActionExecutionResult>,
   ) => Extract<ActionExecutionResult, { type: 'ok' }>
+  committedChoice?: (
+    context: ActionExecutionContext,
+    result: Extract<ActionExecutionResult, { type: 'ok' }>,
+  ) => string | undefined
   skipChoiceWrap?: boolean
   authoritativeChoiceOptions?: boolean
   getBaseChoiceOptions?: (
