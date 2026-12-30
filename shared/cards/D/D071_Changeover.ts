@@ -133,7 +133,7 @@ const anytimeListener: CardListenerRegistration = {
             actionId: 'sow',
             sourceCard: CARD_ID,
             optional: true,
-            actionContext: { allowedFields: 'fromSelectedFields', sourceCard: CARD_ID },
+            actionContext: { allowedFields: 'fromSelectedFields', sourceCard: CARD_ID, minSelections: 1, maxSelections: 1, autoResolveSingleSelection: true },
           },
           {
             type: 'leaf',

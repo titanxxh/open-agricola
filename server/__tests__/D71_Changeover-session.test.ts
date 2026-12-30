@@ -328,12 +328,6 @@ describe('D071 Changeover session', () => {
     expect(response.interaction.stateId === 'wait' ? response.interaction.sourceCard : undefined).toBe(CARD_ID)
     if (sow) {
       response = resolveNonSkipChoice(session, response)
-      expect(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'farm-select'
-        ? response.interaction.request.farm.selectableFields.map((field) => field.tile)
-        : []).toEqual([{ row: 0, col: 2 }])
-      response = session.commitSelectionChoice(0, {
-        crops: [{ row: 0, col: 2, crop: 'grain' }],
-      })
       expect(response.state.players[0]!.fields[0]!.stacks).toEqual([{ kind: 'grain', remaining: 3 }])
       expect(response.state.players[0]!.resources.grain).toBe(0)
     } else {
@@ -350,6 +344,27 @@ describe('D071 Changeover session', () => {
       ...(sow ? [expect.objectContaining({ key: 'log.sow' })] : []),
     ]))
     expectHarvestFinished(response, round)
+  })
+
+  it('asks for the crop when two are available and still sows only that field', () => {
+    const session = setupHarvest()
+    session.state.players[0]!.fields = [
+      { row: 0, col: 2, stacks: [{ kind: 'grain', remaining: 2 }] },
+      { row: 0, col: 3, stacks: [] },
+    ]
+    Object.assign(session.state.players[0]!.resources, { grain: 0, vegetable: 1 })
+    session.loadState(session.state)
+
+    takeChangeover(session, session.performRoundEnd())
+    const response = resolveNonSkipChoice(session, session.commitSelectionChoice(0, { positions: [{ row: 0, col: 2 }] }))
+    expect(response.interaction).toMatchObject({
+      stateId: 'wait',
+      request: { kind: 'farm-select', farm: { selectableFields: [{ tile: { row: 0, col: 2 }, allowedCrops: ['grain', 'vegetable'] }] } },
+    })
+    assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { crops: [{ row: 0, col: 3, crop: 'grain' }] }))
+    const sown = session.commitSelectionChoice(0, { crops: [{ row: 0, col: 2, crop: 'vegetable' }] })
+    expect(sown.ok, sown.error).toBe(true)
+    expect(sown.state.players[0]!.fields.map((field) => field.stacks)).toEqual([[{ kind: 'vegetable', remaining: 2 }], []])
   })
 
   it('removes and re-sows the same D075 virtual field', () => {
@@ -381,16 +396,6 @@ describe('D071 Changeover session', () => {
 
     expect(response.state.players[0]!.cardStates[WOOD_FIELD]?.extraData?.cardFieldStacks).toEqual([null, null])
     response = resolveNonSkipChoice(session, response)
-    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'farm-select'
-      ? response.interaction.request.farm.selectableFields
-      : []).toEqual([expect.objectContaining({
-      tile: { row: -1, col: 4075 },
-      sourceCard: WOOD_FIELD,
-      allowedCrops: ['wood'],
-    })])
-    response = session.commitSelectionChoice(0, {
-      crops: [{ row: -1, col: 4075, crop: 'wood' }],
-    })
 
     expect(response.state.players[0]!.resources.wood).toBe(0)
     expect(response.state.players[0]!.cardStates[WOOD_FIELD]?.extraData?.cardFieldStacks).toEqual([
