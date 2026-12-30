@@ -400,6 +400,10 @@ export const stablesAction: ActionDefinition = {
       { ...opts, actionHooks: opts?.actionHooks, state, player },
   ),
   costPreview: stablesCostPreview,
+  projectInteractionRequest: (context, request) =>
+    context.afterAnytime && request.kind === 'farm-select'
+      ? { request: { ...request, farm: buildStableFarmSelection(context) } }
+      : { request },
   previewEffect: (context) => {
     const { state, player, actionContext, previewMode } = context
     if (previewMode === 'base') return { kind: 'unitCost', unit: 'stable' as const, actionNameKey: 'actions.stables.name', resourcesPaid: stablesCostPreview.getBaseCost({ actionHooks: context.actionHooks, state, player, params: { actionContext } }) }

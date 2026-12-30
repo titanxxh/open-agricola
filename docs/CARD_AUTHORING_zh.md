@@ -307,7 +307,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 - **多个效果选一个：** `xor` flow；给每个子节点设置 `choiceLabelKey`，让各选项的文字不同（`B026_AgrarianFences`）。动态过滤后只剩一个子节点时直接返回它（`CWM018_ExpertBuilder`）。
 - **一组值的菜单：** `emit-choice` leaf，`params.options: [{ value, labelKey, labelParams }]`；`requiresExplicitChoice: true` 表示只剩一个选项时也要询问。答案交给 `effect.resolveChoice(state, player, choice)`，它可以返回下一个 flow，包括再一个 `emit-choice`（`B003_Moonshine`、`CWM114_WineCloset`、`CWM045_StableDeliveryman`）。
-- **农场格子：** `selection` leaf，`actionContext: { selectionKind: 'farm-position', selectionEffect, minSelections, maxSelections, selectableTiles }`，再用 `shared/actions/helpers/selection-effect-registry.ts` 里的 `registerSelectionEffect` / `registerSelectionValidator` 定义选中后做什么、哪些选法合法（`A070_LiftingMachine`、`CWM103_Raspberries`）。测试里用 `commitSelectionChoice(i, { positions: ['row-col'] })` 作答。已接受的 optional `sow` 已锁定唯一田地和唯一作物（`minSelections: 1, maxSelections: 1`）时，设置 `actionContext.autoResolveSingleSelection: true`，确认后直接落种而不再弹二次选田（`E070_CropRotationField`、`CWM014_CropRotator`）。
+- **农场格子：** `selection` leaf，`actionContext: { selectionKind: 'farm-position', selectionEffect, minSelections, maxSelections, selectableTiles }`，再用 `shared/actions/helpers/selection-effect-registry.ts` 里的 `registerSelectionEffect` / `registerSelectionValidator` 定义选中后做什么、哪些选法合法（`A070_LiftingMachine`、`CWM103_Raspberries`）。选的是未使用格时，再加 `registerSelectionCandidates`，让尚未接受的效果和打开的提示都跟上随时行动空出或占用的格子（`M064_FamilyBurialPlot`）。测试里用 `commitSelectionChoice(i, { positions: ['row-col'] })` 作答。已接受的 optional `sow` 已锁定唯一田地和唯一作物（`minSelections: 1, maxSelections: 1`）时，设置 `actionContext.autoResolveSingleSelection: true`，确认后直接落种而不再弹二次选田（`E070_CropRotationField`、`CWM014_CropRotator`）。
 
 ### 4.17 让一个行动可以执行或不能执行
 

@@ -1,6 +1,6 @@
 import { addFarmyardSpaceState } from '../../domain/farm-operations'
 import { defineMinorCard } from '../card-source'
-import { registerSelectionEffect, registerSelectionValidator } from '../../actions/helpers/selection-effect-registry'
+import { registerSelectionCandidates, registerSelectionEffect, registerSelectionValidator } from '../../actions/helpers/selection-effect-registry'
 import { positionKey } from '../../domain/farm'
 import { getUnusedTerrainTiles } from '../../moor/terrain-flow'
 import { getFarmyardSpaceStates } from '../../domain/farmyard-space-states'
@@ -9,6 +9,8 @@ import type { CardImpl } from '../registry'
 
 const CARD_ID = 'M064_FamilyBurialPlot'
 const SELECTION_EFFECT = 'm064-family-burial-plot-place-tombstone'
+
+registerSelectionCandidates(SELECTION_EFFECT, player => getUnusedTerrainTiles(player))
 
 registerSelectionValidator(SELECTION_EFFECT, ({ player, positions }) => {
   if (positions.length !== 1 || !getUnusedTerrainTiles(player).some(tile => positionKey(tile) === positions[0])) {

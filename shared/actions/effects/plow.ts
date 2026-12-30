@@ -246,6 +246,10 @@ export const plowAction: ActionDefinition = {
       && event.fields.some((field) => field.playerId === player.id),
     ),
   costPreview: plowCostPreview,
+  projectInteractionRequest: ({ player, actionContext, afterAnytime }, request) =>
+    afterAnytime && request.kind === 'farm-select' && request.farm.farmType === 'plow'
+      ? { request: { ...request, farm: { ...request.farm, selectableTiles: getAvailablePlowTiles(player, actionContext) } } }
+      : { request },
   execute: ({ player, actionContext, costs }): ActionExecutionResult => {
     const selectableTiles = canPayPlowCost(player, actionContext, costs)
       ? getAvailablePlowTiles(player, actionContext)
