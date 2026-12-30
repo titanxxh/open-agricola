@@ -3,6 +3,7 @@ import { afterEach, it, describe } from 'vitest'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import { createWorkSession } from './_helpers/session-fixtures'
 import '../../shared/cards/G/G142_ManureShoveler'
+import '../../shared/cards/M/M111_NoTillFarming'
 import * as audit23Crop from './_helpers/audit/ae-negative-23-crop'
 
 describe('ae-negative-23-crop', () => {
@@ -22,6 +23,21 @@ describe('ae-negative-23-crop', () => {
     assert.ok(!(r.interaction.stateId==='wait'&&r.interaction.request.kind==='farm-select'),JSON.stringify(r.interaction))
     assert.equal(r.state.players[0]!.resources.grain,0)
     assert.deepEqual(r.state.players[0]!.fields[0]!.stacks,[{kind:'grain',remaining:3}])
+  })
+  it('D003 N5 sows only a real field, never an unused space of No-Till Farming',()=>{
+    const play=(fields:typeof FIRST[])=>{
+      const s=setup(FURROWS,8,state=>{const p=state.players[0]!;p.fields=fields.map(f=>({...f,stacks:[]}));p.resources.grain=1;p.minorPlayed=['M111_NoTillFarming']})
+      menu(s)
+      const r=ok(s.resolveChoice(0,FURROWS)),sow=r.interaction.stateId==='wait'?r.interaction.request.options?.find(o=>o.labelKey==='actions.sow.name'):undefined
+      return {s,r,sow}
+    }
+    const noField=play([])
+    assert.equal(noField.sow,undefined,JSON.stringify(noField.r.interaction))
+    const oneField=play([FIRST])
+    assert.ok(oneField.sow,JSON.stringify(oneField.r.interaction))
+    const sown=ok(oneField.s.resolveChoice(0,oneField.sow.value))
+    assert.ok(!(sown.interaction.stateId==='wait'&&sown.interaction.request.kind==='farm-select'),JSON.stringify(sown.interaction))
+    assert.deepEqual(sown.state.players[0]!.fields[0]!.stacks,[{kind:'grain',remaining:3}])
   })
 })
 
