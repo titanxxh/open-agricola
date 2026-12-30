@@ -390,8 +390,10 @@ export const constrainedImprovementPreview = (
   }
 }
 
-export const costActionCardId = (context?: Pick<ActionAvailabilityContext, 'sourceCard' | 'space'>) =>
-  context?.sourceCard ?? context?.space?.id ?? 'improvement'
+export const purchaseActionCardId = ({ actionContext, sourceCard, space }: Pick<ActionAvailabilityContext, 'sourceCard' | 'space' | 'actionContext'>): string =>
+  typeof actionContext?.purchaseActionCardId === 'string'
+    ? actionContext.purchaseActionCardId
+    : sourceCard ?? space?.id ?? 'improvement'
 
 export const improvementExactCost = (context: Pick<ActionAvailabilityContext, 'params' | 'actionContext'>) =>
   PaymentSolver.readExactCost(context.params) ?? PaymentSolver.readExactCost(context.actionContext)
@@ -403,7 +405,7 @@ export const improvementReturnOnly = (context: Pick<ActionAvailabilityContext, '
 
 export const createImprovementChoiceQuery = (context: ActionAvailabilityContext) => {
   const { state, player, actionHooks, actionContext, sourceCard, space, params } = context
-  const actionCardId = costActionCardId(context)
+  const actionCardId = purchaseActionCardId(context)
   const policyFor = createCardChoicePolicy({
     state, player, actionHooks, space, params, sourceCard, actionId: 'improvement', actionCardId,
     actionContext: readTrueAction(params, actionContext) === false ? { ...actionContext, trueAction: false } : actionContext,
