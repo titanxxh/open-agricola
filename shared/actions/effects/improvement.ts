@@ -16,7 +16,7 @@ import {
   improvementExactCost,
   improvementReturnOnly,
   constrainedImprovementPreview,
-  costActionCardId,
+  purchaseActionCardId,
   canPlayMajor,
   canPlayMinor,
   getMajorImprovementPreviewCostDetailed,
@@ -312,11 +312,6 @@ export const playImprovement = (
   return { type: 'fail', errorKey: 'log.improvementFail' }
 }
 
-const purchaseActionCardId = (context: Pick<ActionExecutionContext, 'sourceCard' | 'space' | 'actionContext'>): string =>
-  typeof context.actionContext?.purchaseActionCardId === 'string'
-    ? context.actionContext.purchaseActionCardId
-    : context.sourceCard ?? context.space?.id ?? 'improvement'
-
 export const readAllowedPurchases = (params: unknown): string[] | undefined => {
   const allowed = (params as { allowedPurchases?: unknown } | undefined)?.allowedPurchases
   return Array.isArray(allowed) ? allowed.filter((id): id is string => typeof id === 'string') : undefined
@@ -332,7 +327,6 @@ const buildImprovementInternalChildren = (
   sourceCard?: string,
   minimumResourcesPaid?: PaymentResourceMap,
   exactCost?: ExactCost,
-  purchaseActionCardId = actionCardId,
   actionHooks?: ActionHookRegistry,
   returnOnly = false,
 ): InternalActionChildren | null => {
@@ -356,7 +350,7 @@ const buildImprovementInternalChildren = (
       {
         actionId: 'activate-card-effect',
         sourceCard: id,
-        params: { cardId: id, hook: 'onBuy', purchaseActionCardId },
+        params: { cardId: id, hook: 'onBuy', purchaseActionCardId: actionCardId },
         actionContext,
         paymentInfoFrom: 'payment',
       },
@@ -435,13 +429,13 @@ const describeImprovementCandidates = (
   options: ImprovementCandidate[],
 ): ActionChoiceOption[] => {
   const { state, player, sourceCard, params, actionContext } = context
-  const actionCardId = costActionCardId(context)
+  const actionCardId = purchaseActionCardId(context)
   const exactCost = improvementExactCost(context)
   const twoTypes = simultaneousPurchaseTypes(options)
   return options.map(option => {
     const { id } = parseImprovementChoice(option.value)
     const purchase = option.improvementPurchase
-    const children = buildImprovementInternalChildren(state, player, id, purchase, actionCardId, readTrueAction(params, actionContext), sourceCard, actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined, exactCost, purchaseActionCardId(context), context.actionHooks, improvementReturnOnly(context, id))
+    const children = buildImprovementInternalChildren(state, player, id, purchase, actionCardId, readTrueAction(params, actionContext), sourceCard, actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined, exactCost, context.actionHooks, improvementReturnOnly(context, id))
     const payment = children?.beforeHostListeners?.[0]
     const effectPreview = payment ? payAction.previewEffect?.({ ...context, params: payment.params, actionContext: payment.actionContext, sourceCard: payment.sourceCard }) : undefined
     const descriptionPreview: ActionChoiceOption['descriptionPreview'] = twoTypes.has(id)
@@ -499,7 +493,6 @@ export const improvementAction: ActionDefinition = {
     }
   },
   resolveChoice: ({ state, player, space, sourceCard, params, actionContext, actionHooks }, choice) => {
-    const actionCardId = costActionCardId({ sourceCard, space })
     const context = { state, player, actionHooks, sourceCard, space, params, actionContext }
     const { id: improvementId } = parseImprovementChoice(choice)
     const option = improvementOptions(context).find(candidate => candidate.value === choice && !candidate.disabled)
@@ -512,12 +505,12 @@ export const improvementAction: ActionDefinition = {
       player,
       improvementId,
       purchase,
-      actionCardId,
+      purchaseActionCardId(context),
       readTrueAction(params, actionContext),
       sourceCard,
       actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined,
       improvementExactCost({ params, actionContext }),
-      purchaseActionCardId({ sourceCard, space, actionContext }), actionHooks,
+      actionHooks,
       improvementReturnOnly({ params }, improvementId),
     )
     if (!internalChildren) return { type: 'fail', errorKey: 'log.improvementFail' }

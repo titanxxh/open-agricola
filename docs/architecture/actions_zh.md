@@ -93,7 +93,7 @@ type ActionDefinition = {
 | `guest` | 原生 flow 的食客记账：`grant` 为 leaf 的来源卡增加一名食客，`grant-immediate` 增加一名在同一流程内派遣的食客，`void` 移除所有者放弃的食客。见[轮转、额外回合与供应人物](session_zh.md#轮转额外回合与供应人物)。 |
 | `reap` | 普通收获与私人田间阶段收获，见 [阶段 hook](hooks_zh.md#阶段-hook)。`registerHarvestSupplySubstitution()` 覆盖的作物留在田里，不计入收割数量和收获摘要。玩家从公共供应区得到这份收成：完整收获里通过 `gain` leaf；私人田间阶段里在 `reap` 行动内直接获得，因为子 `gain` 会让读取本行动事件的 listener 计两次。本次收割的 Card Field 回调已能在库存里看到这些作物。`plannedReapCrops()` 列出下一次收割从每块田拿走的作物。 |
 
-- 职业可用性、选择提交和直接 / 免费打出共用同一个前置门禁。改良费用预览与支付以授予的 `sourceCard` 或实体行动格 ID 作为 `actionCardId`。
+- 职业可用性、选择提交和直接 / 免费打出共用同一个前置门禁。改良的费用预览、支付和 `onBuy` 共用一个购买来源 `actionCardId`：购买处于某行动格的流程时取该行动格，由卡牌放人进入时也一样；否则取授予的 `sourceCard`。
 - 职业与改良的逐卡查询均以卡牌 ID 作为 `choice`。职业将 `reserveResources` 传入支付 leaf。改良在提供和提交候选时先留出这些货物，再检查购买费用。支付 leaf 运行前，`before` listener 可以用掉预留货物。
 - 选择类后续行动在 `actionContext` 中携带语义来源；后续卡牌读取该标记，不读来源卡 ID。
 - 从行动格取得的 listener 使用标准 `collect` / `gain` 的 after 完成点和 `hasActionSpaceAcquisition()`（`cards/helpers/event-provenance.ts`）。直接宿主事实确定真实来源和一次取得，不依赖整格使用。测试：`server/__tests__/action-space-acquisition-session.test.ts`、`shared/engine/__tests__/resource-acquisition-scope.test.ts`。
