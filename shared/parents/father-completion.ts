@@ -6,6 +6,7 @@ import { getFencedStableCount } from '../domain/pasture'
 import { computeAnimalZones, readAnimalCountsForZoneAssignment } from '../domain/animal-zones'
 import { buildSowFarmInteraction } from '../domain/farmyard-interaction'
 import { validateSow } from '../actions/effects/sow'
+import { refreshChoiceOptions } from '../actions/helpers/refresh-choice-options'
 import type { SowSelection } from '../domain'
 import { startOrdinaryCardDrawChoice } from '../session/ordinary-card-draw'
 import { getParentCardDefinition } from './cards'
@@ -478,6 +479,12 @@ const applyComplexFatherReward = (
   return null
 }
 
+const sowRewardFarm = (state: GameState, player: PlayerState, rewardChoice: unknown) => {
+  const selected = satisfiedFatherCompletionOptions(state, player).find((entry) => entry.option.value === rewardChoice)
+  const maxSelections = selected ? sowFieldLimit(selected.reward) : null
+  return maxSelections === null ? undefined : buildSowFarmInteraction(player, { maxSelections, minSelections: 0 })
+}
+
 export const completeParentFatherAction: ActionDefinition = {
   id: COMPLETE_PARENT_FATHER_ACTION_ID,
   nameKey: 'actions.complete-parent-father.name',
@@ -491,26 +498,33 @@ export const completeParentFatherAction: ActionDefinition = {
   canBeExecutedByPlayer: (state, player) =>
     state.currentPlayerIndex === state.players.indexOf(player) &&
     satisfiedFatherCompletionOptions(state, player).length > 0,
+  projectInteractionRequest: ({ state, player, actionContext, afterAnytime }, request) => {
+    if (!afterAnytime) return { request }
+    if (request.kind === 'choice') {
+      const available = satisfiedFatherCompletionOptions(state, player).map((entry) => entry.option)
+      return { request: { ...request, options: refreshChoiceOptions(request.options, available) } }
+    }
+    const farm = sowRewardFarm(state, player, actionContext?.fatherRewardChoice)
+    return { request: farm && request.kind === 'farm-select' ? { ...request, farm } : request }
+  },
   execute: ({ state, player, actionContext }) => {
     const fatherId = player.parentCards.father
     if (!fatherId) return { type: 'fail', errorKey: 'log.actionUnavailable' }
-    const offered = satisfiedFatherCompletionOptions(state, player)
     if (typeof actionContext?.fatherRewardChoice === 'string') {
-      const selected = offered.find((entry) => entry.option.value === actionContext.fatherRewardChoice)
-      const maxSelections = selected ? sowFieldLimit(selected.reward) : null
-      if (!selected || maxSelections === null) return { type: 'fail', errorKey: 'log.actionUnavailable' }
+      const farm = sowRewardFarm(state, player, actionContext.fatherRewardChoice)
+      if (!farm) return { type: 'fail', errorKey: 'log.actionUnavailable' }
       return {
         type: 'request',
         request: {
           kind: 'farm-select',
-          farm: buildSowFarmInteraction(player, { maxSelections, minSelections: 0 }),
+          farm,
           options: [{ value: 'confirm', labelKey: 'ui.interactionSowConfirm' }],
         },
         promptKey: 'ui.interactionSowSelect',
         sourceCard: fatherId,
       }
     }
-    const options = offered.map((entry) => entry.option)
+    const options = satisfiedFatherCompletionOptions(state, player).map((entry) => entry.option)
     if (options.length === 0) return { type: 'fail', errorKey: 'log.actionUnavailable' }
     return {
       type: 'request',
