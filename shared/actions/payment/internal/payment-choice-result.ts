@@ -1,4 +1,5 @@
 import type {
+  ActionChoiceOption,
   ActionExecutionResult,
   ChoiceDescriptionPreview,
   CardCostCandidateMetadata,
@@ -6,6 +7,7 @@ import type {
   ComplexCost,
   CostModifierType,
   GameState,
+  InteractionRequest,
   PaymentResourceMap,
   PaymentSolution,
   PlayerState,
@@ -14,6 +16,7 @@ import type {
 } from '../../../contract/types'
 import type { PurchaseOutcomeRule } from '../../../contract/rule-plans'
 import { describePurchaseOutcome } from '../../purchase-outcome'
+import { refreshChoiceOptions } from '../../helpers/refresh-choice-options'
 import { isComplexCost } from './affordability'
 import { computeAllBuyableCombinations, sortPaymentSolutions } from './enumerate'
 
@@ -172,28 +175,51 @@ const paymentSolutionIdentity = (solution: PaymentSolution): string => {
 
 const PAYMENT_IDENTITY_SEPARATOR = '~'
 
+const paymentChoiceOptions = (
+  solutions: PaymentSolution[],
+  optionValuePrefix: string,
+  includeReturnedCard: boolean,
+  choiceOptions: PaymentChoiceResultOptions,
+): ActionChoiceOption[] => sortPaymentSolutions(solutions).map((solution, idx) => ({
+  value: `${optionValuePrefix}:${idx}${PAYMENT_IDENTITY_SEPARATOR}${paymentSolutionIdentity(solution)}`,
+  labelKey: 'prompt.selectPaymentOption',
+  labelParams: describePaymentSolution(
+    solution,
+    includeReturnedCard,
+    choiceOptions,
+  ) as unknown as Record<string, string | number>,
+  ...describePaymentChoicePreview(solution, includeReturnedCard, choiceOptions),
+}))
+
 export const buildPaymentChoiceResult = (
   solutions: PaymentSolution[],
   optionValuePrefix: string,
   includeReturnedCard = false,
   choiceOptions: PaymentChoiceResultOptions = {},
-): ActionExecutionResult => {
-  const orderedSolutions = sortPaymentSolutions(solutions)
-  const options = orderedSolutions.map((solution, idx) => ({
-    value: `${optionValuePrefix}:${idx}${PAYMENT_IDENTITY_SEPARATOR}${paymentSolutionIdentity(solution)}`,
-    labelKey: 'prompt.selectPaymentOption',
-    labelParams: describePaymentSolution(
-      solution,
-      includeReturnedCard,
-      choiceOptions,
-    ) as unknown as Record<string, string | number>,
-    ...describePaymentChoicePreview(solution, includeReturnedCard, choiceOptions),
-  }))
-  return {
-    type: 'request',
-    request: { kind: 'choice', options, blockedAnytimeIds: ['discard-goods'] },
-    promptKey: 'prompt.selectPayment',
-  }
+): ActionExecutionResult => ({
+  type: 'request',
+  request: {
+    kind: 'choice',
+    options: paymentChoiceOptions(solutions, optionValuePrefix, includeReturnedCard, choiceOptions),
+    blockedAnytimeIds: ['discard-goods'],
+  },
+  promptKey: 'prompt.selectPayment',
+})
+
+const paymentIdentityOf = ({ value }: ActionChoiceOption): string => value.split(PAYMENT_IDENTITY_SEPARATOR)[1] ?? value
+
+export const refreshPaymentChoice = (
+  request: InteractionRequest,
+  solutions: PaymentSolution[],
+  optionValuePrefix: string,
+  includeReturnedCard = false,
+  choiceOptions: PaymentChoiceResultOptions = {},
+): InteractionRequest => {
+  if (request.kind !== 'choice') return request
+  const issued = new Map(request.options.map((option) => [paymentIdentityOf(option), option.value]))
+  const current = paymentChoiceOptions(solutions, optionValuePrefix, includeReturnedCard, choiceOptions)
+    .map((option) => ({ ...option, value: issued.get(paymentIdentityOf(option)) ?? option.value }))
+  return { ...request, options: refreshChoiceOptions(request.options, current) }
 }
 
 export const resolvePaymentSolutionSelection = (
@@ -256,6 +282,34 @@ type ResolveCostPaymentSelectionOptions = {
   paymentResourceProviders?: readonly CardProvidedPaymentResourceProvider[]
 }
 
+const costPayments = (
+  player: PlayerState,
+  cost: PaymentResourceMap | ComplexCost,
+  options: ResolveCostPaymentSelectionOptions,
+): { solutions: PaymentSolution[]; choiceOptions: PaymentChoiceResultOptions } => {
+  const normalizedCost: ComplexCost = isComplexCost(cost)
+    ? cost
+    : { fee: cost }
+  return {
+    solutions: filterPaymentSolutionsByReserve(
+      player,
+      computeAllBuyableCombinations(
+        player,
+        normalizedCost,
+        options.playedCards,
+        options.costType,
+        options.state,
+      ),
+      options.reserveResources,
+      normalizedCost.resourceReserve,
+    ),
+    choiceOptions: {
+      extraSourcesForSolution: options.extraSourcesForSolution,
+      paymentResourceProviders: options.paymentResourceProviders ?? normalizedCost.paymentResourceProviders,
+    },
+  }
+}
+
 export const resolveCostPaymentSelection = (
   player: PlayerState,
   cost: PaymentResourceMap | ComplexCost,
@@ -269,30 +323,24 @@ export const resolveCostPaymentSelection = (
       type: 'selected'
       solution: PaymentSolution
     } => {
-  const normalizedCost = isComplexCost(cost)
-    ? cost
-    : { fee: cost }
-  const solutions = filterPaymentSolutionsByReserve(
-    player,
-    computeAllBuyableCombinations(
-      player,
-      normalizedCost,
-      options.playedCards,
-      options.costType,
-      options.state,
-    ),
-    options.reserveResources,
-    isComplexCost(cost) ? cost.resourceReserve : undefined,
-  )
+  const { solutions, choiceOptions } = costPayments(player, cost, options)
   return resolvePaymentSolutionSelection(
     solutions,
     normalizePaymentChoiceValue(paymentChoice, optionValuePrefix),
     optionValuePrefix,
     options.includeReturnedCard ?? false,
     failure,
-    {
-      extraSourcesForSolution: options.extraSourcesForSolution,
-      paymentResourceProviders: options.paymentResourceProviders ?? normalizedCost.paymentResourceProviders,
-    },
+    choiceOptions,
   )
+}
+
+export const refreshCostPaymentChoice = (
+  request: InteractionRequest,
+  player: PlayerState,
+  cost: PaymentResourceMap | ComplexCost,
+  optionValuePrefix: string,
+  options: ResolveCostPaymentSelectionOptions = {},
+): InteractionRequest => {
+  const { solutions, choiceOptions } = costPayments(player, cost, options)
+  return refreshPaymentChoice(request, solutions, optionValuePrefix, options.includeReturnedCard, choiceOptions)
 }

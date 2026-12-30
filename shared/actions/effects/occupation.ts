@@ -1,6 +1,7 @@
 import type { ActionHookRegistry } from '../hooks'
 import { cardIdentityChoice, MAX_DETAILED_CARD_CHOICES, readTrueAction } from '../helpers/card-choice'
-import type { ActionChoiceOption, ActionDefinition, ActionExecutionResult, ActionSpace, ChoiceEffectPreview, ComplexCost, GameState, InternalActionChild, InternalActionChildren, PaymentSolution, PlayerState, ProtectedObservation, Resource } from '../../contract/types'
+import { refreshChoiceOptions } from '../helpers/refresh-choice-options'
+import type { ActionChoiceOption, ActionDefinition, ActionExecutionContext, ActionExecutionResult, ActionSpace, ChoiceEffectPreview, ComplexCost, GameState, InternalActionChild, InternalActionChildren, PaymentSolution, PlayerState, ProtectedObservation, Resource } from '../../contract/types'
 import type { CardPayment, EventSink } from '../../contract/events'
 import { meetsCardPrerequisites } from '../../cards/helpers/prerequisites'
 import { getOccupation } from '../../cards/registry-display'
@@ -306,19 +307,24 @@ const getOccupationChoicePolicy = (
   sourceCard: actionCardId, actionCardId, extraData: { occupationBaseCost: baseCost },
 })
 
+const occupationChoiceOptions = (
+  { state, player, space, params, actionHooks }:
+    Pick<ActionExecutionContext, 'state' | 'player' | 'space' | 'params' | 'actionHooks'>,
+): ActionChoiceOption[] => {
+  const cost = getOccupationActionBaseCost(player, space.id, params)
+  if (!cost) return []
+  const allowedCards = (params as { allowedCards?: string[] } | undefined)?.allowedCards
+  return buildPlayableOccupationOptions(state, player, cost, space, space.id, actionHooks)
+    .filter((option) => !allowedCards || allowedCards.includes(option.value))
+}
+
 export const hasPlayableOccupationChoice = (
   state: GameState,
   player: PlayerState,
   spaceId: string,
   params?: Record<string, unknown>,
   actionHooks?: ActionHookRegistry,
-) => {
-  const cost = getOccupationActionBaseCost(player, spaceId, params)
-  if (!cost) return false
-  const allowedCards = (params as { allowedCards?: string[] } | undefined)?.allowedCards
-  return buildPlayableOccupationOptions(state, player, cost, { id: spaceId } as ActionSpace, spaceId, actionHooks)
-    .some((option) => !allowedCards || allowedCards.includes(option.value))
-}
+) => occupationChoiceOptions({ state, player, space: { id: spaceId } as ActionSpace, params, actionHooks }).length > 0
 
 export const canAffordOccupationActionCost = (
   state: GameState,
@@ -500,26 +506,16 @@ export const playOccupationAction: ActionDefinition = {
   gainPerRound: {},
   canBeExecutedByPlayer: (state, player, context) =>
     hasPlayableOccupationChoice(state, player, context?.space?.id ?? 'lessons', context?.params, context?.actionHooks),
-  execute: ({ state, player, space, params, actionHooks }) => {
-    const typed = params as { allowedCards?: string[] } | undefined
-    const cost = getOccupationActionBaseCost(player, space.id, params)
-    if (!cost) return { type: 'fail', errorKey: 'log.occupationFail' }
-    let playableOptions = buildPlayableOccupationOptions(
-      state,
-      player,
-      cost,
-      space,
-      space.id, actionHooks
-    )
-    if (typed?.allowedCards) {
-      playableOptions = playableOptions.filter(opt => typed.allowedCards!.includes(opt.value))
-    }
-    if (playableOptions.length === 0) {
-      return { type: 'fail', errorKey: 'log.occupationFail' }
-    }
+  projectInteractionRequest: ({ afterAnytime, ...context }, request) =>
+    afterAnytime && request.kind === 'choice'
+      ? { request: { ...request, options: refreshChoiceOptions(request.options, occupationChoiceOptions(context)) } }
+      : { request },
+  execute: (context) => {
+    const options = occupationChoiceOptions(context)
+    if (options.length === 0) return { type: 'fail', errorKey: 'log.occupationFail' }
     return {
       type: 'request',
-      request: { kind: 'choice', options: playableOptions },
+      request: { kind: 'choice', options },
       promptKey: 'ui.interactionChooseOccupation',
     }
   },

@@ -27,13 +27,18 @@ export const farmTileRequest = (
   options: [{ value: 'confirm', labelKey: 'ui.interactionSelectionConfirm' }],
 })
 
+type RefreshedRequest = ReturnType<NonNullable<ActionDefinition['projectInteractionRequest']>>
+
+export const blockedRequest = (actionId: string): RefreshedRequest =>
+  ({ request: { kind: 'engine-blocked', actionId }, promptKey: 'ui.interactionEngineBlocked' })
+
 export const refreshFarmTiles = (
   actionId: string,
   selection: FarmTileSelection,
   request: InteractionRequest = farmTileRequest(selection),
-): ReturnType<NonNullable<ActionDefinition['projectInteractionRequest']>> =>
+): RefreshedRequest =>
   selection.selectableTiles.length === 0
-    ? { request: { kind: 'engine-blocked', actionId }, promptKey: 'ui.interactionEngineBlocked' }
+    ? blockedRequest(actionId)
     : { request, actionContextWrite: selection }
 
 export const requestFarmTiles = (

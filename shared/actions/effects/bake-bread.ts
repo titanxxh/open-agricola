@@ -8,6 +8,7 @@ import type {
 import type { EventSink } from '../../contract/events'
 import { affordableBakeCount, getPlayerBakeRates, type BakeRate } from '../../cards/helpers/exchange-registry'
 import { addFoodFromConversion, incResourceConverted } from '../../session/stats'
+import { refreshChoiceOptions } from '../helpers/refresh-choice-options'
 
 type BakePlanEntry = {
   cardId: string
@@ -77,6 +78,20 @@ const buildBakeBreadOptions = (player: PlayerState) => {
       quantityLimit: affordableBakeCount(player, r),
       effectPreview: { kind: 'resourceExchange' as const, resourcesPaid: r.paid, resourcesGained: { food: r.rate } },
     })) satisfies ActionChoiceOption[]
+}
+
+const bakeCountOptions = (cardId: string, maxCount: number): ActionChoiceOption[] =>
+  Array.from({ length: maxCount }, (_, index) => ({
+    value: `count-${cardId}-${index + 1}`,
+    labelKey: 'ui.interactionBakeBreadCountLabel',
+    labelParams: { count: index + 1 },
+  }))
+
+const currentBakeOptions = (player: PlayerState, issued: readonly ActionChoiceOption[]): ActionChoiceOption[] => {
+  const countedCard = /^count-(.+)-\d+$/.exec(issued[0]?.value ?? '')?.[1]
+  if (countedCard === undefined) return buildBakeBreadOptions(player)
+  const rate = getPlayerBakeRates(player).find((entry) => entry.cardId === countedCard)
+  return rate ? bakeCountOptions(countedCard, affordableBakeCount(player, rate)) : []
 }
 
 const parseBulkBakePlan = (
@@ -165,11 +180,7 @@ const resolveBakeBreadChoice = (
         structuredChoicePrefixes: ['bulk:'],
         anytimeWindow: { allowed: true, blockedIds: ['exchange', 'discard-goods'] },
         blockedAnytimeIds: ['discard-goods'],
-        options: Array.from({ length: maxCount }, (_, index) => ({
-          value: `count-${choice}-${index + 1}`,
-          labelKey: 'ui.interactionBakeBreadCountLabel',
-          labelParams: { count: index + 1 },
-        })),
+        options: bakeCountOptions(choice, maxCount),
       },
       promptKey: 'ui.interactionBakeBreadCount',
     }
@@ -185,6 +196,10 @@ export const bakeBreadAction: ActionDefinition = {
   gainPerRound: {},
   canBeExecutedByPlayer: (_state, player) => canBakeBreadDirectly(player),
   previewEffect: ({ player }) => ({ kind: 'bakeRecipes', recipes: buildBakeBreadOptions(player).map(option => ({ sourceCard: option.value, exchange: option.effectPreview, quantityLimit: option.quantityLimit })) }),
+  projectInteractionRequest: ({ player, afterAnytime }, request) =>
+    afterAnytime && request.kind === 'choice'
+      ? { request: { ...request, options: refreshChoiceOptions(request.options, currentBakeOptions(player, request.options)) } }
+      : { request },
   execute: ({ player, actionContext }) => {
     const options = buildBakeBreadOptions(player)
     if (options.length === 0) return { type: 'ok' }

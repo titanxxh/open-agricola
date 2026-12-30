@@ -1,5 +1,5 @@
 import { getCardEffect } from '../../cards/card-effects'
-import type { GameState } from '../../contract/types'
+import type { GameState, InteractionRequest } from '../../contract/types'
 import type {
   Cost,
   Option,
@@ -28,6 +28,8 @@ import {
   buildPaymentChoiceResult,
   discountCardCostCandidate,
   filterPaymentSolutionsByReserve,
+  refreshCostPaymentChoice,
+  refreshPaymentChoice,
   resolvePaymentSolutionSelection,
 } from './internal'
 import {
@@ -234,6 +236,24 @@ const resolvePayment = (
   return { type: 'paid', receipt: receiptForSolution(selection.solution, effectiveCost, ctx) }
 }
 
+const refreshPayment = (
+  state: GameState,
+  idx: number,
+  cost: Cost,
+  ctx: PaymentCtx,
+  request: InteractionRequest,
+): InteractionRequest => {
+  if (!state.players[idx]) return request
+  const { cost: effectiveCost, options } = computeLifecycleOptions(state, idx, cost, ctx)
+  return refreshPaymentChoice(
+    request,
+    options,
+    ctx.optionPrefix ?? 'pay:generic',
+    ctx.includeReturnedCard,
+    paymentChoicePreviewOptions(state, idx, effectiveCost, ctx),
+  )
+}
+
 const hasPaymentOption = (
   state: GameState,
   idx: number,
@@ -253,6 +273,8 @@ export const PaymentSolver = {
   describeOptions,
   canAfford,
   resolvePayment,
+  refreshPayment,
+  refreshCostPaymentChoice,
   hasPaymentOption,
   resolveActionPreviewCost,
   canAffordActionPreviewCost,

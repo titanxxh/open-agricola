@@ -32,7 +32,7 @@
 - **两条费用路径**（[ADR 0003](../adr/0003-card-purchase-compute-card-costs-candidates.md)）：大小改良与职业费用走候选管线；其他行动聚合 `computeCosts` 结果。候选 metadata（`sources`、`originalFeeIndex`、Cost Attribution）不进入 `PaymentSolution`。构建选项时（`describePaymentSolution()` / `describePaymentEffectPreview()`）在选择之前把 `sources` 并入每个选项的 `sourceCards`；`PaymentReceipt` 则把它们保留为 `candidateSources`，与 `costAttribution` 并列。
 - **支配剪枝**在资源可行性过滤之后执行，豁免支付路径身份、影响状态的 bonus choice 和 card 支付。支付与计分选项共用 `shared/domain/resource-cost-comparison.ts` 的逐资源成本比较；不同资源键不能相互替代，包括卡牌提供的支付资源。
 - **Cost Attribution**：saved / paid 统计来自归因，不来自 pay leaf 的 `sourceCard`。行动 `computeCosts` 声明 `costAttribution`；宿主在真实执行后写入 clamp 后的前后差值。
-- **支付选项身份**：选项值为 `<prefix>:<index>~<identity>`。即使重算后列表位置变化，也按身份结算；支付已不存在时可恢复地拒绝。原生建房按保存的调用信息刷新未支付报价和菜单；已选数量不可支付时返回版图选择，不重跑已完成的付款。
+- **支付选项身份**：选项值为 `<prefix>:<index>~<identity>`。即使重算后列表位置变化，也按身份结算；支付已不存在时可恢复地拒绝。原生建房按保存的调用信息刷新未支付报价和菜单；已选数量不可支付时返回版图选择，不重跑已完成的付款。anytime 行动之后，打开的付款菜单显示当前可用的付款方式。卡牌、围栏和马厩的菜单保留不再可用的方式并禁用；房间菜单移除这些方式。最后一种可用方式仍由玩家选择，anytime 命令不会代为付款。
 - **收据**：职业与改良提交保留所属宿主付款的准确资源、bonus 来源和返还卡；免费打出携带显式空收据。
 - **Supply token 也是支付资源**：围栏和马厩像普通资源一样流经 `cost`、solver、`resourcesPaid` 和 `resource.paid`。支付只增加 `player.supplyTokensConsumed`。剩余容量通过 `getOwnOrdinaryFenceBuildLimit()`、`getOwnOrdinaryFenceReserveCount()` 或 `getAvailableStableSupplyCount()` 读取。玩家自己（非借用）的圈地按固定顺序取栅栏：先取 `before` 中从卡上预留的栅栏，再取普通库存，最后取卡牌通过 `fallbackFenceSupply` 声明的卡上栅栏；兜底的栅栏免费，费用归属记到该卡（`shared/actions/helpers/fence-contributions.ts`）。可用数量、方案枚举、报价和结算共用这一顺序。测试：`shared/actions/helpers/__tests__/fence-contributions.test.ts`及圈地 Session 测试中的兜底用例。
 - **授予的费用优惠**：授予的翻修在自身 leaf 的 `actionContext.costBonuses` 中携带可序列化、有来源的 `Bonus[]`，按实时目标与 `computeCosts` 合并；不安装临时玩家 modifier。

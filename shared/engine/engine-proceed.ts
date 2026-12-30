@@ -15,7 +15,6 @@ import type {
   ActionChoiceOption,
   InteractionRequest,
   Resource,
-  ActionSpace,
 } from '../contract/types'
 import {
   ActionNode,
@@ -83,7 +82,7 @@ import { interactionRequestChoices } from './pending-validation'
 import { activationEventReadContext, mergeContinuationEvents, preserveContinuationEventScopes, recordOwnActionEvents } from './continuation-events'
 import { createTriggerSnapshot } from '../cards/helpers/trigger-snapshot'
 import { applyComputeCostResults } from './compute-cost-results'
-import { findActionSpaceById } from '../domain/space'
+import { resolveExecutionSpace } from '../domain/space'
 import { findPlayerById } from '../domain/player'
 
 type EngineContext = {
@@ -94,16 +93,6 @@ type EngineContext = {
   continuationOwnerPlayerId?: string
   emitPrivateEvent?: ActionExecutionContext['emitPrivateEvent']
   reportProtectedObservation?: ActionExecutionContext['reportProtectedObservation']
-}
-
-const resolveExecutionSpace = (
-  state: EngineContext['state'],
-  fallback: ActionSpace,
-  actionContext?: Record<string, unknown>,
-): ActionSpace => {
-  const targetSpaceId = actionContext?.targetSpaceId
-  if (typeof targetSpaceId !== 'string') return fallback
-  return findActionSpaceById(state, targetSpaceId) ?? fallback
 }
 
 const triggerSelectContextSnapshot = (context: EngineContext): InteractionContextSnapshot => ({

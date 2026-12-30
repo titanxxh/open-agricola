@@ -10,7 +10,6 @@ import type {
   ActionFlow,
   InternalActionChild,
   Resource,
-  ActionSpace,
 } from '../contract/types'
 import type { EngineNode, InteractionContextSnapshot, EngineChoiceResult } from './types'
 import {
@@ -62,7 +61,7 @@ import { createEventQuery } from '../events/query'
 import { createBufferedEventSink, emitCardTriggered } from './card-trigger-events'
 import { createTriggerSnapshot } from '../cards/helpers/trigger-snapshot'
 import { applyComputeCostResults } from './compute-cost-results'
-import { findActionSpaceById } from '../domain/space'
+import { resolveExecutionSpace } from '../domain/space'
 
 type EngineContext = {
   actionHooks: ActionExecutionContext['actionHooks']
@@ -71,16 +70,6 @@ type EngineContext = {
   space: ActionExecutionContext['space']
   emitPrivateEvent?: ActionExecutionContext['emitPrivateEvent']
   reportProtectedObservation?: ActionExecutionContext['reportProtectedObservation']
-}
-
-const resolveExecutionSpace = (
-  state: EngineContext['state'],
-  fallback: ActionSpace,
-  actionContext?: Record<string, unknown>,
-): ActionSpace => {
-  const targetSpaceId = actionContext?.targetSpaceId
-  if (typeof targetSpaceId !== 'string') return fallback
-  return findActionSpaceById(state, targetSpaceId) ?? fallback
 }
 
 const contextForPendingEnvelope = (

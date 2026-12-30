@@ -12,7 +12,7 @@ import { voluntaryDiscardAvailability } from '../actions/effects/discard-goods'
 import { hasLegalPlaceFarmerTargets } from '../actions/effects/place-farmer'
 import { getCurrentAnimalZoneCapacity, reconcileOrdinaryHousePet } from '../domain/animal-zones'
 import { parsePlayerPreferences } from '../domain/player-preferences'
-import { createSyntheticActionSpace } from '../domain/space'
+import { createSyntheticActionSpace, resolveExecutionSpace } from '../domain/space'
 import { createMoorSpecialActionSpace } from '../moor/special-action-space'
 import type { AnytimeActivationFlow } from '../contract/anytime-activation'
 import { commitRoomConstruction } from '../domain/room-construction'
@@ -2640,7 +2640,8 @@ export class GameCore {
     const snapshot = pendingContextSnapshot(envelope)
     const projection = nativeProject?.({
       state: this.state, player, actionHooks: this.actionHooks, sourceCard: view.sourceCard,
-      space: this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId),
+      space: resolveExecutionSpace(this.state,
+        this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId), snapshot?.actionContext),
       params: snapshot?.params, actionContext: snapshot?.actionContext, afterAnytime,
     }, envelope.request)
     let request = projection?.request ?? envelope.request

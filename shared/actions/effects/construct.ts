@@ -228,7 +228,7 @@ export const constructAction: ActionDefinition = {
     const solutions = cost ? PaymentSolver.computeOptions(state, state.players.indexOf(player), cost, { actionId: 'construct', costType: 'construct' }) : []
     if (solutions.length > 0) {
       const payment = PaymentSolver.buildPaymentChoiceResult(solutions, 'pay:room')
-      return { request: payment.type === 'request' ? payment.request : request }
+      return { request: payment.type === 'request' && payment.request.kind === 'choice' ? { ...payment.request, requiresExplicitChoice: true } : request }
     }
     return {
       request: { kind: 'farm-select', farm, options: [{ value: 'confirm', labelKey: 'ui.interactionRoomConfirm' }] },

@@ -4,6 +4,7 @@ import {
   buildFarmPositionSelectionRequest,
   validateFarmPositionSelection,
 } from '../../../domain/farm-position-selection'
+import { blockedRequest } from '../../helpers/farm-tile-request'
 import { currentSelectionCandidates, runSelectionEffect, validateSelectionEffect } from '../../helpers/selection-effect-registry'
 import { buildFarmPositionSelectionInteraction } from '../../../domain/farmyard-interaction'
 import { validateOccupationHandSelection } from '../../../domain/occupation-hand-selection'
@@ -17,6 +18,9 @@ const currentCandidates = (
   const selectableTiles = typeof effect === 'string' ? currentSelectionCandidates(effect, player, actionContext) : undefined
   return selectableTiles && { selectableTiles }
 }
+
+const readMinSelections = (actionContext: Record<string, unknown> | undefined): number =>
+  (actionContext?.minSelections as number | undefined) ?? 1
 
 const validateFarmPositions = (
   positions: string[],
@@ -40,6 +44,7 @@ export const selectionAction: ActionDefinition = {
   projectInteractionRequest: ({ player, actionContext, afterAnytime }, request) => {
     const current = afterAnytime ? currentCandidates(player, actionContext) : undefined
     if (!current || request.kind !== 'selection') return { request }
+    if (current.selectableTiles.length < readMinSelections(actionContext)) return blockedRequest('selection')
     return {
       request: { ...request, selection: buildFarmPositionSelectionInteraction(player, { ...actionContext, ...current }) },
       actionContextWrite: current,
@@ -53,7 +58,7 @@ export const selectionAction: ActionDefinition = {
         ? 'ui.interactionOccupationHand'
         : 'ui.interactionSelection'
     const maxSelections = (actionContext?.maxSelections as number) ?? 1
-    const minSelections = (actionContext?.minSelections as number) ?? 1
+    const minSelections = readMinSelections(actionContext)
     return {
       type: 'request',
       request: {
@@ -92,7 +97,7 @@ export const selectionAction: ActionDefinition = {
     }
     if (kind === 'occupation-hand') {
       const validation = validateOccupationHandSelection({ cards, hand: player.occupationHand,
-        minSelections: (actionContext?.minSelections as number | undefined) ?? 1,
+        minSelections: readMinSelections(actionContext),
         maxSelections: actionContext?.maxSelections as number | undefined })
       if (!validation.ok) return { type: 'fail', errorKey: validation.error, recoverable: true }
     }
