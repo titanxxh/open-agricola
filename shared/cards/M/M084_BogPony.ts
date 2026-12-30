@@ -4,10 +4,6 @@ import type {
   PlayerState,
 } from '../../contract/types'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import {
-  getBogPonyLyingHorseCount,
-  writeBogPonyLyingHorseCount,
-} from './M084_BogPony-state'
 import { getAssignedAnimalsByType, subtractAnimalsFromBoard } from '../../domain/animals'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { CardImpl } from '../registry'
@@ -15,6 +11,17 @@ import type { AnimalKey } from '../../contract/animals'
 
 const CARD_ID = 'M084_BogPony'
 const LIE_HORSE = { animal: 'horse', amount: 1, fuel: 2, counter: 'lyingHorseCount' } as const
+
+const getBogPonyLyingHorseCount = (player: PlayerState): number => {
+  const count = player.cardStates?.[CARD_ID]?.extraData?.lyingHorseCount
+  return typeof count === 'number' && Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0
+}
+
+const writeBogPonyLyingHorseCount = (extraData: Record<string, unknown>, count: number): void => {
+  const value = Math.max(0, Math.floor(count))
+  if (value > 0) extraData.lyingHorseCount = value
+  else delete extraData.lyingHorseCount
+}
 
 const countStandingHorses = (state: GameState | undefined, player: PlayerState): number => {
   const lyingHorses = getBogPonyLyingHorseCount(player)
