@@ -3,6 +3,7 @@ import { GameSession, type SessionResponse } from '../game/authoritative-session
 import { markAllWorkersUsed, setWorkersAtHome } from '../../shared/domain/player'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import '../../shared/cards/D/D115_FodderPlanter'
+import '../../shared/cards/B/B068_Beanfield'
 import '../../shared/cards/G/G142_ManureShoveler'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
@@ -164,6 +165,24 @@ describe('D115 Fodder Planter parity', () => {
       stateId: 'wait', request: { farm: { farmType: 'sow', maxSelections: 1 } },
     })
     expect(response.state.players[0]!.resources.grain).toBe(1)
+  })
+
+  it('D115 S9: a newborn lets the player sow on an empty card field, and only a crop it accepts', () => {
+    const newbornWithBeanfield = (crop: 'vegetable' | 'grain') => {
+      const session = setup({ grain: 0, fields: 0 })
+      const { state } = session.getState()
+      state.players[0]!.minorPlayed = ['B068_Beanfield']
+      state.players[0]!.resources[crop] = 1
+      session.loadState(state)
+      session.performRoundEnd()
+      return { session, response: arrange(session, ['sheep']) }
+    }
+    const { session, response } = newbornWithBeanfield('vegetable')
+    const player = enterSow(session, response).state.players[0]!
+    expect(player.resources.vegetable).toBe(0)
+    expect(player.cardStates.B068_Beanfield?.extraData?.cardFieldStacks).toEqual([{ crop: 'vegetable', remaining: 2 }])
+
+    expect(newbornWithBeanfield('grain').response.interaction).not.toMatchObject({ promptKey: 'ui.interactionFodderPlanterSow' })
   })
 
   it('D115 S4: the newborn-based sow may be declined', () => {

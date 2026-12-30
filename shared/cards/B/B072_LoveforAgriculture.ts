@@ -3,10 +3,8 @@ import { defineMinorCard } from '../card-source'
 import { getPastureSize } from '../../domain/pasture'
 import { positionKey } from '../../domain/farm'
 import type { ExtraSowableField } from '../card-effects'
-import type { CardListenerRegistration } from '../card-listeners'
 import type { FarmTilePosition, PlayerState } from '../../contract/types'
 import { plantCardFarmyardField, readCardFarmyardFields, registerCardFarmyardFields } from '../helpers/card-field'
-import { canSow } from '../../actions/effects/sow'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'B072_LoveforAgriculture'
@@ -35,21 +33,7 @@ const sowablePastures = (player: PlayerState) =>
     return tile ? [{ pasture, tile }] : []
   })
 
-const isDoableListener: CardListenerRegistration = {
-  id: 'B72-love-agriculture-isdoable-sow',
-  cardIds: [CARD_ID],
-  phases: ['isDoable'],
-  actions: ['sow'],
-  handler: ({ player }) => {
-    if (canSow(player)) return
-    if (player.resources.grain <= 0 && player.resources.vegetable <= 0) return
-    if (sowablePastures(player).length === 0) return
-    return { doable: true }
-  },
-}
-
 const cardImpl = {
-  listeners: [isDoableListener],
   effect: {
     id: CARD_ID,
 
