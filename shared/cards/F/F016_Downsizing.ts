@@ -74,7 +74,7 @@ const cardImpl = {
         const roomTiles = player.roomTiles.filter(room => positionKey(room) !== positionKey(tile))
         const projected = { ...player, rooms: player.rooms - 1, roomTiles }
         const players = state.players.map(p => p.id === player.id ? projected : p)
-        return canStartFencing(ctx.actionHooks, { ...state, players }, projected, undefined, fenceContext, {
+        return canStartFencing(ctx.actionHooks, { ...state, players }, projected, fenceContext, {
           space: ctx.space, sourceCard: CARD_ID,
         })
       })

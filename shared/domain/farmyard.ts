@@ -255,7 +255,7 @@ const MAX_STABLE_COUNT = 4
 
 const localPositionKey = (pos: FarmTilePosition) => `${pos.row}-${pos.col}`
 
-const getEdgeVertices = (edgeId: string): FarmTilePosition[] => {
+export const getEdgeVertices = (edgeId: string): FarmTilePosition[] => {
   const parsed = parseEdgeId(edgeId)
   if (!parsed) return []
   const { type, row, col } = parsed

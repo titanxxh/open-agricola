@@ -19,22 +19,21 @@ const makeCtx = (params: Record<string, unknown>): CardListenerContext => {
 }
 
 describe('E16 BriarHedge fence listener', () => {
-  it('Pass #1 (no newFenceEdges): returns potential max border edges as wood delta', () => {
+  it('gives no discount before fences are chosen', () => {
     const ctx = makeCtx({})
     const listener = E016_BriarHedge_impl.listeners![0]!
     const result = listener.handler(ctx)
-    expect(result?.costs?.wood).toBeLessThan(0)
-    expect(Math.abs(result!.costs!.wood!)).toBe(16)
+    expect(result?.costs?.wood ?? 0).toBe(0)
   })
 
-  it('Pass #2 (newFenceEdges = empty): returns 0 wood delta', () => {
+  it('newFenceEdges = empty: returns 0 wood delta', () => {
     const ctx = makeCtx({ newFenceEdges: [], newPalisadeEdges: [] })
     const listener = E016_BriarHedge_impl.listeners![0]!
     const result = listener.handler(ctx)
     expect(result?.costs?.wood ?? 0).toBe(0)
   })
 
-  it('Pass #2 (newFenceEdges with 2 border edges): returns -2 wood', () => {
+  it('newFenceEdges with 2 border edges: returns -2 wood', () => {
     const ctx = makeCtx({
       newFenceEdges: ['H-0-0', 'H-0-1'],
       newPalisadeEdges: [],

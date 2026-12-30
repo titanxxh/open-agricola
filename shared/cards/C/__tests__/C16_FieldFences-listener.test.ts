@@ -37,13 +37,13 @@ describe('C16 FieldFences fence listener', () => {
     expect(result).toBeUndefined()
   })
 
-  it('Pass #1 (c16 active, no edges): returns potential field-edge count', () => {
+  it('gives no discount before fences are chosen', () => {
     const ctx = makeCtx({}, { c16Active: true, fields: [{ row: 1, col: 1 }] })
     const result = C016_FieldFences_impl.listeners![0]!.handler(ctx)
-    expect(result?.costs?.wood).toBe(-4)
+    expect(result?.costs?.wood ?? 0).toBe(0)
   })
 
-  it('Pass #2 (c16 active, 2 selected field-adjacent edges): returns -2 wood', () => {
+  it('c16 active, 2 selected field-adjacent edges: returns -2 wood', () => {
     const ctx = makeCtx(
       { newFenceEdges: ['H-1-1', 'H-2-1'], newPalisadeEdges: [] },
       { c16Active: true, fields: [{ row: 1, col: 1 }] },

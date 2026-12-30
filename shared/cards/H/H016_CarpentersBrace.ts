@@ -12,7 +12,7 @@ const cardImpl = {
         : undefined,
     },
     {
-      id: CARD_ID + '-trade', cardIds: [CARD_ID], actions: ['fence'], phases: ['computeCosts'], monotoneFenceCost: true,
+      id: CARD_ID + '-trade', cardIds: [CARD_ID], actions: ['fence'], phases: ['computeCosts'], fenceCostVariesBy: 'nothing',
       handler: ({ sourceCard }) => {
         if (sourceCard !== CARD_ID) return
         return {

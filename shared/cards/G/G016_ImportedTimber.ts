@@ -9,7 +9,7 @@ const cardImpl = {
     onBuy: () => ({ type: 'leaf', sourceCard: CARD_ID, actionId: 'fence', optional: true }),
   },
   listeners: [{
-    id: CARD_ID + '-discount', cardIds: [CARD_ID], phases: ['computeCosts'], actions: ['fence'], monotoneFenceCost: true,
+    id: CARD_ID + '-discount', cardIds: [CARD_ID], phases: ['computeCosts'], actions: ['fence'], fenceCostVariesBy: 'nothing',
     handler: ({ sourceCard, state }) => {
       if (sourceCard !== CARD_ID || state.round < 2) return
       const costs = { wood: 1 - state.round }

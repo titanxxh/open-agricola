@@ -22,7 +22,7 @@ const cardImpl = {
         const plow = validatePlowSelection(player, tile, locked)
         if (!plow.ok) return false
         const preview = { ...state, players: state.players.map(p => p.id === player.id ? plow.player : p) }
-        return canStartFencing(ctx?.actionHooks, preview, plow.player, undefined, actionContext, { sourceCard: CARD_ID })
+        return canStartFencing(ctx?.actionHooks, preview, plow.player, actionContext, { sourceCard: CARD_ID })
       })
       if (!allowedTiles.length) return
       return {

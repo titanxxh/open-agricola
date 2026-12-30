@@ -37,12 +37,12 @@ const cardImpl = {
     onRoundStart: (state, player, ctx) => {
       if (state.round !== FENCE_ROUND || !readCardExtraData<number>(player, CARD_ID, 'fences')) return
       writeCardExtraData(player, CARD_ID, 'fences', 0)
-      if (!canStartFencing(ctx?.actionHooks, state, player, undefined, fenceContext, { sourceCard: CARD_ID })) return
+      if (!canStartFencing(ctx?.actionHooks, state, player, fenceContext, { sourceCard: CARD_ID })) return
       return { type: 'seq', children: [{ type: 'leaf', actionId: 'fence', sourceCard: CARD_ID, optional: true, actionContext: fenceContext }] }
     },
   },
   listeners: [{
-    id: CARD_ID + '-fence-discount', cardIds: [CARD_ID], actions: ['fence'], phases: ['computeCosts'], monotoneFenceCost: true,
+    id: CARD_ID + '-fence-discount', cardIds: [CARD_ID], actions: ['fence'], phases: ['computeCosts'], fenceCostVariesBy: 'nothing',
     handler: ({ sourceCard }) => {
       if (sourceCard !== CARD_ID) return
       const costs = { wood: -1 }

@@ -13,7 +13,7 @@ const anytimeListener: CardListenerRegistration = {
   actions: ['anytime'],
   phases: ['anytime' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!canStartFencing(context.actionHooks, context.state, context.player, undefined, FENCE_CONTEXT, { sourceCard: CARD_ID })) return
+    if (!canStartFencing(context.actionHooks, context.state, context.player, FENCE_CONTEXT, { sourceCard: CARD_ID })) return
     return {
       flow: {
         type: 'leaf',

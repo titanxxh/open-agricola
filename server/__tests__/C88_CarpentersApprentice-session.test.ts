@@ -6,6 +6,7 @@ import type { CardListenerContext } from '../../shared/cards/card-listeners'
 import type { PlayerState, GameState } from '../../shared/contract/types'
 import { getAllTilePositions, positionKey } from '../../shared/domain/farm'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
+import { canStartFencing } from '../../shared/actions/effects/fencing'
 
 import '../../shared/cards/C/C088_CarpentersApprentice'
 import '../../shared/cards/B/B030_WoodPalisades'
@@ -314,28 +315,10 @@ describe('C88 — fenceCostListener 区间公式(第 13-15 个 fence 免费)', (
   })
 })
 
-const fenceDoable = ({ session, player }: OwnedPlayer, state = {} as GameState): boolean => {
-  const listener = session.withCtx(() => getRegisteredCardListeners()).find(
-    (l) =>
-      l.cardIds?.includes('C088_CarpentersApprentice') &&
-      l.actions?.includes('fence') &&
-      l.phases?.includes('isDoable'),
-  )
-  if (!listener) throw new Error('C88 fenceIsDoableListener (isDoable/fence) not registered')
-  const ctx = {
-    actionHooks: session.actionHooks,
-    state,
-    player,
-    space: {} as never,
-    actionId: 'fence',
-    phase: 'isDoable',
-    doable: false,
-  } as unknown as CardListenerContext
-  const result = session.withCtx(() => listener.handler(ctx))
-  return (result as { doable?: boolean } | void)?.doable === true
-}
+const fenceDoable = ({ session, player }: OwnedPlayer): boolean =>
+  session.withCtx(() => canStartFencing(session.actionHooks, session.state, player))
 
-describe('C88 — fenceIsDoableListener 精确 reference doability', () => {
+describe('C88 — 围栏准入计入免费的第 13-15 个围栏', () => {
   it('before 12,wood 0 → doable(第 13-15 全免费)', () => {
     expect(fenceDoable(makeFencePlayer(12, 0))).toBe(true)
   })
@@ -365,7 +348,7 @@ describe('C88 — fenceIsDoableListener 精确 reference doability', () => {
       'V-0-1', 'V-1-1', 'V-2-1', 'V-0-5',
     ].map((edge) => ({ edge, type: 'fence' as const }))
 
-    expect(fenceDoable({ session, player }, state)).toBe(false)
+    expect(fenceDoable({ session, player })).toBe(false)
   })
   it('before 10,wood 1 → 不 doable(自费撑不到第 12 个)', () => {
     expect(fenceDoable(makeFencePlayer(10, 1))).toBe(false)

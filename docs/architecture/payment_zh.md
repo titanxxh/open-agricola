@@ -26,6 +26,7 @@
 **固定管线顺序**（领域规则，不是卡牌优先级）：基础候选（`fee`、`fees`、普通与替代单位单价、动态 `getBaseCosts`）→ 结构性删资源 → 候选闭包 → action 级 trade → bonus → `protectedFee` → 卡牌提供的支付资源 → card → 可负担方案 → `paymentBudget` / `minimumResourcesPaid` 过滤 → 支配剪枝与排序 → `resourceReserve` / `reserveResources` 过滤。
 
 - **候选闭包**（[ADR 0004](../adr/0004-candidate-closure-replaces-cost-modifier-ordering.md)）：卡牌购买和职业费用先规范化为 Cost Candidate List，再对所有 `deriveCardCostCandidate` 转换求不动点并做强制饱和。结果与注册顺序无关；候选转换和 `TradeModifier` 都没有 `order` 字段。每个 resources + `originalFeeIndex` 组保留一条代表行。卡牌只声明单候选转换与 `cardCostCandidateMandatory`；动态基础费用来自 `CardImpl.getBaseCosts()`。静态消费者通过 `getPrintedImprovementCostCandidates()` 读取印刷候选。
+- **能否付款的检查**（`canPayCost()`、`canAffordTypedFlatCost()`）找到首个有效付款方案即停。报价和付款菜单不复用这种不完整的结果。
 - **房间价格**：完整单位单价先提供独立基础候选，再应用真实减费与资源替代。来源授予的指定价或免费价可以排除普通候选。未支付的存档建房从当前权威调用刷新；已完成的付款保持不变。测试：`server/__tests__/{fixed-room-prices-session,fixed-room-prices-recovery}.test.ts`。
 - **扩建入口**从 1 间开始，检查能否连建时从 2 间开始。无卡牌调价、替换或代付时直接核算起始数量的总价。其余情况在可达空格和行动限制内寻找首个有效付款方案，找到即停。费用预览和付款菜单只复用完整报价，允许可支付数量中间有空缺。选格只受版图和行动限制。确认时，服务端检查所选格的连通性，按实际间数验价。付不起时保留选格交互，允许调整后重试。
 - **建房报价**可把折扣临时算作额外库存。同一项折扣的互斥选项按每种资源取最大值，不同折扣的贡献相加。若单价和替换按间独立计算，从任何更大的方案中去掉一间都不会增加这笔预算下的费用，此时仍付不起即可停止。整次行动中每次只替换一个资源的效果也可逐次减少用量。存在一次替换多个资源的行动效果、替换组最低次数或卡牌代付时，继续逐项试价。

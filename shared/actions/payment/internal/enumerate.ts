@@ -1307,5 +1307,5 @@ export const canPayCost = (
     return canPayResources(player, cost) && canPaySupplyTokens(state, player, cost)
   }
   const complex: ComplexCost = isComplexCost(cost) ? cost : { fee: cost }
-  return solvePayments(costType === 'construct' ? 'first' : 'all', player, complex, undefined, costType, state).length > 0
+  return solvePayments('first', player, complex, undefined, costType, state).length > 0
 }

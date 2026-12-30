@@ -171,6 +171,23 @@ describe('E16 BriarHedge — border-fence discount', () => {
     expect(getFenceCount(p)).toBe(3)
     expect(getPalisadeCount(p)).toBe(1)
   })
+
+  it('D.6 付不起任何围法的内部边时不能进入围栏行动格', () => {
+    const blocked = discountSetup({ wood: 1 })
+    expect(blocked.getActionAvailability(0).fencing).toBe(false)
+    assertRejectedUnchanged(blocked, () => blocked.takeAction(0, 'fencing'))
+
+    const corner = discountSetup({ wood: 2 })
+    expect(corner.takeAction(0, 'fencing').ok).toBe(true)
+    const resp = corner.commitSelectionChoice(0, {
+      edges: ['H-0-4', 'H-1-4', 'V-0-4', 'V-0-5'],
+      palisadeEdges: [],
+    })
+    expect(resp.ok).toBe(true)
+    const p = resp.state.players[0]!
+    expect(p.resources.wood).toBe(0)
+    expect(getFenceCount(p)).toBe(4)
+  })
 })
 
 describe('ae-negative-31-plows', () => {
@@ -210,5 +227,5 @@ describe('ae-negative-31-plows', () => {
       save(`E016-N2-${mode}`, r)
     }
   })
-  it('E016 N3 one wood cannot pay two internal edges and finite original fences remain unchanged', () => { const card = 'E016_BriarHedge', s = setup(card, 14, st => st.players[0]!.resources.wood = 1); const r = take(s, 'fencing'); assertRejectedUnchanged(s, () => s.commitSelectionChoice(actor(r), { edges: boundary([{ row: 2, col: 4 }]), palisadeEdges: [] })); assert.equal(s.state.players[0]!.resources.wood, 1); assert.equal(s.state.players[0]!.fenceSegments.length, 0); save('E016-N3', s.getState()); })
+  it('E016 N3 two wood cannot pay three internal edges and finite original fences remain unchanged', () => { const card = 'E016_BriarHedge', s = setup(card, 14, st => st.players[0]!.resources.wood = 2); const r = take(s, 'fencing'); assertRejectedUnchanged(s, () => s.commitSelectionChoice(actor(r), { edges: boundary([{ row: 2, col: 3 }]), palisadeEdges: [] })); assert.equal(s.state.players[0]!.resources.wood, 2); assert.equal(s.state.players[0]!.fenceSegments.length, 0); save('E016-N3', s.getState()); })
 })

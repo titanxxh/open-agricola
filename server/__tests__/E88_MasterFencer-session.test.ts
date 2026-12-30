@@ -209,6 +209,19 @@ describe('E088 Master Fencer offers only branches whose fences can be built', ()
     expect(offer(response)).toHaveLength(0)
     expect(response.state.players[0]!.resources.wood).toBe(3)
   })
+
+  it('E088 S10: Carpenter\'s Apprentice adds no offer of 3 fences that cannot close a pasture', () => {
+    const session = setup({ houseType: 'stone', wood: 15 })
+    session.state.players[0]!.occupationPlayed.push('C088_CarpentersApprentice')
+    session.loadState(session.state)
+    const accept = options(startNextRound(session)).find((option) => option.value !== '__skip__')
+    const response = session.resolveChoice(0, accept!.value)
+
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'fence' } } })
+    const built = session.commitSelectionChoice(0, { edges: FOUR_FENCES })
+    expect(built.ok, built.error).toBe(true)
+    expect(built.state.players[0]!.resources.wood).toBe(12)
+  })
 })
 
 describe('ae-negative-44-cards', () => {

@@ -8,7 +8,10 @@ import { installOfficialCardRegistry } from '../../../cards/__tests__/card-envir
 installOfficialCardRegistry()
 
 import { getFarmyardEdgeIds, getFarmyardTilePositions } from '../../../domain/farm'
-import { describe, expect, it } from 'vitest'
+import { Farmyard } from '../../../domain/farmyard'
+import { createSyntheticActionSpace } from '../../../domain/space'
+import { HookDispatcher } from '../../../engine/dispatcher'
+import { describe, expect, it, vi } from 'vitest'
 import { canStartFencing, fenceAction } from '../fencing'
 import { CardRegistry } from '../../../cards/registry'
 import { withActiveRegistry } from '../../../cards/active-registry'
@@ -88,7 +91,21 @@ const expectedFenceCandidates = (tiles: FarmTilePosition[]): string[][] => {
   })
 }
 
-describe('canStartFencing with costOverride', () => {
+const withDiscount = (wood: number, run: () => void, cards = 1, fromFences = 0) => {
+  const registry = new CardRegistry()
+  for (let card = 1; card <= cards; card += 1) {
+    registry.registerListener({
+      id: `test-fence-discount-${card}`,
+      phases: ['computeCosts'],
+      actions: ['fence'],
+      fenceCostVariesBy: fromFences > 0 ? 'count' : 'nothing',
+      handler: ({ params }) => ((params?.newFenceEdges as string[] | undefined)?.length ?? 0) >= fromFences ? { costs: { wood: -wood } } : undefined,
+    })
+  }
+  withActiveRegistry(registry, run)
+}
+
+describe('canStartFencing', () => {
   it.each([0, 1, 0b010101, 0b011011, 0b111111])('preserves ordered connected candidates and affordability with open-tile mask %i', openMask => {
     const player = createPlayer({ roomTiles: [{ row: 2, col: 0 }, { row: 2, col: 1 }] })
     const available = [
@@ -101,48 +118,61 @@ describe('canStartFencing with costOverride', () => {
       .map(tile => ({ ...tile, stacks: [] }))
     const expected = expectedFenceCandidates(available)
     const observed: string[][] = []
-    let surcharge = 1_000
-    const registry = new CardRegistry()
-    registry.registerListener({
-      id: 'test-fence-candidate-order',
-      phases: ['computeCosts'],
-      actions: ['fence'],
-      monotoneFenceCost: true,
-      handler: ({ params }) => {
-        observed.push([...(params?.newFenceEdges as string[])])
-        return { costs: { wood: surcharge } }
-      },
-    })
-    withActiveRegistry(registry, () => {
-      expect(canStartFencing(actionHooks, fakeState, player)).toBe(false)
-      expect(observed).toEqual(expected)
-      surcharge = 0
-      player.resources.wood = 15
-      expect(canStartFencing(actionHooks, fakeState, player)).toBe(available.length > 0)
-    })
-  })
-
-  it('returns true when wood + override.wood discount >= 4', () => {
-    const player = createPlayer({
-      resources: {
-        wood: 1, clay: 0, reed: 0, stone: 0, food: 0,
-        grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0,
-      },
+    player.resources.wood = 15
+    const canBuildFence = vi.spyOn(Farmyard.prototype, 'canBuildFence').mockImplementation(({ edges }) => {
+      observed.push(edges)
+      return { ok: false }
     })
     expect(canStartFencing(actionHooks, fakeState, player)).toBe(false)
-    expect(canStartFencing(actionHooks, fakeState, player, { wood: -3 })).toBe(true)
+    expect(observed).toEqual(expected)
+    canBuildFence.mockRestore()
+    expect(canStartFencing(actionHooks, fakeState, player)).toBe(available.length > 0)
+    player.resources.wood = 3
+    expect(canStartFencing(actionHooks, fakeState, player)).toBe(false)
   })
 
-  it('treats undefined override the same as zero override', () => {
-    const player = createPlayer({
-      resources: {
-        wood: 4, clay: 0, reed: 0, stone: 0, food: 0,
-        grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0,
-      },
+  it.each([
+    { discount: 0, wood: 3, startable: false },
+    { discount: 0, wood: 4, startable: true },
+    { discount: 2, wood: 1, startable: false },
+    { discount: 2, wood: 2, startable: true },
+    { discount: 4, wood: 0, startable: true },
+  ])('counts a card discount of $discount once with $wood wood', ({ discount, wood, startable }) => {
+    const player = createPlayer()
+    player.resources.wood = wood
+    withDiscount(discount, () => {
+      expect(canStartFencing(actionHooks, fakeState, player)).toBe(startable)
+      expect(new HookDispatcher(actionHooks).isOptionAffordable({
+        actionHooks, state: fakeState, player, space: createSyntheticActionSpace('fencing'), actionId: 'fence',
+      }, fenceAction)).toBe(startable)
     })
-    expect(canStartFencing(actionHooks, fakeState, player)).toBe(true)
-    expect(canStartFencing(actionHooks, fakeState, player, undefined)).toBe(true)
-    expect(canStartFencing(actionHooks, fakeState, player, { wood: 0 })).toBe(true)
+  })
+
+  it.each([
+    { cards: 1, discount: 4, wood: 2, startable: false },
+    { cards: 1, discount: 4, wood: 3, startable: true },
+    { cards: 2, discount: 2, wood: 2, startable: false },
+    { cards: 2, discount: 2, wood: 3, startable: true },
+  ])('divides two spaces when only the 7th fence brings a $discount-wood discount from $cards card(s), with $wood wood', ({ cards, discount, wood, startable }) => {
+    const player = createPlayer({ roomTiles: [{ row: 2, col: 0 }, { row: 2, col: 1 }] })
+    player.fields = getFarmyardTilePositions(player).filter(({ row, col }) => row === 1 || row === 0 && col > 1 || row === 2 && col > 1)
+      .map((tile) => ({ ...tile, stacks: [] }))
+    player.resources.wood = wood
+    withDiscount(discount, () => expect(canStartFencing(actionHooks, fakeState, player)).toBe(startable), cards, 7)
+  })
+
+  it('prices each area on its own for a listener that does not declare its factor', () => {
+    const player = createPlayer()
+    const priced = vi.fn(() => undefined)
+    const registry = new CardRegistry()
+    registry.registerListener({ id: 'test-undeclared-fence-price', phases: ['computeCosts'], actions: ['fence'], handler: priced })
+    withActiveRegistry(registry, () => {
+      player.resources.wood = 3
+      expect(canStartFencing(actionHooks, fakeState, player)).toBe(false)
+      expect(priced.mock.calls.length).toBeLessThan(5_000)
+      player.resources.wood = 4
+      expect(canStartFencing(actionHooks, fakeState, player)).toBe(true)
+    })
   })
 
   it('allows policy-driven free rebuild below the normal action minimum', () => {
@@ -151,7 +181,7 @@ describe('canStartFencing with costOverride', () => {
     })
     expect(canStartFencing(actionHooks, fakeState, player)).toBe(false)
     expect(
-      canStartFencing(actionHooks, fakeState, player, undefined, {
+      canStartFencing(actionHooks, fakeState, player, {
         fencePolicy: {
           segmentBounds: { fence: { min: 2 } },
           costPolicy: { fence: { wood: 0 } },
@@ -164,7 +194,7 @@ describe('canStartFencing with costOverride', () => {
     const player = createPlayer()
 
     expect(
-      canStartFencing(actionHooks, fakeState, player, undefined, {
+      canStartFencing(actionHooks, fakeState, player, {
         fencePolicy: {
           segmentBounds: { total: { max: 3 } },
           costPolicy: { fence: { wood: 0 } },
@@ -173,20 +203,15 @@ describe('canStartFencing with costOverride', () => {
     ).toBe(false)
   })
 
-  it('applies costOverride discounts to nested fencePolicy costPolicy checks', () => {
-    const player = createPlayer({
-      resources: {
-        wood: 0, clay: 0, reed: 0, stone: 0, food: 0,
-        grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, begging: 0,
-      },
-    })
+  it('applies card discounts to nested fencePolicy costPolicy checks', () => {
+    const player = createPlayer()
     const actionContext = {
       fencePolicy: {
         costPolicy: { fence: { wood: 1 } },
       },
     }
-    expect(canStartFencing(actionHooks, fakeState, player, undefined, actionContext)).toBe(false)
-    expect(canStartFencing(actionHooks, fakeState, player, { wood: -4 }, actionContext)).toBe(true)
+    expect(canStartFencing(actionHooks, fakeState, player, actionContext)).toBe(false)
+    withDiscount(4, () => expect(canStartFencing(actionHooks, fakeState, player, actionContext)).toBe(true))
   })
 
   it('rejects insufficient supply when no existing fence can help close an area', () => {
@@ -195,7 +220,7 @@ describe('canStartFencing with costOverride', () => {
     })
 
     expect(
-      canStartFencing(actionHooks, fakeState, player, undefined, {
+      canStartFencing(actionHooks, fakeState, player, {
         fencePolicy: {
           segmentBounds: { total: { max: 3 } },
           costPolicy: { fence: { wood: 0 } },
@@ -209,7 +234,7 @@ describe('canStartFencing with costOverride', () => {
       fenceSegments: [],
     })
     expect(
-      canStartFencing(actionHooks, fakeState, player, undefined, {
+      canStartFencing(actionHooks, fakeState, player, {
         segmentBounds: { fence: { min: 2 } },
         costPolicy: { fence: { wood: 0 } },
       }),
@@ -264,7 +289,7 @@ describe('canStartFencing with costOverride', () => {
       ],
     })
     expect(
-      canStartFencing(actionHooks, fakeState, player, undefined, {
+      canStartFencing(actionHooks, fakeState, player, {
         fencePolicy: {
           sourcePolicy: 'ownOnly',
           segmentBounds: { fence: { min: 2 } },
@@ -284,7 +309,7 @@ describe('canStartFencing with costOverride', () => {
       supplyTokensConsumed: { fence: 12 },
     })
     expect(
-      canStartFencing(actionHooks, fakeState, player, undefined, {
+      canStartFencing(actionHooks, fakeState, player, {
         fencePolicy: {
           sourcePolicy: 'ownOnly',
           segmentBounds: { total: { max: 6 } },
@@ -304,7 +329,7 @@ describe('canStartFencing with costOverride', () => {
       supplyTokensConsumed: { fence: 13 },
     })
     expect(
-      canStartFencing(actionHooks, fakeState, player, undefined, {
+      canStartFencing(actionHooks, fakeState, player, {
         fencePolicy: {
           sourcePolicy: 'ownOnly',
           segmentBounds: { total: { max: 6 } },
