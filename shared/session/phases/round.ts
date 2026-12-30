@@ -364,10 +364,12 @@ export const continueAfterReorganizeRoundEnd = (
   }
   const player = core.state.players[playerIndex]!
   core.invokeFinalizeActionLog(player)
-  if (!roundWorkComplete(core.state, core.actionHooks)) {
-    const next = nextWorkRotationIdx(core.state, core.state.currentPlayerIndex, core.actionHooks)
-    startConfirmNextPlayer(core, playerIndex, next)
+  if (roundWorkComplete(core.state, core.actionHooks)) {
+    performRoundEnd(core)
+    return
   }
+  const next = nextWorkRotationIdx(core.state, core.state.currentPlayerIndex, core.actionHooks)
+  startConfirmNextPlayer(core, playerIndex, next)
 }
 
 export const finalizeActionLog = (core: GameCore, player: PlayerState): void => {

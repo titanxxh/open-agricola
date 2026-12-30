@@ -128,6 +128,27 @@ describe('an action that hands its animal reorganization to the sub-flow', () =>
     reorganizeGrantedSheep(session, reactions, session.resolveChoice(0, accept!.value), baseline)
   })
 
+  it('records an exchange before the placement and discard it leads to', () => {
+    const session = createWorkSession({ configure: (state) => {
+      const player = state.players[0]!
+      player.minorPlayed = ['C050_StableYard']
+      player.stableTiles = [{ row: 0, col: 3 }, { row: 0, col: 4 }]
+      player.stableAnimals = { '0-3': { animalType: 'sheep', animalCount: 1 }, '0-4': { animalType: 'boar', animalCount: 1 } }
+      Object.assign(player.resources, { sheep: 1, boar: 2 })
+    } })
+    const recipe = choiceOptions(session.takeAnytimeAction(0, 'exchange')).find((option) => option.sourceCard === 'C050_StableYard')!
+    const before = session.state.events.length
+    const traded = session.resolveChoice(0, recipe.value.replace(/^trade:(\d+):\d+$/, 'bulk:$1=1'))
+    expect(waiting(traded)).toEqual({ kind: 'animal-reorg', playerIndex: 0 })
+    const placed = session.resolveChoice(0, 'confirm', { zones: [{ id: 'house:2-0', zoneType: 'house', animalType: 'cattle', animalCount: 1 }] })
+    expect(placed.ok, placed.error).toBe(true)
+    expect(placed.state.players[0]!.resources).toMatchObject({ sheep: 0, boar: 0, cattle: 1 })
+    expect(placed.state.events.slice(before).map((event) => event.type))
+      .toEqual(['resource.exchanged', 'farm.animalMoved', 'farm.animalDiscarded', 'anytime.completed'])
+    expect(placed.state.log.slice(0, 3).map((entry) => entry.key))
+      .toEqual(['log.reorganizeDiscard', 'log.farmAnimalMoved', 'log.actionDetail'])
+  })
+
   it('runs breed completion reactions once after a last-harvest enforced reorganization', () => {
     const session = createWorkSession({ configure: (state) => {
       state.round = 14

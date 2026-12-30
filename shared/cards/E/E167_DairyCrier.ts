@@ -8,8 +8,9 @@ const CARD_ID = 'E167_DairyCrier'
 const cardImpl = {
   effect: {
   id: CARD_ID,
-  onBuy: (state, _player) => {
+  onBuy: (state, player) => {
     const children: ActionFlow[] = []
+    const sheep = gainLeaf(CARD_ID, { sheep: 2 })
 
     for (const p of state.players) {
       children.push({
@@ -18,18 +19,14 @@ const cardImpl = {
         promptKey: 'ui.interactionDairyCrierChoice',
         targetPlayerId: p.id,
         children: [
-          {
-            type: 'leaf',
-            actionId: 'gain',
-            params: { sheep: 2 },
-            sourceCard: CARD_ID,
+          p.id === player.id ? sheep : {
+            type: 'seq',
+            children: [
+              sheep,
+              { type: 'leaf', actionId: 'reorganize', sourceCard: CARD_ID, actionContext: { onlyIfUnplaced: true } },
+            ],
           },
-          {
-            type: 'leaf',
-            actionId: 'gain',
-            params: { food: 2 },
-            sourceCard: CARD_ID,
-          },
+          gainLeaf(CARD_ID, { food: 2 }),
         ],
       })
     }
