@@ -385,6 +385,21 @@
   background-size: contain;
 }
 
+.card-deck[data-deck="F"] {
+  background-image: url('/assets/revised/deckF/deckF.png');
+  background-size: contain;
+}
+
+.card-deck[data-deck="G"] {
+  background-image: url('/assets/revised/deckG/deckG.png');
+  background-size: contain;
+}
+
+.card-deck[data-deck="H"] {
+  background-image: url('/assets/revised/deckH/deckH.png');
+  background-size: contain;
+}
+
 .card-deck[data-deck="M"] {
   background-image: url('/assets/moor/icons/major-deck-m.png');
   background-size: contain;
