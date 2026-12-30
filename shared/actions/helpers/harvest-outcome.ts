@@ -1,7 +1,7 @@
 import type { GameState, Resource } from '../../contract/types'
 import { animalKeysForState, type AnimalKey } from '../../contract/animals'
 
-export type HarvestCropType = 'grain' | 'vegetable'
+export type HarvestCropType = 'grain' | 'vegetable' | 'fruit'
 export type NewbornAnimalType = AnimalKey
 
 export type HarvestOutcome = {
@@ -11,7 +11,7 @@ export type HarvestOutcome = {
   newbornAnimalTypes: NewbornAnimalType[]
 }
 
-const CROP_TYPES: HarvestCropType[] = ['grain', 'vegetable']
+const CROP_TYPES: HarvestCropType[] = ['grain', 'vegetable', 'fruit']
 
 export const getHarvestOutcome = (state: GameState, playerId: string): HarvestOutcome => {
   const reapedCrops: Partial<Record<HarvestCropType, number>> = {}
@@ -22,6 +22,8 @@ export const getHarvestOutcome = (state: GameState, playerId: string): HarvestOu
     const crop = entry.crop as HarvestCropType
     reapedCrops[crop] = (reapedCrops[crop] ?? 0) + entry.amount
   }
+  const fruit = reap?.resources.fruit ?? 0
+  if (fruit > 0) reapedCrops.fruit = fruit
 
   const breed = state.harvestBreedSummary?.[playerId]
   const newbornAnimals: Partial<Pick<Resource, NewbornAnimalType>> = {}

@@ -89,10 +89,10 @@ for (const moor of [false, true]) {
   })
 }
 
-test('shows both Irrigation spaces in a five-player game with Farmers of the Moor', async ({ page, request }, testInfo) => {
+test('shows every Irrigation space in a five-player game with Farmers of the Moor', async ({ page, request }, testInfo) => {
   await page.setViewportSize({ width: 1920, height: 1100 })
   await prepare(page, request, { playerCount: 5, moor: true })
-  const boxes = await Promise.all(['moor-infirmary', 'irrigation', 'trenching'].map(async id => {
+  const boxes = await Promise.all(['moor-infirmary', 'fruit-seeds', 'irrigation', 'fruit-utilization', 'trenching'].map(async id => {
     const box = await page.locator(`.action-board [data-action-id="${id}"]`).boundingBox()
     if (!box) throw new Error(`${id} is not on the board`)
     return box
@@ -108,6 +108,30 @@ test.describe('phone', () => {
   test('builds canals by touch', async ({ page, request }, testInfo) => {
     await prepare(page, request, { playerCount: 2 })
     await buildTwoCanals(page, testInfo)
+  })
+
+  test('plants, presses and cuts fruit trees by touch', async ({ page, request }, testInfo) => {
+    await prepare(page, request, { playerCount: 2 }, orchard)
+    await plantPressAndCut(page, testInfo)
+  })
+
+  test('keeps the crops and the food of a watered field apart and on its tile', async ({ page, request }) => {
+    await prepare(page, request, { playerCount: 2 }, state => {
+      state.players[0]!.canals = ['H-1-4']
+      state.players[0]!.fields = [{ row: 0, col: 4, stacks: [{ kind: 'grain', remaining: 3 }], food: 2 }]
+    })
+    const tile = farm(page).locator('[data-farm-tile-key="0-4"]')
+    const boxes = async (selector: string) => Promise.all((await tile.locator(selector).all()).map(async entry => (await entry.boundingBox())!))
+    await expect(tile.locator('.field-food')).toHaveText('2')
+    const bounds = (await tile.boundingBox())!
+    const [food] = await boxes('.field-food')
+    const crops = await boxes('.field-crop-icon')
+    expect(crops).toHaveLength(3)
+    for (const crop of crops) {
+      expect(crop.y).toBeGreaterThanOrEqual(bounds.y)
+      expect(crop.y + crop.height).toBeLessThanOrEqual(bounds.y + bounds.height)
+      expect(food!.x + food!.width).toBeLessThanOrEqual(crop.x)
+    }
   })
 })
 
@@ -143,4 +167,54 @@ test('sows only the watered field and moves animals to a watered pasture', async
   expect(moving.ok, moving.error).toBe(true)
   await expect(page.locator('.interaction-bar')).toContainText('Animals breed only in pastures with water')
   await page.screenshot({ path: testInfo.outputPath('irrigation-rearrange.png') })
+})
+
+const orchard = (state: GameState) => {
+  const [player] = state.players
+  Object.assign(player!.resources, { fruit: 3, wood: 0 })
+  player!.improvements.push('Major_Fireplace1')
+  player!.farmTerrain = player!.farmTerrain && []
+  player!.canals = ['H-1-4']
+  player!.fruitTrees = [{ row: 0, col: 4, wood: 4 }]
+}
+
+async function plantPressAndCut(page: Page, testInfo: TestInfo) {
+  const tile = (key: string) => farm(page).locator(`[data-farm-tile-key="${key}"]`)
+  const confirm = page.locator('.interaction-bar [data-choice-value="confirm"]')
+  await expect(tile('0-4').locator('.farm-fruit-tree')).toHaveAttribute('data-tree-wood', '4')
+  await page.locator('.action-board').screenshot({ path: testInfo.outputPath('irrigation-fruit-board.png') })
+
+  await sendAndRead(page, '/api/game/action', () => page.locator('.action-board [data-action-id="fruit-utilization"] button').first().click())
+  await page.screenshot({ path: testInfo.outputPath('irrigation-fruit-choice.png') })
+  await sendAndRead(page, '/api/game/choice', () => page.locator('.interaction-bar').getByRole('button', { name: /Plant/ }).click())
+  await expect(tile('0-3')).toHaveClass(/position-selectable/)
+  await expect(tile('0-2')).not.toHaveClass(/position-selectable/)
+  await tile('0-3').click()
+  await tile('0-2').click()
+  await farm(page).screenshot({ path: testInfo.outputPath('irrigation-fruit-planting.png') })
+  await tile('0-3').click()
+  await expect(tile('0-2')).not.toHaveClass(/position-selected/)
+  await tile('0-3').click()
+  await tile('0-2').click()
+  const planted = await sendAndRead(page, '/api/game/commit-selection', () => confirm.click())
+  expect(planted.ok, planted.error).toBe(true)
+  await expect(tile('0-2').locator('.farm-fruit-tree')).toHaveAttribute('data-tree-wood', '1')
+
+  const pressed = await sendAndRead(page, '/api/game/choice', () => page.locator('.interaction-bar [data-choice-value]:not([data-choice-value="__skip__"])').first().click())
+  expect(pressed.state.players[0]!.resources).toMatchObject({ fruit: 0, cider: 2 })
+
+  const folded = page.getByRole('button', { name: /^Anytime Actions/ })
+  if (await folded.isVisible()) await folded.click()
+  await sendAndRead(page, '/api/game/anytime', () => page.getByRole('button', { name: 'Cut Down Fruit Trees' }).click())
+  await tile('0-4').click()
+  const cut = await sendAndRead(page, '/api/game/commit-selection', () => confirm.click())
+  expect(cut.state.players[0]).toMatchObject({ resources: { wood: 4 }, fruitTrees: [{ row: 0, col: 3, wood: 1 }, { row: 0, col: 2, wood: 1 }] })
+  await expect(tile('0-4').locator('.farm-fruit-tree')).toHaveCount(0)
+  await page.screenshot({ path: testInfo.outputPath('irrigation-fruit-cut.png') })
+}
+
+test('plants, presses and cuts on a desktop with Farmers of the Moor', async ({ page, request }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await prepare(page, request, { playerCount: 2, moor: true }, orchard)
+  await plantPressAndCut(page, testInfo)
 })

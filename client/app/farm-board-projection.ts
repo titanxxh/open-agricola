@@ -63,6 +63,7 @@ export type FarmBoardProjectionCell = {
   isPositionSelectable?: boolean
   sowSelectableCrops?: PendingSowCrop[]
   isLocked?: boolean
+  treeWood?: number
 }
 
 export type FarmBoardProjectionFieldInfo = { stacks: CropStack[]; food?: number }
@@ -504,6 +505,7 @@ const attachTileRenderState = (
     lockedTileKeys,
     farmTerrainMarkerMap,
     farmInteraction,
+    treeWoodByTile,
   }: {
     terrainMap: Map<string, NonNullable<PlayerState['farmTerrain']>[number]>
     roomPositions: Set<string>
@@ -519,6 +521,7 @@ const attachTileRenderState = (
     lockedTileKeys: Set<string>
     farmTerrainMarkerMap: Map<string, FarmBoardProjectionTerrainMarker[]>
     farmInteraction: InteractionFarmSelection | null | undefined
+    treeWoodByTile: Map<string, number>
   },
 ): FarmBoardProjectionCell[] => {
   const maxStableSelections =
@@ -546,6 +549,7 @@ const attachTileRenderState = (
       isPositionSelectable: positionSelectableSet.has(tileKey),
       sowSelectableCrops: sowSelectableMap.get(tileKey) ?? [],
       isLocked: lockedTileKeys.has(tileKey),
+      treeWood: treeWoodByTile.get(tileKey),
     }
   })
 }
@@ -815,6 +819,7 @@ export const buildFarmBoardProjection = ({
     lockedTileKeys,
     farmTerrainMarkerMap,
     farmInteraction,
+    treeWoodByTile: new Map((displayPlayer.fruitTrees ?? []).map(tree => [positionKey(tree), tree.wood])),
   })
   return {
     farmCells,

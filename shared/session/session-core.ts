@@ -57,6 +57,7 @@ import { irrigationActionDefinitions } from '../irrigation/action-spaces.ts'
 import { seasonActionDefinitions } from '../seasons/action-spaces.ts'
 import { registerThroughTheSeasonsCardListeners } from '../seasons/card-listeners.ts'
 import { registerThroughTheSeasonsHooks } from '../seasons/hooks.ts'
+import { lacksHeatingMaterial, turnsWoodIntoFood } from '../irrigation/tree-cutting.ts'
 import { isThroughTheSeasonsSeason } from '../seasons/rules.ts'
 import {
   advanceThroughTheSeasons,
@@ -95,6 +96,7 @@ import {
   emptyResources,
   harvestRounds,
   type InitialStateOptions,
+  extendedResourceKeyList,
   resourceKeyList,
   applyRoundGrowth,
 } from './state-bootstrap.ts'
@@ -2082,7 +2084,7 @@ export class GameCore {
   }
 
   private hasPositiveResources(resources: Partial<Resource>) {
-    return resourceKeyList.some((key) => (resources[key] ?? 0) > 0)
+    return extendedResourceKeyList.some((key) => (resources[key] ?? 0) > 0)
   }
 
   private logHarvestResourceEntry(key: string, player: PlayerState, resources: Partial<Resource>) {
@@ -2458,7 +2460,8 @@ export class GameCore {
     }
     const preparationWindow = this.stageResume?.extra?.roundPreparation !== undefined
     const actionContext = interactionKind ? { anytimeInteractionKind: interactionKind } : undefined
-    for (const action of preScoringWindow ? [] : this.registry.values()) {
+    for (const action of this.registry.values()) {
+      if (preScoringWindow && !action.canBeOfferedBeforeScoring?.(this.state, player)) continue
       if (options.reserveCooking && action.id !== 'exchange') continue
       if (preparationWindow && action.id !== 'exchange' && action.id !== 'discard-goods') continue
       if (!action.anytime) continue
@@ -2546,11 +2549,19 @@ export class GameCore {
     const player = this.getActiveInteractionContext()?.player
     return this.buildAnytimeEntries().filter(({ descriptor, flow }) => {
       if (descriptor.id === 'discard-goods' || descriptor.id === 'rearrange-animals') return false
+      if (descriptor.id === 'cut-fruit-trees' && player) return this.cuttingTreesOpensWindow(player)
       if (descriptor.id !== 'exchange' || !player) return true
       const leaf = flow.children[0]
       const actionContext = leaf?.type === 'leaf' ? leaf.actionContext : undefined
       return offersWindowOpeningExchange(this.state, player, actionContext, this.actionHooks)
     }).map(({ descriptor }) => descriptor.id)
+  }
+
+  private cuttingTreesOpensWindow(player: PlayerState): boolean {
+    const reason = this.engineStack.current()?.reason
+    if (reason === 'post-reap-anytime') return lacksHeatingMaterial(this.state, player)
+    if (reason === 'feed') return turnsWoodIntoFood(this.state, player, this.actionHooks)
+    return true
   }
 
   private hasNewFeedingOpportunity(player: PlayerState, baseline: FeedOpportunityBaseline | undefined): boolean {
@@ -3141,6 +3152,8 @@ export class GameCore {
             ((event.sourceActionId ?? latestPlacement?.sourceActionId ?? 'stables') === actionId)
         case 'farm.canalsBuilt':
           return event.actorPlayerId === playerId && (event.sourceActionId ?? 'build-canals') === actionId
+        case 'farm.fruitTreesChanged':
+          return event.actorPlayerId === playerId && event.sourceActionId === actionId
         case 'farm.fenceBuilt':
           return event.actorPlayerId === playerId && (event.sourceActionId ?? 'fence') === actionId
         case 'resource.exchanged':
@@ -3258,8 +3271,7 @@ export class GameCore {
     if (!player) return []
     const entries = this.state.futureMeeples.filter(entry => entry.round === this.state.round && entry.playerId === player.id)
     const hasGoods = (entry: GameState['futureMeeples'][number]) =>
-      resourceKeyList.some(key => (entry.resources[key] ?? 0) > 0)
-      || (entry.resources.horse ?? 0) > 0 || (entry.resources.fuel ?? 0) > 0
+      extendedResourceKeyList.some(key => (entry.resources[key] ?? 0) > 0)
     const ordinary = entries.filter(entry => hasGoods(entry) && !entry.roomType && !entry.actionContext?.resourceCondition)
     const receive = (due: typeof entries): ActionFlow => ({
       type: 'leaf', actionId: 'receive', targetPlayerId: player.id,
@@ -3543,7 +3555,7 @@ export class GameCore {
     const remaining = required - foodUsed
     this.startFeedSubFlow(next.index, remaining, foodUsed, rest)
     if (this.hasAnyHarvestExchange(player) ||
-      (remaining > 0 && (player.resources.grain > 0 || player.resources.vegetable > 0 ||
+      (remaining > 0 && (player.resources.grain > 0 || player.resources.vegetable > 0 || (player.resources.fruit ?? 0) > 0 ||
         this.hasPausingAnytimeEntry()))) return this.respond()
     this.engineStack.pop()
     if (remaining > 0) player.resources.begging += remaining

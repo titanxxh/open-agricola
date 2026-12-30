@@ -1654,6 +1654,43 @@ describe('FarmBoard', () => {
     expect(container.querySelectorAll('.field-food')).toHaveLength(1)
   })
 
+  it('shows fruit trees with their wood, and fruit and cider among the goods', () => {
+    const player = createPlayer('p1', 'Player 1', 'red')
+    player.fruitTrees = [{ row: 0, col: 4, wood: 3 }]
+    Object.assign(player.resources, { fruit: 2, cider: 1 })
+    const { farmCells } = buildFarmBoardProjection({
+      displayPlayer: player,
+      interaction: { stateId: 'idle', allowedCommands: [], anytimeActions: [] },
+      selectionInteraction: null,
+      farmInteraction: null,
+    })
+    const { container } = render(<FarmBoard {...createFarmBoardProps(player, { farmCells })} />)
+    expect(screen.getByLabelText('Fruit tree with 3 wood').querySelector('.farm-fruit-tree-wood')?.textContent).toBe('3')
+    expect(container.querySelectorAll('.farm-fruit-tree')).toHaveLength(1)
+    expect(screen.getByLabelText('Fruit: 2')).toBeTruthy()
+    expect(screen.getByLabelText('Cider: 1')).toBeTruthy()
+  })
+
+  it('offers only the spaces connected to a fruit tree while trees are planted', () => {
+    const player = createPlayer('p1', 'Player 1', 'red')
+    const { farmCells } = buildFarmBoardProjection({
+      displayPlayer: player,
+      interaction: { stateId: 'idle', allowedCommands: [], anytimeActions: [] },
+      selectionInteraction: { kind: 'farm-position', minSelections: 1, maxSelections: 2, connectedTo: [],
+        selectablePositions: [{ row: 0, col: 3 }, { row: 0, col: 4 }, { row: 2, col: 4 }] },
+      farmInteraction: null,
+    })
+    const choosable = (connectedPositionSet?: ReadonlySet<string>) => {
+      const { container, unmount } = render(<FarmBoard {...createFarmBoardProps(player, { farmCells, isInteractive: true, connectedPositionSet })} />)
+      const keys = ['0-3', '0-4', '2-4'].filter(key =>
+        container.querySelector(`[data-farm-tile-key="${key}"]`)?.classList.contains('position-selectable'))
+      unmount()
+      return keys
+    }
+    expect(choosable()).toEqual(['0-3', '0-4', '2-4'])
+    expect(choosable(new Set(['0-3', '0-4']))).toEqual(['0-3', '0-4'])
+  })
+
   it('renders a recorded held-worker overlay', () => {
     const player: PlayerState = {
       ...createPlayer('p1', 'Player A', 'red'),

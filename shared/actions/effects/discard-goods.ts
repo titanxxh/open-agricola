@@ -3,7 +3,7 @@ import type { EventSink } from '../../contract/events'
 import { getCardEffect } from '../../cards/card-effects'
 import { REAL_RESOURCE_KEYS } from '../../contract/resource-keys'
 
-export const DISCARDABLE_SUPPLY_GOODS = ['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable', 'food'] as const
+export const DISCARDABLE_SUPPLY_GOODS = ['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable', 'food', 'fruit', 'cider'] as const
 export type DiscardableSupplyGood = typeof DISCARDABLE_SUPPLY_GOODS[number]
 
 const isDiscardableSupplyGood = (key: string): key is DiscardableSupplyGood =>
@@ -87,7 +87,7 @@ const discardSupplyGoods = (
   }
   for (const key of DISCARDABLE_SUPPLY_GOODS) {
     const amount = resources[key] ?? 0
-    if (amount > 0) player.resources[key] -= amount
+    if (amount > 0) player.resources[key] = (player.resources[key] ?? 0) - amount
   }
   eventSink?.emit<'resource.moved'>({
     type: 'resource.moved',

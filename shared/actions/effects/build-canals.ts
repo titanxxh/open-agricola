@@ -59,6 +59,8 @@ export const buildCanalsAction: ActionDefinition = {
       })),
     }
   },
+  projectInteractionRequest: (context, request) => context.afterAnytime && request.kind === 'farm-select'
+    ? { request: { ...request, farm: canalSelection(context) } } : { request },
   execute: (context): ActionExecutionResult => ({
     type: 'request',
     request: {

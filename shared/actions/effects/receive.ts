@@ -1,13 +1,19 @@
-import type { ActionDefinition, FutureMeepleResourceMap, GameState, PlayerState, Resource } from '../../contract/types'
+import type { ActionDefinition, FarmTilePosition, FutureMeepleResourceMap, GameState, PlayerState, Resource } from '../../contract/types'
 import type { EventSink } from '../../contract/events'
 import { addCardResourceGained } from '../../cards/helpers/card-state'
 import { addResourcesFromCards } from '../../session/stats'
 import { extendedResourceKeyList } from '../../contract/state-constants'
+import { mergeResources } from '../../utils/resources'
 
 type FutureReceiveEntry = {
   cardId: string
   round: number
   resources: FutureMeepleResourceMap
+}
+
+type FarmReceipt = {
+  sourceActionId: string
+  goods: (FarmTilePosition & { resources: Partial<Resource> })[]
 }
 
 const canReceiveScheduledEntry = (player: PlayerState, condition: unknown): boolean => {
@@ -76,6 +82,29 @@ export const receiveFromCardLeaf = (sourceCard: string, resources: Partial<Resou
   params: { fromCard: resources },
 })
 
+const receiveFarmGoods = (
+  player: PlayerState,
+  { sourceActionId, goods }: FarmReceipt,
+  eventSink: EventSink | undefined,
+): Partial<Resource> => goods.reduce<Partial<Resource>>((gained, { row, col, resources }) => {
+  addResources(player, resources)
+  eventSink?.emit<'resource.moved'>({
+    type: 'resource.moved',
+    sourceActionId,
+    resources,
+    from: { kind: 'field', playerId: player.id, row, col },
+    to: { kind: 'player', playerId: player.id },
+    reason: 'receive',
+  })
+  return mergeResources(gained, resources)
+}, {})
+
+export const receiveFromFarmLeaf = (sourceActionId: string, goods: FarmReceipt['goods']) => ({
+  type: 'leaf' as const,
+  actionId: 'receive',
+  params: { fromFarm: { sourceActionId, goods } satisfies FarmReceipt },
+})
+
 export const completeScheduledReceipts = (state: GameState, player: PlayerState, ids: unknown, eventSink: EventSink): void => {
   const selected = Array.isArray(ids) ? new Set(ids.filter((id): id is string => typeof id === 'string')) : new Set<string>()
   const due = state.futureMeeples.filter(entry => selected.has(entry.id) && entry.playerId === player.id && entry.round === state.round)
@@ -102,6 +131,9 @@ export const receiveAction: ActionDefinition = {
       const resources = positiveResources(fromCard as Partial<Resource>)
       if (Object.keys(resources).length > 0) receiveCardGoods(player, sourceCard, resources, eventSink)
       return { type: 'ok', resourcesGained: resources }
+    }
+    if (params?.fromFarm !== undefined) {
+      return { type: 'ok', resourcesGained: receiveFarmGoods(player, params.fromFarm as FarmReceipt, eventSink) }
     }
     const scheduledIds = Array.isArray(params?.futureMeepleIds)
       ? new Set(params.futureMeepleIds.filter((id): id is string => typeof id === 'string')) : new Set<string>()

@@ -34,6 +34,8 @@ export const extendedResourceKeyList: (keyof Resource)[] = [
   ...resourceKeyList,
   'horse',
   'fuel',
+  'fruit',
+  'cider',
 ]
 
 export const winterFishingLastFrozenRound = 11

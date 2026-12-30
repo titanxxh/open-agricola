@@ -21,14 +21,14 @@ registerPlayerActionSpace({
     strictCanExecute: true,
     canBeExecutedByPlayer: (state, player) =>
       player.id === ownerId && areAllVisibleLessonsOccupied(state),
-    flowFactory: () => ({
+    flowFactory: ({ state }) => ({
         type: 'xor',
         children: [
           { type: 'leaf', actionId: 'gain', params: { wood: 1 }, sourceCard: CARD_ID },
           { type: 'leaf', actionId: 'gain', params: { clay: 1 }, sourceCard: CARD_ID },
           { type: 'leaf', actionId: 'gain', params: { reed: 1 }, sourceCard: CARD_ID },
           { type: 'leaf', actionId: 'gain', params: { stone: 1 }, sourceCard: CARD_ID },
-          { type: 'leaf', actionId: 'gain', params: { grain: 1, vegetable: 1 }, sourceCard: CARD_ID },
+          { type: 'leaf', actionId: 'gain', params: { grain: 1, vegetable: 1, ...(state.enableIrrigation === true ? { fruit: 1 } : {}) }, sourceCard: CARD_ID },
         ],
     }),
   }),

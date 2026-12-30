@@ -1,6 +1,6 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
-import { hasHarvestableCrops } from '../helpers/non-field-crops'
+import { hasFieldPhaseYield } from '../helpers/non-field-crops'
 
 const CARD_ID = 'C072_FestivalPlanning'
 
@@ -8,7 +8,7 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   onBuy: (_state, player) => {
-    const hasCrops = hasHarvestableCrops(player)
+    const hasCrops = hasFieldPhaseYield(player)
     return {
       type: 'seq' as const,
       children: [

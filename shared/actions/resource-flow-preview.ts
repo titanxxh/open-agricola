@@ -13,6 +13,8 @@ export const RESOURCE_KEYS: Array<keyof Resource> = [
   'cattle',
   'horse',
   'fuel',
+  'fruit',
+  'cider',
   'begging',
 ]
 

@@ -21,7 +21,7 @@ export type ReapListenerOptions = {
   fieldFood?: number
 }
 
-type ReapCrop = FieldCrop
+type ReapCrop = FieldCrop | 'fruit'
 export type ReapedCropAmounts = Partial<Record<ReapCrop, number>>
 export type ReapReceipt = { reapedCropAmounts: ReapedCropAmounts; fieldFood?: number; trigger: ReapTrigger; sourceCard?: string }
 
@@ -36,7 +36,7 @@ export const getReapedCropAmount = (context: CardListenerContext, crop: ReapCrop
 export const countReapedGoods = (context: CardListenerContext): number => {
   const extraData = context.result && 'extraData' in context.result ? context.result.extraData : context.extraData
   const fieldFood = typeof extraData?.fieldFood === 'number' ? extraData.fieldFood : 0
-  return FIELD_CROPS.reduce((sum, crop) => sum + getReapedCropAmount(context, crop), fieldFood)
+  return [...FIELD_CROPS, 'fruit' as const].reduce((sum, crop) => sum + getReapedCropAmount(context, crop), fieldFood)
 }
 
 export const isHarvestReap = ({ actionId, extraData }: CardListenerContext): boolean =>

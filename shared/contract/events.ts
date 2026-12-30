@@ -4,6 +4,7 @@ import type { AnytimeTurnAffiliation } from './anytime-activation'
 import type { SeasonalGrant } from './seasonal-grant'
 import type { PersonUseReceipt } from './person-use'
 import type {
+  FruitTree,
   CostModifierType,
   FutureMeepleRoomType,
   FutureMeepleResourceMap,
@@ -192,6 +193,13 @@ export type FarmFenceBuiltEvent = GameEventBase<'farm.fenceBuilt'> & {
 export type FarmCanalsBuiltEvent = GameEventBase<'farm.canalsBuilt'> & {
   paymentId?: string
   edges: string[]
+}
+
+export type FarmFruitTreesChangedEvent = GameEventBase<'farm.fruitTreesChanged'> & {
+  change: 'plant' | 'grow' | 'cut'
+  trees: FruitTree[]
+  levels?: number
+  paymentId?: string
 }
 
 export type FarmFenceConsumedEvent = GameEventBase<'farm.fenceConsumed'> & {
@@ -511,6 +519,7 @@ export type GameEvent =
   | FarmStableBuiltEvent
   | FarmFenceBuiltEvent
   | FarmCanalsBuiltEvent
+  | FarmFruitTreesChangedEvent
   | FarmFenceConsumedEvent
   | FarmAnimalMovedEvent
   | FarmAnimalDiscardedEvent

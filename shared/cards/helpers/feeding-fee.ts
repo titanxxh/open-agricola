@@ -4,7 +4,7 @@ import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
 import { BASIC_CONVERSION_SOURCE_ID } from '../basic-conversion'
 import { payLeaf } from './pay-gain-node'
 
-const CROPS = ['grain', 'vegetable'] as const
+const FOOD_GOODS = ['grain', 'vegetable', 'fruit'] as const
 
 export type FeedingFee = {
   cardId: string
@@ -24,14 +24,14 @@ export const canCookForFood = (state: GameState, player: PlayerState, actionHook
   }).some((entry) => entry.sourceId !== BASIC_CONVERSION_SOURCE_ID
     && (entry.to.food ?? 0) > 0 && canAffordTrade(player, entry.trade, 1, state))
 
-const payWithCrop = (fee: FeedingFee, crop: (typeof CROPS)[number], shortfall: number): ActionFlow => ({
+const payWithGoods = (fee: FeedingFee, good: (typeof FOOD_GOODS)[number], shortfall: number): ActionFlow => ({
   type: 'seq',
   children: [
     {
       type: 'leaf',
       actionId: 'exchange',
       sourceCard: fee.cardId,
-      actionContext: { directTrade: { from: { [crop]: shortfall }, to: { food: shortfall }, sourceId: BASIC_CONVERSION_SOURCE_ID } },
+      actionContext: { directTrade: { from: { [good]: shortfall }, to: { food: shortfall }, sourceId: BASIC_CONVERSION_SOURCE_ID } },
     },
     payLeaf({ cardId: fee.cardId, cost: { food: fee.food } }),
   ],
@@ -44,7 +44,9 @@ export function feedingFeeFlow(state: GameState, player: PlayerState, fee: Feedi
   const canCook = shortfall > 0 && canCookForFood(state, player, fee.actionHooks)
   const children = [
     ...(shortfall === 0 || canCook ? [pay] : []),
-    ...(shortfall > 0 ? CROPS.filter((crop) => player.resources[crop] >= shortfall).map((crop) => payWithCrop(fee, crop, shortfall)) : []),
+    ...(shortfall > 0
+      ? FOOD_GOODS.filter((good) => (player.resources[good] ?? 0) >= shortfall).map((good) => payWithGoods(fee, good, shortfall))
+      : []),
     ...(fee.decline ? [fee.decline] : []),
   ]
   if (!children.length) return fee.unpaid!

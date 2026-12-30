@@ -16,6 +16,8 @@ const CARD_TEXT_ICON_NAMES = {
   CATTLE: [{ nameKey: 'resources.cattle' }],
   HORSE: [{ nameKey: 'resources.horse' }],
   FUEL: [{ nameKey: 'resources.fuel' }],
+  FRUIT: [{ nameKey: 'resources.fruit' }],
+  CIDER: [{ nameKey: 'resources.cider' }],
   STABLE: [{ nameKey: 'resources.stable' }],
   BEGGING: [{ nameKey: 'resources.begging' }],
   SCORE: [{ nameKey: 'ui.encyclopedia.icons.score' }],

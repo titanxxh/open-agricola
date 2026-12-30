@@ -8,7 +8,7 @@ import { payGainActionFlow } from '../helpers/pay-gain-node'
 const CARD_ID = 'H103_Pieceworker'
 
 const offer = (ctx: CardListenerContext, partial: boolean) => {
-  const keys = (['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable'] as const)
+  const keys = (['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable', 'fruit'] as const)
     .filter(key => partial
       ? sumActionSpaceMovedToPlayer(ctx.ownActionEvents ?? ctx.actionEvents, key, ctx.player.id) > 0
       : sumActionSpaceMovedToTriggerPlayerFromSpace(ctx, key) > 0)

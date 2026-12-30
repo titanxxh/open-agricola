@@ -6,7 +6,7 @@ export const COLLECTABLE_RESOURCE_KEYS = [
 export type CollectableResource = (typeof COLLECTABLE_RESOURCE_KEYS)[number]
 
 export const REAL_RESOURCE_KEYS = [
-  ...COLLECTABLE_RESOURCE_KEYS, 'horse', 'fuel', 'begging',
+  ...COLLECTABLE_RESOURCE_KEYS, 'horse', 'fuel', 'fruit', 'cider', 'begging',
 ] as const satisfies ReadonlyArray<keyof Resource>
 
 export const PAYMENT_RESOURCE_KEYS = [

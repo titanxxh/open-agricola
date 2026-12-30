@@ -66,6 +66,33 @@ describe('useFarmSelectionDraftPresentation', () => {
     expect(result.current.submitDraft.canalEdges).toEqual([])
   })
 
+  it('offers only spaces next to a fruit tree and drops trees cut off by a removal', () => {
+    const tiles = [[0, 1], [0, 2], [0, 3], [2, 4]].map(([row, col]) => ({ row: row!, col: col! }))
+    const planFor = (connectedTo: { row: number; col: number }[], maxSelections = 3): InteractionPresentationPlan => ({
+      kind: 'position-selection', pendingChoice,
+      selection: { kind: 'farm-position', selectablePositions: tiles, minSelections: 1, maxSelections, connectedTo },
+    })
+    const { result, rerender } = renderHook(({ plan }) => useFarmSelectionDraftPresentation({
+      interactionPresentationPlan: plan, locale: 'en', displayPlayer: player('p1'),
+    }), { initialProps: { plan: planFor([]) } })
+    const offered = () => [...result.current.farmBoardDraft.connectedPositionSet ?? []].toSorted()
+    const chosen = () => [...result.current.farmBoardDraft.pendingPositionSelections].toSorted()
+    expect(offered()).toEqual(['0-1', '0-2', '0-3', '2-4'])
+
+    act(() => result.current.controls.togglePositionSelection(tiles[0]!))
+    expect(offered()).toEqual(['0-1', '0-2'])
+    act(() => result.current.controls.togglePositionSelection(tiles[1]!))
+    act(() => result.current.controls.togglePositionSelection(tiles[2]!))
+    expect(chosen()).toEqual(['0-1', '0-2', '0-3'])
+
+    rerender({ plan: planFor([{ row: 0, col: 0 }]) })
+    act(() => result.current.controls.togglePositionSelection(tiles[1]!))
+    expect(chosen()).toEqual(['0-1'])
+    expect(offered()).toEqual(['0-1', '0-2'])
+    rerender({ plan: planFor([{ row: 0, col: 0 }], 1) })
+    expect(offered()).toEqual(['0-1'])
+  })
+
   it('localizes generated fence donors and updates them when the language changes', () => {
     const plan: InteractionPresentationPlan = { kind: 'farm-fence-selection', pendingChoice,
       farm: { farmType: 'fence', selectableEdges: ['H-0-0'],

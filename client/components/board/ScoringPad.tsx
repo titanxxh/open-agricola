@@ -36,6 +36,9 @@ const categoryOrder: ScoreCategoryResult['key'][] = [
   'pastures',
   'grains',
   'vegetables',
+  'fruits',
+  'fruitTrees',
+  'canals',
   'sheeps',
   'boars',
   'cattles',
@@ -51,11 +54,16 @@ const categoryOrder: ScoreCategoryResult['key'][] = [
   'beggings',
 ]
 
+const irrigationCategories: ReadonlySet<ScoreCategoryResult['key']> = new Set(['fruits', 'fruitTrees', 'canals'])
+
 const categoryLabelKey: Record<ScoreCategoryResult['key'], string> = {
   fields: 'ui.scoringFields',
   pastures: 'ui.scoringPastures',
   grains: 'ui.scoringGrains',
   vegetables: 'ui.scoringVegetables',
+  fruits: 'ui.scoringFruits',
+  fruitTrees: 'ui.scoringFruitTrees',
+  canals: 'ui.scoringCanals',
   sheeps: 'ui.scoringSheeps',
   boars: 'ui.scoringBoars',
   cattles: 'ui.scoringCattles',
@@ -122,7 +130,8 @@ const renderMarkerLabel = (locale: Locale, marker: Extract<ScoreEntry, { type: '
 
 export const ScoringPad = ({ locale, scores, players, onClose, showDraftHistory = false, completionActions, startingHandSelection }: Props) => {
   const [activeTab, setActiveTab] = useState<Tab>('score')
-  const categoryRows: ScoringRow[] = categoryOrder.map((key) => ({
+  const scoredKeys = new Set(scores.flatMap(({ categories }) => categories.map(({ key }) => key)))
+  const categoryRows: ScoringRow[] = categoryOrder.filter(key => !irrigationCategories.has(key) || scoredKeys.has(key)).map((key) => ({
     id: `cat-${key}`,
     type: 'category',
     key,

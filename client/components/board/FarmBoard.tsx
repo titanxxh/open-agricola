@@ -322,6 +322,7 @@ type FarmCellTileRenderState = {
   isPositionSelectable?: boolean
   sowSelectableCrops?: PendingSowCrop[]
   isLocked?: boolean
+  treeWood?: number
 }
 
 type FarmCell = FarmCellTileRenderState & {
@@ -467,6 +468,7 @@ export type FarmBoardView = {
   waterways?: ReadonlyMap<string, 'river' | 'canal'>
   pendingCanalSet?: ReadonlySet<string>
   canalSelectableSet?: ReadonlySet<string>
+  connectedPositionSet?: ReadonlySet<string>
   fencePlacementMode?: 'fence' | 'palisade'
   isSelectingMinor: boolean
   isSelectingOccupation: boolean
@@ -886,6 +888,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
     waterways,
     pendingCanalSet,
     canalSelectableSet,
+    connectedPositionSet,
     fencePlacementMode,
     isSelectingMinor,
     isSelectingOccupation,
@@ -1178,6 +1181,13 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
               <CompactResourceItem iconClass="res-icon-horse" value={displayPlayer.resources.horse ?? 0} label={`${t(locale, 'resources.horse')}: ${displayPlayer.resources.horse ?? 0}`} />
             </span>
           </>) : null}
+          {displayPlayer.resources.fruit !== undefined ? (<>
+            <span className="res-compact-divider" />
+            <span className="res-compact-group">
+              <CompactResourceItem iconClass="res-icon-fruit" value={displayPlayer.resources.fruit} label={`${t(locale, 'resources.fruit')}: ${displayPlayer.resources.fruit}`} />
+              <CompactResourceItem iconClass="res-icon-cider" value={displayPlayer.resources.cider ?? 0} label={`${t(locale, 'resources.cider')}: ${displayPlayer.resources.cider ?? 0}`} />
+            </span>
+          </>) : null}
           <span className="res-compact-divider" />
           <span className="res-compact-group">
             {summary.workers ? (
@@ -1335,7 +1345,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
             isInteractive && pendingPlowTile
             ? `${pendingPlowTile.row}-${pendingPlowTile.col}` === tileKey
             : false
-          const isFieldSelectable = isInteractive && !!cell.isPositionSelectable
+          const isFieldSelectable = isInteractive && !!cell.isPositionSelectable && connectedPositionSet?.has(tileKey) !== false
           const isFieldSelected = isInteractive && pendingPositionSelections.has(tileKey)
           const isTileSelectable =
             isRoomSelectable || isPlowSelectable || isStableSelectable || isFieldSelectable
@@ -1405,7 +1415,9 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
               ? t(locale, 'ui.tileField')
               : isStable
                 ? t(locale, 'ui.tileStable')
-                : terrainLabel ?? t(locale, 'ui.tileEmpty')
+                : cell.treeWood
+                  ? t(locale, 'ui.tileFruitTree', { wood: cell.treeWood })
+                  : terrainLabel ?? t(locale, 'ui.tileEmpty')
           return (
             <div
               key={cell.key}
@@ -1461,6 +1473,12 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                   data-player-color={displayPlayer.color}
                 >
                   <span className="res-icon res-icon-barn" />
+                </div>
+              ) : null}
+              {cell.treeWood ? (
+                <div className="farm-fruit-tree" data-tree-wood={cell.treeWood} aria-hidden="true">
+                  <span className="res-icon res-icon-fruit-tree" />
+                  <span className="farm-fruit-tree-wood">{cell.treeWood}<span className="res-icon res-icon-wood" /></span>
                 </div>
               ) : null}
               {isSowSelectable ? (

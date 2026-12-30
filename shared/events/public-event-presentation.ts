@@ -1,5 +1,5 @@
 import type { GameEvent, ResourceLocation } from '../contract/events'
-import { resourceKeyList } from '../contract/state-constants'
+import { extendedResourceKeyList } from '../contract/state-constants'
 import type { Resource } from '../contract/types'
 import { eventInfoboxText, type PlayerNames } from '../projections/card-infobox'
 import { cardText, t, type Locale } from '../i18n'
@@ -57,13 +57,13 @@ export type PublicEventFeedbackBatch = PublicEventNotificationBatch & PublicEven
 
 const positiveResources = (resources: Partial<Resource>): Partial<Resource> =>
   Object.fromEntries(
-    resourceKeyList
+    extendedResourceKeyList
       .map((key) => [key, resources[key] ?? 0] as const)
       .filter(([, amount]) => amount > 0),
   ) as Partial<Resource>
 
 const resourceText = (resources: Partial<Resource>, locale: Locale): string =>
-  resourceKeyList
+  extendedResourceKeyList
     .filter((key) => (resources[key] ?? 0) > 0)
     .map((key) => `${resources[key]} ${t(locale, `resources.${key}`)}`)
     .join(t(locale, 'ui.publicEvents.resourceSeparator'))
@@ -396,6 +396,11 @@ const collectPublicEventHighlightTargets = (
       for (const edgeId of event.newFenceEdges ?? []) {
         pushFenceEdge(playerId, edgeId)
       }
+      continue
+    }
+    if (event.type === 'farm.fruitTreesChanged') {
+      const playerId = event.targetPlayerId ?? event.actorPlayerId
+      if (playerId) for (const tree of event.trees) pushFarmTile({ playerId, key: `${tree.row}-${tree.col}` })
       continue
     }
     if (event.type === 'farm.canalsBuilt') {

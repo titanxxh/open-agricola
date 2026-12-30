@@ -45,6 +45,7 @@ const eventKeysByType: Record<string, readonly string[]> = {
   'farm.stableBuilt': ['stables', 'newlyUsedTiles', 'seasonalGrant'],
   'farm.fenceBuilt': ['fences', 'paymentId', 'newFenceEdges', 'newPastures', 'newlyUsedTiles', 'newlyEnclosedPastureTiles'],
   'farm.canalsBuilt': ['edges', 'paymentId'],
+  'farm.fruitTreesChanged': ['change', 'trees', 'levels', 'paymentId'],
   'farm.fenceConsumed': ['count', 'reason'],
   'farm.animalMoved': ['animals', 'from', 'to', 'newlyPlacedOnFarmyard'],
   'farm.animalDiscarded': ['animals', 'reason'],
@@ -359,12 +360,14 @@ const assertActionDetailEffects = (value: unknown): void => {
     'fencing',
     'palisading',
     'buildCanals',
+    'plantFruitTrees',
+    'growFruitTrees',
     'improvements',
     'minorImprovements',
     'startPlayer',
     'bakeBread',
   ], 'detailParts.effects')
-  for (const key of ['buildRoom', 'buildStables', 'growFamily', 'plow', 'sowGrain', 'sowVegetable', 'fencing', 'palisading', 'buildCanals']) {
+  for (const key of ['buildRoom', 'buildStables', 'growFamily', 'plow', 'sowGrain', 'sowVegetable', 'fencing', 'palisading', 'buildCanals', 'plantFruitTrees', 'growFruitTrees']) {
     if (effects[key] !== undefined) assertFiniteNumberField(effects[key], `detailParts.effects.${key}`)
   }
   if (effects.startPlayer !== undefined && typeof effects.startPlayer !== 'boolean') {
@@ -540,6 +543,12 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
     case 'farm.canalsBuilt':
       assertOptionalStringField(event.paymentId, 'paymentId')
       assertStringArray(event.edges, 'edges')
+      return
+    case 'farm.fruitTreesChanged':
+      assertStringField(event.change, 'change')
+      assertBoardPositions(event.trees, 'trees', ['row', 'col', 'wood'])
+      if (event.levels !== undefined) assertFiniteNumberField(event.levels, 'levels')
+      assertOptionalStringField(event.paymentId, 'paymentId')
       return
     case 'farm.fenceConsumed':
       assertFiniteNumberField(event.count, 'count')

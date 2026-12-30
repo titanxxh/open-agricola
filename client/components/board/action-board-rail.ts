@@ -8,7 +8,9 @@ const RAIL_GAP = 18
 const railSpaceHeights: Record<string, number> = {
   'moor-infirmary': 160,
   'moor-resource-market-12': 94,
+  'fruit-seeds': 74,
   irrigation: 124,
+  'fruit-utilization': 124,
   trenching: 94,
 }
 

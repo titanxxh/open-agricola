@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { resourceKeyList } from '../../../shared/contract/state-constants'
+import { extendedResourceKeyList } from '../../../shared/contract/state-constants'
 import type { Locale } from '../../../shared/i18n'
 import { t } from '../../../shared/i18n'
 import type {
@@ -43,7 +43,7 @@ const centerOf = (rect: DOMRect, rootRect: DOMRect) => ({
 })
 
 const resourcesForDisplay = (animation: PublicEventResourceAnimation) =>
-  resourceKeyList
+  extendedResourceKeyList
     .map((key) => ({ key, amount: animation.resources[key] ?? 0 }))
     .filter((entry) => entry.amount > 0)
     .slice(0, 3)

@@ -37,6 +37,8 @@ const COST_RESOURCE_LABEL_KEYS: Record<EncyclopediaCostResource, string> = {
   cattle: 'resources.cattle',
   horse: 'resources.horse',
   fuel: 'resources.fuel',
+  fruit: 'resources.fruit',
+  cider: 'resources.cider',
   begging: 'resources.begging',
   fence: 'resources.fence',
   stable: 'resources.stable',

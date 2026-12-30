@@ -180,6 +180,14 @@ describe('GameContainerApi WS player identity', () => {
     )
   })
 
+  it('includes fruit and cider in the dev resource picker only for Irrigation games', () => {
+    const expansionKeys = (state: Parameters<typeof devResourceKeysForState>[0]) =>
+      devResourceKeysForState(state).filter(key => ['horse', 'fuel', 'fruit', 'cider'].includes(key)).toSorted()
+    expect(expansionKeys({})).toEqual([])
+    expect(expansionKeys({ enableIrrigation: true })).toEqual(['cider', 'fruit'])
+    expect(expansionKeys({ enableIrrigation: true, enableFarmersOfTheMoor: true })).toEqual(['cider', 'fruit', 'fuel', 'horse'])
+  })
+
   it('shows the dev panel for every player view when dev mode is enabled', () => {
     expect(shouldShowDevPanel({ devMode: true, hasGameView: true })).toBe(true)
     expect(shouldShowDevPanel({ devMode: true, hasGameView: false })).toBe(false)
