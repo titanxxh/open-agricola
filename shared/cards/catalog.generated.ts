@@ -24300,6 +24300,2009 @@ const catalogDeckM: readonly GeneratedCatalogCardDefinition[] = [
   },
 ]
 
+const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
+  {
+    "id": "W015_FieldTrough",
+    "name": "Field Trough",
+    "deck": "W",
+    "number": 15,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each Pasture with access to water can hold 1 additional Animal."
+    ],
+    "cost": {},
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W016_OrchardSaw",
+    "name": "Orchard Saw",
+    "deck": "W",
+    "number": 16,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you use a <WOOD> accumulation space with at least 4 <WOOD> on it, you also get 1 <FRUIT>."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W017_StaffPole",
+    "name": "Staff Pole",
+    "deck": "W",
+    "number": 17,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "You immediately get a number of <CLAY> equal to the number of Canals on your Farm."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "passing": true,
+    "requiresIrrigation": true,
+    "kind": "minor"
+  },
+  {
+    "id": "W018_FishingWeir",
+    "name": "Fishing Weir",
+    "deck": "W",
+    "number": 18,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you use the __Fishing__ accumulation space, you can also build 1 Canal at no cost."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "vp": 1,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W019_CiderTasting",
+    "name": "Cider Tasting",
+    "deck": "W",
+    "number": 19,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "At the start of each Work Phase, you can use this card to exchange exactly 1 <CIDER> for 1 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "prerequisite": "1 Fruit Tree",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W020_CanalBlueprint",
+    "name": "Canal Blueprint",
+    "deck": "W",
+    "number": 20,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Once this game, when you use the __Irrigation__ action space, you can pay 1 <FOOD> to immediately build 2 additional Canals."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W021_DredgingRights",
+    "name": "Dredging Rights",
+    "deck": "W",
+    "number": 21,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "You immediately get 1 <CIDER>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "passing": true,
+    "requiresIrrigation": true,
+    "kind": "minor"
+  },
+  {
+    "id": "W022_VegetableCart",
+    "name": "Vegetable Cart",
+    "deck": "W",
+    "number": 22,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "In the Field Phase of each Harvest, you can harvest (up to) 2 <VEGETABLE> from each <VEGETABLE> <FIELD>."
+    ],
+    "cost": {},
+    "prerequisite": "3 Canal tokens",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W023_HouseBrew",
+    "name": "House Brew",
+    "deck": "W",
+    "number": 23,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Once per Round, when you use the __Day Laborer__ action space, you also get 1 <CIDER>."
+    ],
+    "cost": {},
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W024_ClayHeap",
+    "name": "Clay Heap",
+    "deck": "W",
+    "number": 24,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you use the __Irrigation__ action space, you get 1 <CLAY> for each Canal that you build during that action (instead of 1 <CLAY> total)."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W025_GraftingKnife",
+    "name": "Grafting Knife",
+    "deck": "W",
+    "number": 25,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Once per Round, when you cut down a level-4 Fruit Tree, you can pay 1 <FRUIT> to immediately plant a new level-1 Fruit Tree in the same Farmyard space."
+    ],
+    "cost": {},
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W026_Ditch",
+    "name": "Ditch",
+    "deck": "W",
+    "number": 26,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately after each time you build 1 or more Canals, you can build 1 additional Canal for 1 <FOOD>."
+    ],
+    "cost": {
+      "clay": 2
+    },
+    "vp": 1,
+    "prerequisite": "1 Minor Improvement",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W027_FruitBread",
+    "name": "Fruit Bread",
+    "deck": "W",
+    "number": 27,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each time you bake at least 1 <GRAIN>, you can also use this card to turn exactly 1 <FRUIT> into 1 <FOOD> and 1 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "prerequisite": "Fireplace or Cooking Hearth",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W028_OddBrew",
+    "name": "Odd Brew",
+    "deck": "W",
+    "number": 28,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Once per Round, immediately after you Drink with a Friend, you can play the new Minor Improvement at no cost if you meet its prerequisites."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W029_SeasonalFruit",
+    "name": "Seasonal Fruit",
+    "deck": "W",
+    "number": 29,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Add 3 and 6 to the current Round and place 1 <FRUIT> on each corresponding Round space. At the start of these Rounds, you get the <FRUIT>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W030_WaterYoke",
+    "name": "Water Yoke",
+    "deck": "W",
+    "number": 30,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Immediately before each time you use the __Fruit Utilization__ action space, you can pay 1 <FOOD> to use the effects of the __Irrigation__ action space."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W031_StoneBarge",
+    "name": "Stone Barge",
+    "deck": "W",
+    "number": 31,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately renovate your House directly to <STONE>. (You must pay the renovation cost.)"
+    ],
+    "cost": {},
+    "prerequisite": "Wooden House next to 2+ Canals",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W032_DriveBelt",
+    "name": "Drive Belt",
+    "deck": "W",
+    "number": 32,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you use a Mill action space, you also get 1 <FOOD>."
+    ],
+    "cost": {},
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W033_GraftingScion",
+    "name": "Grafting Scion",
+    "deck": "W",
+    "number": 33,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately plant a level-3 Fruit Tree. (The Fruit Tree costs you nothing but you must pay the cost shown on this card.)"
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "passing": true,
+    "prerequisite": "No Fruit Trees",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W034_Floodplain",
+    "name": "Floodplain",
+    "deck": "W",
+    "number": 34,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "This card is a <FIELD>. When you sow in it, also place 2 <FOOD> in it as if it were next to 2 Canals."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "vp": 1,
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W035_MarshyPasture",
+    "name": "Marshy Pasture",
+    "deck": "W",
+    "number": 35,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "You can hold 1 Animal in each unused Farmyard space with access to water. (Those Animals still do not breed.)"
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "vp": 1,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W036_FellingAxe",
+    "name": "Felling Axe",
+    "deck": "W",
+    "number": 36,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "For each <FRUIT> that you get from a Fruit Tree, you also get 1 <WOOD>."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W037_HayRack",
+    "name": "Hay Rack",
+    "deck": "W",
+    "number": 37,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "At the start of the Field Phase of each Harvest, if you have at least 3 Animals of the same type in a Pasture with access to water, you get 1 <GRAIN>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W038_FruitSalad",
+    "name": "Fruit Salad",
+    "deck": "W",
+    "number": 38,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "In the Feeding Phase of each Harvest, if you have at least 2 <FRUIT> in your supply, you can use this card to turn exactly 1 <FRUIT> into 3 <FOOD>."
+    ],
+    "cost": {},
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W039_MillwrightsTools",
+    "name": "Millwright's Tools",
+    "deck": "W",
+    "number": 39,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "From now on, you get the Mill bonus even when using one of your own Mill action spaces."
+    ],
+    "cost": {},
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W040_MillraceSluice",
+    "name": "Millrace Sluice",
+    "deck": "W",
+    "number": 40,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "At the start of the Field Phase of each Harvest, if you have one or more Mills next to at least 3 Canals, you get exactly 1 <GRAIN>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W041_RiverPebbles",
+    "name": "River Pebbles",
+    "deck": "W",
+    "number": 41,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you build 1 or more Canals, add 3 to the current Round and place 1 <STONE> on the corresponding Round space. At the start of that Round, you get the <STONE>."
+    ],
+    "cost": {},
+    "prerequisite": "2 Canal tokens",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W042_PrototypeSower",
+    "name": "Prototype Sower",
+    "deck": "W",
+    "number": 42,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you use an unconditional __Sow__ action to plant <VEGETABLE>, place 1 <FRUIT> from the general supply on the next Round space. At the start of that Round, you get the <FRUIT>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W043_NaturalPhilosophy",
+    "name": "Natural Philosophy",
+    "deck": "W",
+    "number": 43,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you use the __Fruit Utilization__ action space, you can pay 1 <FOOD> (instead of 1 <FRUIT>) for exactly 1 of the newly planted Fruit Trees."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W044_SpringBlossom",
+    "name": "Spring Blossom",
+    "deck": "W",
+    "number": 44,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "In the Field Phase of each Harvest, you get 2 <FRUIT> from each level-4 Fruit Tree (instead of 1)."
+    ],
+    "cost": {},
+    "prerequisite": "4 Occupations",
+    "occupationPrerequisites": {
+      "min": 4
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W045_RiversideGranary",
+    "name": "Riverside Granary",
+    "deck": "W",
+    "number": 45,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Place 1 <FOOD> on each of the next Round spaces, up to the number of Canal tokens in your Farmyard. At the start of these Rounds, you get the <FOOD>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W046_HollowedLogs",
+    "name": "Hollowed Logs",
+    "deck": "W",
+    "number": 46,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately after each time you use a <WOOD> accumulation space, you can pay exactly 1 <WOOD> to build 1 Canal. If you do, place the <WOOD> on the accumulation space."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "prerequisite": "2 Occupations",
+    "occupationPrerequisites": {
+      "min": 2
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W047_CropRotationPlan",
+    "name": "Crop Rotation Plan",
+    "deck": "W",
+    "number": 47,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "At the start of each Harvest, if you have a level-4 Fruit Tree, a <VEGETABLE> <FIELD>, and a <GRAIN> <FIELD>, you get 1 <SCORE>."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W048_MonasteryOrchard",
+    "name": "Monastery Orchard",
+    "deck": "W",
+    "number": 48,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "At the end of each Work Phase, if you occupy both the __Fruit Seeds__ and __Irrigation__ action spaces, you can use the effects of the __Fruit Utilization__ action space."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W049_KneadingBoard",
+    "name": "Kneading Board",
+    "deck": "W",
+    "number": 49,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "At the end of the Field Phase of each Harvest, if you have at least 1 <GRAIN> and 1 <FRUIT> in your supply, you get 1 <FOOD>."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W050_Sledgehammer",
+    "name": "Sledgehammer",
+    "deck": "W",
+    "number": 50,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Each time after you use the __Fruit Utilization__ action space, you can also take a __Sow__ action."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "prerequisite": "1 Grain Field or 1 Vegetable Field",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W051_FoundationTrench",
+    "name": "Foundation Trench",
+    "deck": "W",
+    "number": 51,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you build one or more Rooms, you can also build exactly 1 Canal at no cost."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W052_Drainage",
+    "name": "Drainage",
+    "deck": "W",
+    "number": 52,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time after you build a <STABLE> on a Farmyard space with access to water, you can also build 1 Canal at no cost."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W053_NightHarvest",
+    "name": "Night Harvest",
+    "deck": "W",
+    "number": 53,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "In the Field Phase of each Harvest, if you cut down a level-4 Fruit Tree, you get 1 additional <FRUIT>."
+    ],
+    "cost": {},
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W054_ArtisansLunch",
+    "name": "Artisan's Lunch",
+    "deck": "W",
+    "number": 54,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you use the __Fruit Seeds__ action space, you also get 1 <FOOD>."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "vp": 1,
+    "requiresIrrigation": true,
+    "kind": "minor"
+  },
+  {
+    "id": "W055_EmergencyOverflow",
+    "name": "Emergency Overflow",
+    "deck": "W",
+    "number": 55,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Immediately build 1 Canal at no cost."
+    ],
+    "cost": {},
+    "passing": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W056_MarketTollRights",
+    "name": "Market Toll Rights",
+    "deck": "W",
+    "number": 56,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, if you then have 1/2/3+ Mills that are next to 4 Canals each, you get 1/3/5 <SCORE>."
+    ],
+    "cost": {
+      "wood": 1,
+      "clay": 1
+    },
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W057_SurveyorsChain",
+    "name": "Surveyor's Chain",
+    "deck": "W",
+    "number": 57,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Your <FIELD> tiles no longer need to be adjacent if they have access to water. During scoring, you get 1 <SCORE> for each separate group of <FIELD> tiles."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "extraVp": true,
+    "prerequisite": "1 Field tile",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W058_IrrigationPlan",
+    "name": "Irrigation Plan",
+    "deck": "W",
+    "number": 58,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Pay any number of <FOOD> and place 1 Canal on each of the next Round spaces, up to the number of <FOOD> paid. At the start of these Rounds, you can build the respective Canal at no cost."
+    ],
+    "cost": {},
+    "prerequisite": "Play in Round 7 or before",
+    "maxRound": 7,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W059_WaterWheel",
+    "name": "Water Wheel",
+    "deck": "W",
+    "number": 59,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Immediately after each time you build the 4th Canal next to a Mill, you can use the effects of that Mill's action space."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W060_BreedingStable",
+    "name": "Breeding Stable",
+    "deck": "W",
+    "number": 60,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "In the Breeding Phase of each Harvest, if you have at least 1 <STABLE> with access to water, you can breed 1 Animal in one of those <STABLE> (even if you have only one of that Animal)."
+    ],
+    "cost": {
+      "wood": 1,
+      "clay": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W061_Brushwood",
+    "name": "Brushwood",
+    "deck": "W",
+    "number": 61,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "You immediately get a number of <WOOD> equal to the number of Fruit Trees in your Farmyard."
+    ],
+    "cost": {},
+    "passing": true,
+    "requiresIrrigation": true,
+    "kind": "minor"
+  },
+  {
+    "id": "W062_CommonTimber",
+    "name": "Common Timber",
+    "deck": "W",
+    "number": 62,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "You immediately get 3 <WOOD>. The player to your left can immediately build 1 Canal at no cost."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "passing": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W063_OrchardFence",
+    "name": "Orchard Fence",
+    "deck": "W",
+    "number": 63,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you build a Pasture adjacent to one or more Fruit Trees, you immediately get exactly 1 <FRUIT>."
+    ],
+    "cost": {},
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W064_Rushes",
+    "name": "Rushes",
+    "deck": "W",
+    "number": 64,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Once per Round, when you build a Canal next to a <FIELD> tile, you immediately get 1 <REED>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W065_ManuredPit",
+    "name": "Manured Pit",
+    "deck": "W",
+    "number": 65,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you plant a Fruit Tree on the __Fruit Utilization__ action space, you can pay 1 <FOOD> to immediately grow that Fruit Tree to level 2."
+    ],
+    "cost": {
+      "clay": 3,
+      "stone": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W066_CiderCellar",
+    "name": "Cider Cellar",
+    "deck": "W",
+    "number": 66,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, you get 1 <SCORE> for each <CIDER> in your supply, up to 4 <SCORE>."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "vp": 1,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "kind": "minor"
+  },
+  {
+    "id": "W067_FloatingHarvest",
+    "name": "Floating Harvest",
+    "deck": "W",
+    "number": 67,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Once per Round, when you build a Canal next to a Fruit Tree, you immediately get 1 <FRUIT>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W068_FieldHedge",
+    "name": "Field Hedge",
+    "deck": "W",
+    "number": 68,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you take an unconditional __Sow__ action to plant <GRAIN> in at least 1 <FIELD>, you can also plant exactly 1 Fruit Tree at no cost."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W069_WaterCaltrop",
+    "name": "Water Caltrop",
+    "deck": "W",
+    "number": 69,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you take at least 3 <FOOD> from the __Fishing__ accumulation space, you also get 1 <FRUIT>."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W070_MillExtension",
+    "name": "Mill Extension",
+    "deck": "W",
+    "number": 70,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "When you play this card, you can immediately build 1 Canal at no cost. During scoring, if there is at least 1 Mill adjacent to your House, you get 3 <SCORE>."
+    ],
+    "cost": {
+      "stone": 1
+    },
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W071_GrainChute",
+    "name": "Grain Chute",
+    "deck": "W",
+    "number": 71,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, you get 1 <SCORE> for each <FIELD> tile that is adjacent to at least 1 Mill."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W072_HopperFloor",
+    "name": "Hopper Floor",
+    "deck": "W",
+    "number": 72,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "When you play this card, immediately place 1 Building Resource and 1 Crop of each type on this card. Each time after you use a Mill action space, you also get 1 Good of your choice from this card."
+    ],
+    "cost": {},
+    "prerequisite": "1 Stable",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W073_DuckPool",
+    "name": "Duck Pool",
+    "deck": "W",
+    "number": 73,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, you get 2 <SCORE> for each unused Farmyard space that is next to 4 Canals. (You still get negative <SCORE> for these unused spaces.)"
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W074_PolePruner",
+    "name": "Pole Pruner",
+    "deck": "W",
+    "number": 74,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "At the start of each Harvest, you can place 1 <CIDER> on this card. Once per Harvest, when you get <FRUIT> from at least 1 Fruit Tree, you also get 1 <WOOD> for each <CIDER> on this card."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W075_PruningShears",
+    "name": "Pruning Shears",
+    "deck": "W",
+    "number": 75,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "At the end of each Harvest, you can cut down exactly 1 Fruit Tree. If you do, you can pay 1 <WOOD> to immediately plant a new Fruit Tree in the same Farmyard space."
+    ],
+    "cost": {
+      "wood": 1,
+      "food": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W076_ConveyorChute",
+    "name": "Conveyor Chute",
+    "deck": "W",
+    "number": 76,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Once per Round, after you use a Mill action space, you can immediately place another Person on an unoccupied accumulation space."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W077_AnchoringPegs",
+    "name": "Anchoring Pegs",
+    "deck": "W",
+    "number": 77,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, if you have exactly 3/4/5 unused Farmyard spaces, you can immediately build 3/2/1 Canals at no cost."
+    ],
+    "cost": {},
+    "prerequisite": "4 Improvements",
+    "improvementPrerequisites": {
+      "min": 4
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W078_ForcingJar",
+    "name": "Forcing Jar",
+    "deck": "W",
+    "number": 78,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Place 3 Usage tokens on this card. At the start of each Work Phase, you can return 1 Usage token from this card to immediately grow a Fruit Tree by 2 levels."
+    ],
+    "altCosts": [
+      {
+        "grain": 1
+      },
+      {
+        "reed": 1
+      }
+    ],
+    "prerequisite": "2 Animal types",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W079_RiverPaling",
+    "name": "River Paling",
+    "deck": "W",
+    "number": 79,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Place 1 Canal on each of the next 3 odd-numbered Round spaces. At the start of these Rounds, you can build the respective Canal at no cost."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W080_FeastOven",
+    "name": "Feast Oven",
+    "deck": "W",
+    "number": 80,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "<FRUIT> <ARROW> 2 <FOOD>   <FRUIT> & <PIG> <ARROW> 5 <FOOD>",
+      "<FRUIT> & <SHEEP> <ARROW> 5 <FOOD>   <FRUIT> & <CATTLE> <ARROW> 6 <FOOD>",
+      "__Bake Bread__ action:",
+      "<FRUIT> & <GRAIN> <ARROW> 6 <FOOD>"
+    ],
+    "cost": {
+      "fee": {
+        "clay": 3
+      },
+      "cards": {
+        "type": "Major",
+        "list": [
+          "Major_Fireplace1",
+          "Major_Fireplace2"
+        ]
+      }
+    },
+    "vp": 1,
+    "alsoCountsAs": [
+      "major"
+    ],
+    "isCookery": true,
+    "isBaking": true,
+    "ovenIdentity": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W081_StumpPuller",
+    "name": "Stump Puller",
+    "deck": "W",
+    "number": 81,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you cut down a Fruit Tree, you get 1 additional <WOOD>."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W082_DrainageGrate",
+    "name": "Drainage Grate",
+    "deck": "W",
+    "number": 82,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time you build 1/2/3 Canals, you also get 1 <FOOD>/<GRAIN>/<FOOD>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W083_GuestCot",
+    "name": "Guest Cot",
+    "deck": "W",
+    "number": 83,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "You immediately get a Guest token and 2 <FOOD>."
+    ],
+    "cost": {
+      "cider": 1
+    },
+    "passing": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W084_VillageFair",
+    "name": "Village Fair",
+    "deck": "W",
+    "number": 84,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "When you play this card, you can immediately turn exactly 1 <SHEEP>/<PIG>/<CATTLE> into <FOOD>. If you do, you get 1/2/3 Guest tokens and 3/2/1 <SCORE>."
+    ],
+    "cost": {
+      "cider": 3
+    },
+    "extraVp": true,
+    "prerequisite": "Cooking Major Improvement",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W085_FreshProduceStall",
+    "name": "Fresh Produce Stall",
+    "deck": "W",
+    "number": 85,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "At the start of each Work Phase, you can use this card to exchange exactly 1 Good as follows:",
+      "<GRAIN> <ARROW-1X> <VEGETABLE>/<FRUIT>",
+      "<FRUIT> <ARROW-1X> <GRAIN>/<VEGETABLE>"
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W086_MerchantsCrate",
+    "name": "Merchant's Crate",
+    "deck": "W",
+    "number": 86,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "When you play this card, you immediately get 1 Building Resource or Crop of your choice."
+    ],
+    "cost": {
+      "cider": 1
+    },
+    "vp": 1,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W087_BerryBushes",
+    "name": "Berry Bushes",
+    "deck": "W",
+    "number": 87,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you take an unconditional __Sow__ action, you can plant <FRUIT> as you would <VEGETABLE>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W088_ExpansionDitches",
+    "name": "Expansion Ditches",
+    "deck": "W",
+    "number": 88,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you use the __Grain/Vegetable Seeds__ action space, you can pay 1 <FOOD>/2 <FOOD> to build 1 Canal per <FOOD> paid at no additional cost."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "prerequisite": "2 Field tiles",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W089_FertileSoil",
+    "name": "Fertile Soil",
+    "deck": "W",
+    "number": 89,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Your <FIELD> tiles no longer require access to water for you to sow in them."
+    ],
+    "cost": {},
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W090_UpgradedStable",
+    "name": "Upgraded Stable",
+    "deck": "W",
+    "number": 90,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Your <STABLE> with access to water can hold 2 Animals of the same type (instead of 1). Also, these Animals breed if you can accommodate the newborn elsewhere."
+    ],
+    "cost": {},
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W091_LiquidBribe",
+    "name": "Liquid Bribe",
+    "deck": "W",
+    "number": 91,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you take Building Resources of one type from an accumulation space, you can pay 1 <CIDER> to get 2 additional Building Resources of that type from the general supply."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "prerequisite": "1 Major Improvement",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W092_LocalMarket",
+    "name": "Local Market",
+    "deck": "W",
+    "number": 92,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time you use the __Day Laborer__ action space, you can use this card to exchange any number of Goods as follows:",
+      "<FRUIT> <ARROW> <SHEEP>   <CIDER> <ARROW> <VEGETABLE>",
+      "<CIDER> <ARROW> <PIG>   <FRUIT> & <CIDER> <ARROW> <CATTLE>"
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W093_SolidSubstitute",
+    "name": "Solid Substitute",
+    "deck": "W",
+    "number": 93,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Each time you use the __Irrigation__ action space, you can pay any combination of <WOOD>, <REED>, or <STONE> to build Canals."
+    ],
+    "cost": {},
+    "vp": 1,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W094_Cornucopia",
+    "name": "Cornucopia",
+    "deck": "W",
+    "number": 94,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "At the end of the Work Phase of each Round that ends with a Harvest, if you occupy both the __Day Laborer__ and the __Fishing__ action space, you get 1 <SCORE> and your choice of 1 <FRUIT> or 1 <GRAIN>."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W095_BuildersRation",
+    "name": "Builder's Ration",
+    "deck": "W",
+    "number": 95,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Immediately after each time you build a Major Improvement, you get 1 <CIDER>."
+    ],
+    "cost": {
+      "reed": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W096_LargeScaleHarvest",
+    "name": "Large-Scale Harvest",
+    "deck": "W",
+    "number": 96,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Immediately place 3 Usage Counters on this card. Each time you cut down at least 2 Fruit Trees at the same time, you can discard 1 of those Usage Counters to get 1 <SCORE>."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W097_HardwoodTrade",
+    "name": "Hardwood Trade",
+    "deck": "W",
+    "number": 97,
+    "category": "BUILDING_RESOURCE_PROVIDER",
+    "desc": [
+      "Each time you cut down a level-4 Fruit Tree, you can immediately exchange all of the <WOOD> from the Fruit Tree for 2 different Building Resources of your choice."
+    ],
+    "cost": {},
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W098_FamilyGathering",
+    "name": "Family Gathering",
+    "deck": "W",
+    "number": 98,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Each time you renovate, you can immediately pay 1 <CIDER> for every 2 Rooms of your House (rounded down) to get exactly 1 Guest token."
+    ],
+    "cost": {},
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W099_SharedOasis",
+    "name": "Shared Oasis",
+    "deck": "W",
+    "number": 99,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "As long as you have only one Pasture and it has access to water, you can hold 2 different Animal types in it."
+    ],
+    "cost": {},
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W100_GamblingDen",
+    "name": "Gambling Den",
+    "deck": "W",
+    "number": 100,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "At the start of each Work Phase, you can pay 1 <FOOD> to reveal and discard the top card of the W deck. If it has <FRUIT>, <CIDER>, or <FOOD> in its cost, place it under this card. During scoring, you get 1 <SCORE> for each card underneath this one."
+    ],
+    "cost": {
+      "wood": 1,
+      "stone": 1
+    },
+    "vp": 1,
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W101_SaucerOfMilk",
+    "name": "Saucer of Milk",
+    "deck": "W",
+    "number": 101,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "At the end of each Harvest, you must pay 2 <FOOD> to get 1 <SCORE> or pass this card to the player on your left, who must place it in front of them."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "prerequisite": "Cooking Hearth or any Oven",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W102_FruitCores",
+    "name": "Fruit Cores",
+    "deck": "W",
+    "number": 102,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "For each <FRUIT> that you turn into <CIDER>, you also get 1 <FOOD>."
+    ],
+    "cost": {
+      "fruit": 1
+    },
+    "vp": 1,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W103_MasterworkIrrigation",
+    "name": "Masterwork Irrigation",
+    "deck": "W",
+    "number": 103,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Immediately place 4 Usage Counters on this card. Each time you sow on a <FIELD> tile that is next to 4 Canals, you can discard 1 of those Usage Counters to get 1 <SCORE>."
+    ],
+    "cost": {
+      "reed": 1,
+      "wood": 1
+    },
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W104_TreeCare",
+    "name": "Tree Care",
+    "deck": "W",
+    "number": 104,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "At the start of the Field Phase of each Harvest, you can pay 1/2/3 <FOOD> to grow 1/2/3 Fruit Trees by 1 level each, unless they are fully grown."
+    ],
+    "cost": {},
+    "prerequisite": "2 Stables",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W105_RiverTerraces",
+    "name": "River Terraces",
+    "deck": "W",
+    "number": 105,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "Each time you plow a <FIELD> next to 3 or more Canals, you can immediately sow in it."
+    ],
+    "cost": {
+      "wood": 2
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W106_HandPress",
+    "name": "Hand Press",
+    "deck": "W",
+    "number": 106,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "For each <FRUIT> that you turn into <FOOD>, you can turn exactly 1 additional <FRUIT> into 1 <CIDER>."
+    ],
+    "cost": {},
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W107_SpringAwakening",
+    "name": "Spring Awakening",
+    "deck": "W",
+    "number": 107,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "When you play this card, you can immediately plow 1 <FIELD>. If it has access to water, you can also immediately sow in it."
+    ],
+    "cost": {
+      "cider": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W108_BeatenPath",
+    "name": "Beaten Path",
+    "deck": "W",
+    "number": 108,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time you plow a <FIELD> or build a Pasture, if either is adjacent to a Mill, you immediately get all Goods from that Mill."
+    ],
+    "cost": {},
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W109_GuardSheep",
+    "name": "Guard Sheep",
+    "deck": "W",
+    "number": 109,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "You can hold exactly 1 <SHEEP> in each Farmyard space with a Fruit Tree."
+    ],
+    "cost": {},
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W110_FruitStall",
+    "name": "Fruit Stall",
+    "deck": "W",
+    "number": 110,
+    "category": "LIVESTOCK_PROVIDER",
+    "desc": [
+      "You immediately get 1 <SHEEP>. Additionally, you can pay 1 <FRUIT> to also get 1 <PIG>."
+    ],
+    "cost": {
+      "fruit": 1
+    },
+    "passing": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W111_CanalRealignment",
+    "name": "Canal Realignment",
+    "deck": "W",
+    "number": 111,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Displace up to 6 Canals in your Farmyard. (Afterwards, your Canals must be connected and your Mills must have access to water.)"
+    ],
+    "cost": {},
+    "passing": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W112_EarlyHarvest",
+    "name": "Early Harvest",
+    "deck": "W",
+    "number": 112,
+    "category": "CROP_PROVIDER",
+    "desc": [
+      "You immediately get 1 <FRUIT> for each level-4 Fruit Tree in your Farmyard, to a maximum of 4 <FRUIT>."
+    ],
+    "cost": {
+      "food": 2
+    },
+    "passing": true,
+    "requiresIrrigation": true,
+    "kind": "minor"
+  },
+  {
+    "id": "W113_Moat",
+    "name": "Moat",
+    "deck": "W",
+    "number": 113,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, you get 1 <SCORE> for each <STONE> Room next to a Canal token. You can only use one card to get <SCORE> for your Stone House."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W114_FarmHands",
+    "name": "Farm Hands",
+    "deck": "W",
+    "number": 114,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "You can immediately build 2/3/4 Canals for 1/2/3 <FOOD>."
+    ],
+    "cost": {},
+    "passing": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W115_ReclaimedOrchard",
+    "name": "Reclaimed Orchard",
+    "deck": "W",
+    "number": 115,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Once per Round, when you cut down a level-4 Fruit Tree, you can pay 1 <CLAY> to immediately plow 1 <FIELD> in that Farmyard space."
+    ],
+    "cost": {},
+    "prerequisite": "5 Canal tokens",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W116_PlumOrchard",
+    "name": "Plum Orchard",
+    "deck": "W",
+    "number": 116,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "From now on, your Fruit Trees only grow to level 3. For card effects and the Harvest, your level-3 Fruit Trees are considered to be level 4."
+    ],
+    "cost": {
+      "food": 1
+    },
+    "prerequisite": "1 Occupation",
+    "occupationPrerequisites": {
+      "min": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W117_ToolLoan",
+    "name": "Tool Loan",
+    "deck": "W",
+    "number": 117,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time you Drink with a Friend, you can discard the newly drawn Minor Improvement to immediately get 3 <FOOD>."
+    ],
+    "cost": {},
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W118_Cidery",
+    "name": "Cidery",
+    "deck": "W",
+    "number": 118,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "At the start of each Harvest, you get 1 <CIDER>."
+    ],
+    "cost": {
+      "wood": 3
+    },
+    "prerequisite": "3 Fruit Trees",
+    "requiresIrrigation": true,
+    "kind": "minor"
+  },
+  {
+    "id": "W119_FarmhandBunks",
+    "name": "Farmhand Bunks",
+    "deck": "W",
+    "number": 119,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time you use a Mill action space, you can discard 1 Occupation from your hand to immediately get 1 Building Resource of your choice and 1 <CIDER>."
+    ],
+    "cost": {
+      "food": 2
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W120_WaterMeadows",
+    "name": "Water Meadows",
+    "deck": "W",
+    "number": 120,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "During scoring, you get 1 <SCORE> for each <FIELD> tile that is next to 3 or 4 Canals, to a maximum of 3 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "prerequisite": "2 Field tiles",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W121_NeighborlyBarter",
+    "name": "Neighborly Barter",
+    "deck": "W",
+    "number": 121,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Immediately choose to get 1 Crop of your choice or 1 <CIDER>. The player on your right gets the other option."
+    ],
+    "cost": {},
+    "passing": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W122_HarvestFestival",
+    "name": "Harvest Festival",
+    "deck": "W",
+    "number": 122,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "At the end of each Harvest, you can pay 1 <CIDER> to get 1 Guest token."
+    ],
+    "cost": {},
+    "prerequisite": "1 Major Improvement",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W123_WatermillWheel",
+    "name": "Watermill Wheel",
+    "deck": "W",
+    "number": 123,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "Once per Round, when you use a Mill action space, you can pay 2 <FOOD> to immediately get 1 Guest token."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W124_WattleFence",
+    "name": "Wattle Fence",
+    "deck": "W",
+    "number": 124,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you build <FENCE>, you can build a number of <FENCE> at no cost, up to the number of Fruit Trees in your Farmyard."
+    ],
+    "cost": {},
+    "prerequisite": "3 Occupations",
+    "occupationPrerequisites": {
+      "min": 3
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W125_LoggingCanal",
+    "name": "Logging Canal",
+    "deck": "W",
+    "number": 125,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Once per Round, when you use a <WOOD> accumulation space while having 4/8/12 or more Canal tokens in your Farmyard, you can pay 1 <WOOD> to get 1 <FOOD>/1 Building Resource of your choice/1 <SCORE>. If you do, place the <WOOD> on the accumulation space."
+    ],
+    "cost": {
+      "clay": 1
+    },
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W126_SwineFattening",
+    "name": "Swine Fattening",
+    "deck": "W",
+    "number": 126,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Each time after you use the __Pig Market__ accumulation space, if you then have at least as much <FRUIT> in your supply as you have <PIG> on your Farm, you immediately get 1 <FOOD> per <PIG> that you have."
+    ],
+    "cost": {},
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W127_MastersEndorsement",
+    "name": "Master's Endorsement",
+    "deck": "W",
+    "number": 127,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each time you use the __Fruit Seeds__ action space, you can discard 1 Minor Improvement from your hand to immediately get 1 <SCORE>."
+    ],
+    "cost": {},
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W128_IrrigationContract",
+    "name": "Irrigation Contract",
+    "deck": "W",
+    "number": 128,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time you use the __Major Improvement__ action space to play a Minor Improvement, you immediately get 1 <FOOD> and you can also build 1 Canal at no cost."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "vp": 1,
+    "prerequisite": "1 Major Improvement",
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W129_VillageWelfare",
+    "name": "Village Welfare",
+    "deck": "W",
+    "number": 129,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "At the start of Round 9, if you still live in a Wooden House with exactly 2 Rooms, you get 1 <GRAIN>, 1 <VEGETABLE>, 1 <FRUIT>, and 1 <CIDER>."
+    ],
+    "cost": {},
+    "prerequisite": "Play in Round 8 or before",
+    "maxRound": 8,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W130_AqueductConstruction",
+    "name": "Aqueduct Construction",
+    "deck": "W",
+    "number": 130,
+    "category": "FARM_PLANNER",
+    "desc": [
+      "Each time before you use a <STONE> accumulation space, you can pay 1 <WOOD>. If you do, immediately discard all <STONE> from that space and build that many Canals at no additional cost."
+    ],
+    "cost": {},
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W131_EelTraps",
+    "name": "Eel Traps",
+    "deck": "W",
+    "number": 131,
+    "category": "FOOD_PROVIDER",
+    "desc": [
+      "Immediately return any number of Canals from your Farmyard to your supply. (The remaining Canals must be connected and your Mills must have access to water.) If you do, you immediately get 3 <FOOD> per removed Canal."
+    ],
+    "cost": {},
+    "passing": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W132_CiderJubilee",
+    "name": "Cider Jubilee",
+    "deck": "W",
+    "number": 132,
+    "category": "ACTIONS_BOOSTER",
+    "desc": [
+      "At the start of Round 12, if you have 3 Occupations in front of you and <SHEEP>, <PIG>, and <CATTLE> on your Farm, you can take a __Family Growth Even without Room__ action."
+    ],
+    "cost": {
+      "cider": 2
+    },
+    "prerequisite": "Play in Round 11 or before",
+    "maxRound": 11,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W133_RoadsideStand",
+    "name": "Roadside Stand",
+    "deck": "W",
+    "number": 133,
+    "category": "GOODS_PROVIDER",
+    "desc": [
+      "Each time you take a __Bake Bread__ action, you can use this card to exchange exactly 1 <GRAIN> or 1 <VEGETABLE> for 1 <CIDER>."
+    ],
+    "cost": {
+      "wood": 1
+    },
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+  {
+    "id": "W134_PavedCourtyard",
+    "name": "Paved Courtyard",
+    "deck": "W",
+    "number": 134,
+    "category": "POINTS_PROVIDER",
+    "desc": [
+      "Each time you renovate, if you have 1/3/5 Fruit Trees in your Farmyard, you immediately get 1/2/3 <SCORE>."
+    ],
+    "cost": {
+      "clay": 2
+    },
+    "extraVp": true,
+    "requiresIrrigation": true,
+    "implemented": false,
+    "kind": "minor"
+  },
+]
+
 export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] = [
   ...catalogDeckA,
   ...catalogDeckB,
@@ -24311,6 +26314,7 @@ export const catalogCardDefinitions: readonly GeneratedCatalogCardDefinition[] =
   ...catalogDeckG,
   ...catalogDeckH,
   ...catalogDeckM,
+  ...catalogDeckW,
 ]
 
 const isMinorLike = (card: GeneratedCatalogCardDefinition) =>

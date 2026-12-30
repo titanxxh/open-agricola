@@ -38,9 +38,10 @@ describe('classic card art', () => {
   })
 })
 
-describe('Irrigation major improvement art', () => {
+describe('Irrigation card art', () => {
   it('shows no picture of another card while the faces are missing', () => {
     expect(officialCardArtPath('Major_Irrigation_PugMill', 'major')).toBeUndefined()
+    expect(officialCardArtPath('W021_DredgingRights', 'minor')).toBeUndefined()
     expect(officialCardArtPath('Major_Well', 'major')).toBe('/assets/revised/majors_icons.jpg')
   })
 })

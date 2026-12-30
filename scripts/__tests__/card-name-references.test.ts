@@ -60,12 +60,12 @@ describe('localized card-name references', () => {
     expect(offenders).toEqual([])
   })
 
-  it('preserves printed resource icons and prerequisites in Moor and major translations', () => {
+  it('preserves printed resource icons and prerequisites in Moor, Irrigation and major translations', () => {
     const manifest = buildCardsManifest('shared/cards')
     const dictionary = new Map(strings(zh))
     const tags = (text: string) => [...text.matchAll(/<[A-Z0-9_-]+>|\{[^}]+\}/g)].map((match) => match[0]).sort()
     for (const [id, entry] of Object.entries(manifest)) {
-      if (!/^M\d{3}_|^Major_/.test(id)) continue
+      if (!/^[MW]\d{3}_|^Major_/.test(id)) continue
       const prefix = id.startsWith('Major_') ? 'improvements' : 'minorImprovements'
       const fields = {
         description: entry.meta.desc?.join('\n'),

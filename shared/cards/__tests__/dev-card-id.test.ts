@@ -12,6 +12,7 @@ describe('dev deck-number shorthand', () => {
     expect(resolveDevCardIdInput('e97')).toBe('E097_Beneficiary')
     expect(resolveDevCardIdInput('g4')).toBe('G004_ExecutiveBoar')
     expect(resolveDevCardIdInput('H168')).toBe('H168_Smallholder')
+    expect(resolveDevCardIdInput('w21')).toBe('W021_DredgingRights')
   })
 
   it('passes unknown classic numbers through unchanged', () => {

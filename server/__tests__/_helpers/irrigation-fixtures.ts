@@ -5,6 +5,7 @@ import { irrigationMillIds } from '../../../shared/cards/major/supply'
 import type { FarmTilePosition, GameState, PlayerState } from '../../../shared/contract/types'
 import type { InitialStateOptions } from '../../../shared/session/state-bootstrap'
 import { markAllWorkersUsed } from '../../../shared/domain/player'
+import { choose } from './card-play-lifecycle'
 import { createWorkSession } from './session-fixtures'
 
 export const moorOptions: InitialStateOptions = {
@@ -50,6 +51,19 @@ export const answerHarvest = (session: GameSession, started = session.performRou
     else throw new Error(`Unexpected harvest interaction: ${request.kind}`)
   }
   throw new Error('The harvest did not finish')
+}
+
+export const playFromHand = (session: GameSession, cardId: string): SessionResponse => {
+  let response = session.takeAction(0, 'meeting-place')
+  const inHand = () => response.state.players[0]!.minorHand.includes(cardId)
+  for (const wanted of [(value: string) => value.startsWith('action-improvement-'), (value: string) => value === cardId]) {
+    if (!inHand() || response.interaction.stateId !== 'wait') break
+    const option = response.interaction.request.options?.find(({ value }) => wanted(value))
+    if (option) response = choose(session, response, option.value)
+  }
+  expect(response.ok, response.error).toBe(true)
+  expect(inHand(), JSON.stringify(response.interaction)).toBe(false)
+  return response
 }
 
 export const mill = (name: string) => `Major_Irrigation_${name}Mill`

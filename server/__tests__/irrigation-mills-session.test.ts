@@ -730,6 +730,14 @@ describe.each(irrigationVariants)('spaces changed by a mill: %s', (_name, option
     finished(session.resolveChoice(0, choices(response)[1]!.value))
     expect(gained(session, 0, before)).toEqual({ wood: -4, stone: 1 })
   })
+
+  it('Drainage Mill: gives no building resource without a canal', () => {
+    const poor = use('Drainage', 'irrigation', (_state, player) => { player.resources.wood = 0 })
+    expect(poor.takeAction(0, 'irrigation').ok).toBe(false)
+    const session = use('Drainage', 'irrigation', (_state, player) => { player.resources.wood = 1 })
+    session.takeAction(0, 'irrigation')
+    expect(session.commitSelectionChoice(0, { edges: [] }).ok).toBe(false)
+  })
 }))
 
 describe('the supply of mills', () => {

@@ -94,7 +94,7 @@ server/game/authoritative-session.ts (GameSession extends GameCore)
         ├─→ shared/session/ (GameCore, phases/)
         ├─→ shared/engine/  (Engine, EngineStack, nodes/)
         ├─→ shared/actions/ (effects/, payment/, hooks)
-        ├─→ shared/cards/   (deck A..E、M、major、community)
+        ├─→ shared/cards/   (deck A..H、M、W、major、community)
         └─→ shared/domain/  (PlayerBoard, farmyard, scoring, ...)
         │
         ▼
@@ -115,7 +115,7 @@ shared/        零 React，前后端 + sandbox 共用
 ├── engine/        节点树引擎 + EngineStack
 ├── session/       GameCore + phases/（setup, round, harvest, draft）
 ├── actions/       行动定义、effects/、payment/、Hook 系统
-├── cards/         Card Source（按 deck A–E、M、major、community 分目录，单卡 meta + impl）
+├── cards/         Card Source（按 deck A–H、M、W、major、community 分目录，单卡 meta + impl）
 ├── domain/        领域聚合层（PlayerBoard、farmyard、pasture、scoring、...）
 ├── draft/         异步卡牌轮抽
 ├── custom-code/   工坊 Card Source 结构准入

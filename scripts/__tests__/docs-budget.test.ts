@@ -13,7 +13,7 @@ const INDEX_BUDGET_BYTES = 16 * 1024
 const MODULE_BUDGET_BYTES = 32 * 1024
 const cardIds = [...catalogCardDefinitions, ...majorCardDefinitionsList].map(card => card.id).concat(PARENT_CARD_IDS)
 const cardIdAlternatives = cardIds.map(id => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
-const CARD_ID = new RegExp(`(?<![A-Za-z0-9])(?:${cardIdAlternatives}|[A-EM]\\d{2,3}|P[RS]\\d{2})(?![A-Za-z0-9])`, 'g')
+const CARD_ID = new RegExp(`(?<![A-Za-z0-9])(?:${cardIdAlternatives}|[A-EMW]\\d{2,3}|P[RS]\\d{2})(?![A-Za-z0-9])`, 'g')
 const modules = readdirSync(MODULE_DIR).filter(name => name.endsWith('.md')).map(name => `${MODULE_DIR}/${name}`)
 
 describe('documentation budgets', () => {

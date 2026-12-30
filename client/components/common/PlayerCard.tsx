@@ -60,6 +60,8 @@ const getCardNumbering = (cardId: string): string => {
 }
 
 const getDeckFromId = officialCardDeck
+const blankArt = { background: '#e9dfc3' }
+const blankMinorArt = { ...blankArt, clipPath: 'polygon(7% 46%, 29% 9%, 71% 9%, 93% 46%, 71% 84%, 29% 84%)' }
 
 const getMajorIconPosition = (cardId: string): { x: string; y: string } => {
   const positions: Record<string, { x: string; y: string }> = {
@@ -88,12 +90,10 @@ const getMajorIconPosition = (cardId: string): { x: string; y: string } => {
 const isComplexCost = (cost: unknown): cost is ComplexCost =>
   !!cost && typeof cost === 'object' && ('fee' in cost || 'fees' in cost || 'trades' in cost || 'cards' in cost || 'bonuses' in cost)
 
-const extractMajorDisplayCost = (cost: PaymentResourceMap | ComplexCost): { baseCost: PaymentResourceMap; upgradeCost?: PaymentResourceMap } => {
+const extractDisplayCost = (cost: PaymentResourceMap | ComplexCost): { baseCost: PaymentResourceMap; returnCards?: string[] } => {
   if (!isComplexCost(cost)) return { baseCost: cost }
   const fees = cost.fees ?? (cost.fee ? [cost.fee] : [{}])
-  const baseCost = fees[0] ?? {}
-  const upgradeCost = cost.cards?.cost
-  return { baseCost, upgradeCost }
+  return { baseCost: fees[0] ?? {}, returnCards: cost.cards?.list }
 }
 
 const getReturnCardFamilyName = (cardId: string, locale: Locale): string => {
@@ -150,9 +150,8 @@ export const PlayerCard = ({
       removesPaidCard: meta.removesPaidCard,
       altCosts: cardType === 'minor' ? meta.altCosts : undefined,
     }
+    const { baseCost, returnCards } = extractDisplayCost((meta.cost ?? {}) as PaymentResourceMap | ComplexCost)
       if (display.printedMajor) {
-      const rawCost = (meta.cost ?? {}) as PaymentResourceMap | ComplexCost
-      const { baseCost } = extractMajorDisplayCost(rawCost)
       return {
         ...scanFields,
         ...display,
@@ -168,7 +167,7 @@ export const PlayerCard = ({
       return {
         ...scanFields,
         ...display,
-        cost: { ...emptyResources, ...(meta.cost ?? {}) },
+        cost: { ...emptyResources, ...baseCost },
         deck: meta.deck,
         category: meta.category,
         vp: meta.vp,
@@ -176,7 +175,7 @@ export const PlayerCard = ({
         isCookery: meta.isCookery,
         isBaking: meta.isBaking,
         passing: meta.passing,
-        returnCards: meta.returnCards,
+        returnCards: meta.returnCards ?? returnCards,
         alsoCountsAs: meta.alsoCountsAs,
         artUrl: meta.artUrl,
       }
@@ -220,7 +219,7 @@ export const PlayerCard = ({
           backgroundPosition: 'center',
         }
       }
-      if (hasNoPrintedArt(cardId)) return { background: '#e9dfc3' }
+      if (hasNoPrintedArt(cardId)) return blankArt
       const pos = getMajorIconPosition(cardId)
       return {
         backgroundPosition: `${pos.x} ${pos.y}`,
@@ -250,6 +249,7 @@ export const PlayerCard = ({
         backgroundPosition: 'center',
       }
     }
+    if (hasNoPrintedArt(cardId)) return blankMinorArt
     const officialArt = officialCardArtPath(cardId, cardType)
     return officialArt ? { backgroundImage: `url(${publicAssetUrl(officialArt)})` } : {}
   }, [cardData, cardType, cardId, runtimeArt, staticArt])

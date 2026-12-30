@@ -16,6 +16,8 @@
 
 F/G/H 的 504 张卡（`F001`–`H168`）已全部实现，在所有发布中开放（ADR 0072），并进入修订版发牌池。与 classic 的映射和移植记录见 [#2315](https://github.com/titanxxh/open-agricola/issues/2315)。
 
+Irrigation 的 W 牌组（`W015`–`W134`，120 张次要发展卡）已按印刷内容登记，尚无对局发这些卡（ADR 0073）。已实现 7 张：`W017_StaffPole`、`W021_DredgingRights`、`W054_ArtisansLunch`、`W061_Brushwood`、`W066_CiderCellar`、`W112_EarlyHarvest` 和 `W118_Cidery`。其余 113 张标记为 `implemented: false`。
+
 ## 2. 已接受差异
 
 除非产品方向改变，以下内容不算当前 bug。没有未决问题、也未在此处或[源码排除项](#5-源码排除项)列出的卡牌均为已对齐，其行为由 `shared/cards/` 下的卡牌文件定义、由相邻测试锁定。已经发现、仍需修复或补测试确认的参考实现差异或高置信行为风险属于未决问题，不是已接受差异。类别行写不下的细节见[单卡备注](#6-单卡备注)。

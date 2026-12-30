@@ -27,7 +27,7 @@ const cardNameCollisions = (english: Map<string, string>, sections: Array<Record
 }
 
 describe('zh platform translations', () => {
-  it('places every A-H and Moor card in its translation section and translates its face', () => {
+  it('places every A-H, Moor and Irrigation card in its translation section and translates its face', () => {
     type Face = { name?: string; description?: string; rules?: string; prerequisite?: string }
     const sections: Record<'minorImprovements' | 'occupations', Record<string, Face>> = {
       minorImprovements: zh.minorImprovements,
@@ -40,7 +40,7 @@ describe('zh platform translations', () => {
       }
     }
     const missing: string[] = []
-    for (const card of catalogCardDefinitions.filter((card) => /^[A-HM]\d{3}_/.test(card.id))) {
+    for (const card of catalogCardDefinitions.filter((card) => /^[A-HMW]\d{3}_/.test(card.id))) {
       const section: keyof typeof sections = card.kind === 'occupation' || card.playerActionCardType === 'occupation'
         ? 'occupations' : 'minorImprovements'
       const wrongSection = section === 'occupations' ? 'minorImprovements' : 'occupations'

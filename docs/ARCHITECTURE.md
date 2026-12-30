@@ -92,7 +92,7 @@ server/game/authoritative-session.ts (GameSession extends GameCore)
         ├─→ shared/session/ (GameCore, phases/)
         ├─→ shared/engine/  (Engine, EngineStack, nodes/)
         ├─→ shared/actions/ (effects/, payment/, hooks)
-        ├─→ shared/cards/   (decks A..E, M, major, community)
+        ├─→ shared/cards/   (decks A..H, M, W, major, community)
         └─→ shared/domain/  (PlayerBoard, farmyard, scoring, ...)
         │
         ▼
@@ -113,7 +113,7 @@ shared/        No React; shared by frontend, backend, and sandbox
 ├── engine/        Node-tree engine + EngineStack
 ├── session/       GameCore + phases/ for setup, round, harvest, and draft
 ├── actions/       Action definitions, effects/, payment/, and hooks
-├── cards/         Card Source by decks A–H, M, major and community; each card owns meta + impl
+├── cards/         Card Source by decks A–H, M, W, major and community; each card owns meta + impl
 ├── domain/        Domain aggregates: PlayerBoard, farmyard, pasture, scoring, ...
 ├── draft/         Asynchronous card selection
 ├── custom-code/   Workshop Card Source structural admission
