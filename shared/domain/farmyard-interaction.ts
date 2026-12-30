@@ -12,7 +12,7 @@ import { collectLockedFarmTileKeys, computeExtraSowableFields } from '../cards/c
 import { readCardExtraData } from '../cards/helpers/card-state.ts'
 import { getLogicalFields } from '../cards/helpers/card-field'
 import { getOrdinaryFieldCrops } from '../cards/card-rule-contributions'
-import { getCanalEdgesInReach, hasCanalBetween } from './canals.ts'
+import { getCanalEdgesInReach, hasCanalBetween, hasWaterForSowing } from './canals.ts'
 import { getFarmyardTilePositions, positionKey } from './farm.ts'
 import {
   getAllEdgeIds,
@@ -247,7 +247,7 @@ export const getPermittedExtraSowableFields = (
     if (excludedKeys.has(key)) return false
     if (allowedKeys && !allowedKeys.has(key)) return false
     if (cardFieldSlots && extra.isField !== true && !cardFieldSlots.has(key)) return false
-    return true
+    return extra.isField !== true || hasWaterForSowing(player, extra.tile)
   })
 }
 
@@ -274,7 +274,7 @@ export const buildSowFarmInteraction = (
     sourceCard?: string
     groupKey?: string
   }[] = normalized.fields.flatMap((field) => {
-    if (field.stacks.length !== 0) return []
+    if (field.stacks.length !== 0 || !hasWaterForSowing(normalized, field)) return []
     const key = positionKey({ row: field.row, col: field.col })
     if (excludedKeys.has(key)) return []
     if (allowedKeys && !allowedKeys.has(key)) return []

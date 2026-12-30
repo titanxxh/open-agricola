@@ -3,7 +3,7 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { fieldOperationFlow } from '../../actions/plans/field-operation'
 import { positionKey } from '../../domain/farm'
-import { getLogicalFields, type LogicalField } from '../helpers/card-field'
+import { countFieldGoods, getLogicalFields, type LogicalField } from '../helpers/card-field'
 import { readCardExtraData } from '../helpers/card-state'
 import type { CardImpl } from '../registry'
 import type { ActionFlow, GameState, PlayerState } from '../../contract/types'
@@ -13,8 +13,6 @@ const CARD_ID = 'D071_Changeover'
 const RECORD_KEY = 'harvestSingles'
 
 type HarvestSingle = { key: string; stacks: string }
-
-const remainingGoods = (field: LogicalField) => field.stacks.reduce((sum, stack) => sum + stack.remaining, 0)
 
 const harvestedThisHarvest = (state: GameState, player: PlayerState) => new Set(
   state.harvestReapSummary?.[player.id]?.harvestedPositions?.map(positionKey) ?? [],
@@ -33,7 +31,7 @@ const singleGoodFields = (state: GameState, player: PlayerState) => {
   const harvested = harvestedThisHarvest(state, player)
   const stored = storedRecords(state, player)
   return getLogicalFields(player).filter((field) => {
-    if (remainingGoods(field) !== 1) return false
+    if (countFieldGoods(field) !== 1) return false
     if (harvested.has(positionKey(field))) return true
     const record = recordOf(field)
     return stored.some((entry) => entry.key === record.key && entry.stacks === record.stacks)

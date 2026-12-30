@@ -29,7 +29,7 @@ import {
 } from './pasture.ts'
 import { isOwnOrdinaryFenceSegment } from './fence-segments.ts'
 import { computeFencedRegions, regionKey } from './farmyard-regions.ts'
-import { hasCanalBetween } from './canals.ts'
+import { hasCanalBetween, hasWaterForSowing } from './canals.ts'
 import { BASE_SOW_AMOUNT } from './sow-amount.ts'
 
 export { computeFencedRegions } from './farmyard-regions.ts'
@@ -196,6 +196,7 @@ export type SowValidationError = {
     | 'NO_SELECTION'
     | 'INVALID_POSITION'
     | 'NOT_EMPTY'
+    | 'NO_WATER'
     | 'NOT_ENOUGH_SEEDS'
     | 'INVALID_CROP'
 }
@@ -546,6 +547,9 @@ export const validateSowSelection = <T extends PlayerFarmState>(
     const field = fieldMap.get(key)
     if (!isExtraField && (!field || field.stacks.length !== 0)) {
       return { ok: false, error: { code: 'NOT_EMPTY' } }
+    }
+    if (!isExtraField && !hasWaterForSowing(normalized, pos)) {
+      return { ok: false, error: { code: 'NO_WATER' } }
     }
     used.add(key)
     const groupKey = isExtraField

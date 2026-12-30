@@ -402,7 +402,7 @@ describe('buildFarmBoardProjection', () => {
     const player = createPlayer({
       fields: [{ row: 0, col: 1, stacks: [{ kind: 'grain', remaining: 1 }] }],
       pastures: [{ id: 'love', tiles: [{ row: 2, col: 2 }], animalType: null, animalCount: 0 }],
-      cardStatePresentation: { HolderCard: { farmyardCrops: [{ row: 2, col: 2, stacks }] } },
+      cardStatePresentation: { HolderCard: { farmyardCrops: [{ row: 2, col: 2, stacks, food: 2 }] } },
     })
     const projection = buildFarmBoardProjection({
       displayPlayer: player,
@@ -410,7 +410,7 @@ describe('buildFarmBoardProjection', () => {
       selectionInteraction: null,
       players: [player],
     })
-    expect(projectedTile(projection, '2-2')).toMatchObject({ isField: false, fieldInfo: { stacks } })
+    expect(projectedTile(projection, '2-2')).toMatchObject({ isField: false, fieldInfo: { stacks, food: 2 } })
     expect(projectedTile(projection, '0-1')).toMatchObject({ isField: true, fieldInfo: { stacks: [{ kind: 'grain', remaining: 1 }] } })
     expect(projection.fieldMap.has('2-2')).toBe(false)
   })

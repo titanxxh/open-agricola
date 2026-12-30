@@ -284,6 +284,7 @@ export type CropStack = {
 
 export type Field = {
   stacks: CropStack[]
+  food?: number
   row: number
   col: number
 }
@@ -604,6 +605,7 @@ export type HarvestReapSummary = {
   harvestedCrops?: HarvestedCropSummaryEntry[]
   harvestCountApplications?: HarvestCountApplication[]
   harvestedPositions?: { row: number; col: number }[]
+  fieldFood?: number
 }
 
 export type HarvestBreedSummary = {

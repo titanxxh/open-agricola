@@ -17,6 +17,7 @@ export type PendingChoice = {
 export type PendingAnimalReorg = {
   playerIndex: number
   spaceId: string
+  breedsWithWater?: boolean
 }
 
 export type AnimalReorgState = {

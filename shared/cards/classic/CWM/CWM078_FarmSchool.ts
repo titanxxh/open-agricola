@@ -6,11 +6,9 @@ const CARD_ID = 'CWM078_FarmSchool'
 const cardImpl = {
   effect: {
     id: CARD_ID,
-    onEndHarvestFieldPhase: (state, player) =>
-      Object.values(state.harvestReapSummary?.[player.id]?.resources ?? {}).reduce(
-        (sum, amount) => sum + (amount ?? 0),
-        0,
-      ) >= 2
+    onEndHarvestFieldPhase: (state, player) => {
+      const { resources = {}, fieldFood = 0 } = state.harvestReapSummary?.[player.id] ?? {}
+      return Object.values(resources).reduce((sum, amount) => sum + (amount ?? 0), fieldFood) >= 2
         ? {
             type: 'leaf',
             actionId: 'occupation',
@@ -18,7 +16,8 @@ const cardImpl = {
             optional: true,
             params: { exactCost: { food: 2 } },
           }
-        : undefined,
+        : undefined
+    },
   },
 } satisfies CardImpl
 

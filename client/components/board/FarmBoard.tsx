@@ -147,12 +147,14 @@ const AnimalCount = ({
 const FieldCropStack = ({
   locale,
   stacks,
+  food = 0,
   selectionTiles = [],
   selectedPositionKeys,
   onToggle,
 }: {
   locale: Locale
   stacks: CropStack[]
+  food?: number
   selectionTiles?: (FarmTilePosition | null)[]
   selectedPositionKeys?: ReadonlySet<string>
   onToggle?: (tile: FarmTilePosition) => void
@@ -160,6 +162,7 @@ const FieldCropStack = ({
   if (stacks.length === 0) return null
   const tooltip = stacks
     .map((s) => `${t(locale, `resources.${s.kind}`)} ${s.remaining}`)
+    .concat(food > 0 ? `${t(locale, 'resources.food')} ${food}` : [])
     .join(' · ')
   return (
     <div
@@ -201,6 +204,11 @@ const FieldCropStack = ({
           </span>
         )
       })}
+      {food > 0 ? (
+        <span className="field-food" aria-hidden="true">
+          {food}<span className="res-icon res-icon-food" />
+        </span>
+      ) : null}
     </div>
   )
 }
@@ -296,7 +304,7 @@ const SowChoiceButtons = ({
   )
 }
 
-type FieldInfo = { stacks: CropStack[] }
+type FieldInfo = { stacks: CropStack[]; food?: number }
 type FarmTerrainTile = NonNullable<PlayerState['farmTerrain']>[number]
 
 type FarmCellTileRenderState = {
@@ -1341,6 +1349,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                   <FieldCropStack
                     locale={locale}
                     stacks={fieldInfo.stacks}
+                    food={fieldInfo.food}
                   />
                 )
               : null

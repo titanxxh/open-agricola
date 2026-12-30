@@ -45,12 +45,13 @@ export const projectDeclaredCardState = (
   if (declaration.publicCardMarkers) facts.publicCardMarkers = structuredClone(readPublicCardMarkers(player, cardId))
   if (declaration.farmyardFields && Array.isArray(data.farmyardFields)) {
     facts.farmyardCrops = data.farmyardFields.flatMap((entry) => {
-      const field = entry as { row?: unknown; col?: unknown; stacks?: unknown }
+      const field = entry as { row?: unknown; col?: unknown; stacks?: unknown; food?: unknown }
       const stacks = Array.isArray(field?.stacks)
         ? field.stacks.flatMap((stack) => cropStack((stack as { kind?: unknown })?.kind, (stack as { remaining?: unknown })?.remaining) ?? [])
         : []
       return Number.isInteger(field?.row) && Number.isInteger(field?.col) && stacks.length > 0
-        ? [{ row: field.row as number, col: field.col as number, stacks }] : []
+        ? [{ row: field.row as number, col: field.col as number, stacks,
+          ...(typeof field.food === 'number' ? { food: field.food } : {}) }] : []
     })
   }
   if (declaration.cardFields) {

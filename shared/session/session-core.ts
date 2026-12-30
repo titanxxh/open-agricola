@@ -145,7 +145,7 @@ import { positionKey } from '../domain/farm.ts'
 import { getMatchingListeners, executeCardListener, listenerOwnerOptions } from '../cards/card-listeners.ts'
 import { Scoring, playerBoard, type PlayerScoreSummary } from '../domain'
 import { reap } from '../actions/effects/reap.ts'
-import { breedLeaf } from '../actions/effects/breed'
+import { breedLeaf, couldBreedMoreAfterMovingAnimals } from '../actions/effects/breed'
 import { computeHarvestFeedingRequirement } from '../actions/helpers/harvest-feeding-requirement.ts'
 import { LESSONS_SPACE_IDS } from '../cards/helpers/lessons-spaces.ts'
 import { playerHasCardCapability } from '../cards/helpers/card-type.ts'
@@ -2545,7 +2545,7 @@ export class GameCore {
   private pausingAnytimeEntryIds(): string[] {
     const player = this.getActiveInteractionContext()?.player
     return this.buildAnytimeEntries().filter(({ descriptor, flow }) => {
-      if (descriptor.id === 'discard-goods') return false
+      if (descriptor.id === 'discard-goods' || descriptor.id === 'rearrange-animals') return false
       if (descriptor.id !== 'exchange' || !player) return true
       const leaf = flow.children[0]
       const actionContext = leaf?.type === 'leaf' ? leaf.actionContext : undefined
@@ -3451,9 +3451,10 @@ export class GameCore {
           ...result.reapSummary.harvestCountApplications,
         ]
       }
+      if (result.reapSummary.fieldFood) entry.fieldFood = (entry.fieldFood ?? 0) + result.reapSummary.fieldFood
       incHarvestedGrain(player, result.reapSummary.resources.grain ?? 0)
       incHarvestedVegetable(player, result.reapSummary.resources.vegetable ?? 0)
-      if (!this.hasPositiveResources(entry.resources)) {
+      if (!this.hasPositiveResources(entry.resources) && !entry.fieldFood) {
         appendImmediateEvents(this.state, [{ type: 'harvest.reapNothing', playerId: player.id }], {
           actorPlayerId: player.id,
         })
@@ -4978,7 +4979,8 @@ export class GameCore {
         && event.playerId === p.id
         && animalKeysForState(this.state).some((animal) => (event.food[animal] ?? 0) > 0),
       )
-      if (gainedAnimalDuringFeeding && this.hasPendingAnimals(p)) {
+      if ((gainedAnimalDuringFeeding && this.hasPendingAnimals(p))
+        || (breedOrder.includes(index) && couldBreedMoreAfterMovingAnimals(this.state, p))) {
         children.push({
           type: 'leaf',
           actionId: 'reorganize',

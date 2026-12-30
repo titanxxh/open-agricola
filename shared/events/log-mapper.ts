@@ -343,7 +343,7 @@ const mapResourceMoved = (
   event: ResourceMovedEvent,
   ctx: EventLogMapperContext,
 ): LogEntry | null => {
-  if (event.reason === 'discard' && event.from.kind === 'player' && event.to.kind === 'supply') {
+  if (event.reason === 'discard' && (event.from.kind === 'player' || event.from.kind === 'field') && event.to.kind === 'supply') {
     const resources = positiveResources(event.resources)
     if (Object.keys(resources).length === 0) return null
     return {

@@ -1,4 +1,4 @@
-import type { CropStack, Field } from '../contract/types'
+import type { CropStack, Field, PlayerState } from '../contract/types'
 
 export const fieldIsEmpty = (f: Field): boolean => f.stacks.length === 0
 
@@ -28,6 +28,30 @@ export const fieldDecrementTop = (f: Field): void => {
   top.remaining -= 1
   fieldPopIfDepleted(f)
 }
+
+const removeFieldFood = (field: Field, amount: number): number => {
+  const removed = Math.min(field.food ?? 0, amount)
+  if (removed <= 0) return 0
+  const left = field.food! - removed
+  if (left > 0) field.food = left
+  else delete field.food
+  return removed
+}
+
+const takeFieldFood = (player: PlayerState, field: Field, amount: number): number => {
+  const taken = removeFieldFood(field, amount)
+  player.resources.food += taken
+  return taken
+}
+
+export const harvestFieldFood = (player: PlayerState, field: Field): number =>
+  takeFieldFood(player, field, 1)
+
+export const takeFoodFromEmptiedField = (player: PlayerState, field: Field): number =>
+  field.stacks.length > 0 ? 0 : takeFieldFood(player, field, Infinity)
+
+export const discardFoodFromEmptiedField = (field: Field): number =>
+  field.stacks.length > 0 ? 0 : removeFieldFood(field, Infinity)
 
 export const fieldFindStackOfKind = (
   f: Field,

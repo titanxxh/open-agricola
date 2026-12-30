@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   countCanalsLeftInSupply,
+  countFieldWater,
+  countPastureWater,
   countTileWater,
   getCanalEdgesInReach,
   getNextCanalEdges,
+  hasWaterForSowing,
   riverEdgeIds,
   validateCanalSelection,
   type CanalFarm,
@@ -13,6 +16,41 @@ const farm = (canals: string[] = [], overrides: Partial<CanalFarm> = {}): CanalF
   canals,
   roomTiles: [{ row: 1, col: 0 }, { row: 2, col: 0 }],
   ...overrides,
+})
+
+const fieldFarm = (overrides: Partial<Parameters<typeof hasWaterForSowing>[0]> = {}): Parameters<typeof hasWaterForSowing>[0] =>
+  ({ canals: [], fields: [], pastures: [], ...overrides })
+
+describe('water of pastures and fields', () => {
+  it('counts each canal around or through a pasture once, and the river for each space', () => {
+    const tiles = [{ row: 0, col: 3 }, { row: 0, col: 4 }, { row: 1, col: 4 }]
+    expect(countPastureWater(farm(), tiles)).toBe(2)
+    expect(countPastureWater(farm(['V-0-4', 'H-1-3', 'H-2-4', 'V-2-4']), tiles)).toBe(5)
+    expect(countPastureWater(farm(['H-1-4']), [{ row: 0, col: 2 }])).toBe(0)
+    expect(countPastureWater({}, tiles)).toBe(0)
+  })
+
+  it('needs water to sow a farmyard space, but not a card or a game without Irrigation', () => {
+    expect(hasWaterForSowing(fieldFarm(), { row: 0, col: 4 })).toBe(true)
+    expect(hasWaterForSowing(fieldFarm(), { row: 0, col: 3 })).toBe(false)
+    expect(hasWaterForSowing(fieldFarm(), { row: -1, col: 2068 })).toBe(true)
+    expect(hasWaterForSowing(fieldFarm({ canals: undefined }), { row: 0, col: 3 })).toBe(true)
+  })
+
+  it('gives a pasture that serves as a field the water of all its spaces, but not a field tile inside one', () => {
+    const tiles = [{ row: 0, col: 3 }, { row: 0, col: 4 }]
+    const pastures = [{ id: 'pasture', tiles, animalType: null, animalCount: 0 }]
+    expect(countFieldWater(fieldFarm({ canals: ['H-1-4', 'V-0-4'], pastures }), tiles[0]!)).toBe(3)
+    expect(hasWaterForSowing(fieldFarm({ pastures }), tiles[0]!)).toBe(true)
+    expect(countFieldWater(fieldFarm({ pastures, fields: [{ ...tiles[0]!, stacks: [] }] }), tiles[0]!)).toBe(0)
+  })
+
+  it('needs water on a farmyard extension above the farm', () => {
+    const tiles = [{ row: -1, col: 1 }, { row: -1, col: 2 }]
+    const extension = { farmyardExtensions: [{ id: 'M050_FarmExtension-1', sourceCardId: 'M050_FarmExtension', tiles }] }
+    expect(hasWaterForSowing(fieldFarm(extension), tiles[0]!)).toBe(false)
+    expect(hasWaterForSowing(fieldFarm({ ...extension, canals: ['H-0-1'] }), tiles[0]!)).toBe(true)
+  })
 })
 
 describe('water of a farmyard space', () => {

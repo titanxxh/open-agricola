@@ -65,7 +65,7 @@ export type FarmBoardProjectionCell = {
   isLocked?: boolean
 }
 
-export type FarmBoardProjectionFieldInfo = { stacks: CropStack[] }
+export type FarmBoardProjectionFieldInfo = { stacks: CropStack[]; food?: number }
 export type FarmBoardProjectionAnimalDisplay = {
   animalType: AnimalKey | null
   animalCount: number
@@ -683,13 +683,13 @@ export const buildFarmBoardProjection = ({
   )
   const fieldMap = new Map<string, FarmBoardProjectionFieldInfo>()
   ;(displayPlayer?.fields ?? []).forEach((field) => {
-    fieldMap.set(positionKey({ row: field.row, col: field.col }), { stacks: field.stacks })
+    fieldMap.set(positionKey({ row: field.row, col: field.col }), { stacks: field.stacks, food: field.food })
   })
   const farmyardCropMap = new Map<string, FarmBoardProjectionFieldInfo>()
   if (displayPlayer) {
     Object.values(cardPresentation(displayPlayer)).forEach((facts) => {
-      (facts.farmyardCrops ?? []).forEach(({ row, col, stacks }) => {
-        farmyardCropMap.set(positionKey({ row, col }), { stacks })
+      (facts.farmyardCrops ?? []).forEach(({ row, col, stacks, food }) => {
+        farmyardCropMap.set(positionKey({ row, col }), { stacks, food })
       })
     })
     ;(displayPlayer.farmyardSpaceStates ?? []).forEach((space) => {

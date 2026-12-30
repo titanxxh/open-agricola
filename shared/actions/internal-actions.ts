@@ -19,7 +19,7 @@ import { plowAction } from './effects/plow'
 import { buildCanalsAction } from './effects/build-canals'
 import { sowAction } from './effects/sow'
 import { bakeBreadAction } from './effects/bake-bread'
-import { reorganizeAction } from './effects/reorganize'
+import { rearrangeAnimalsAction, reorganizeAction } from './effects/reorganize'
 import { anytimeExchangeAction } from './effects/exchange'
 import { discardGoodsAction } from './effects/discard-goods'
 import { placeFarmerAction } from './effects/place-farmer'
@@ -93,6 +93,7 @@ export const createInternalActionDefinitions = (resolveAction: FlowActionResolve
   sowAction,
   bakeBreadAction,
   reorganizeAction,
+  rearrangeAnimalsAction,
   anytimeExchangeAction,
   discardGoodsAction,
   payAction,

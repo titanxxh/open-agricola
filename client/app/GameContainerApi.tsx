@@ -2195,7 +2195,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       ? { ...interaction.request.moorSolo, food: currentPlayer.resources.food }
       : undefined,
     pending: {
-      animalReorg: pendingAnimalReorg,
+      animalReorg: pendingAnimalReorg && { ...pendingAnimalReorg, breedsWithWater: state.enableIrrigation },
       choice: interactionBarPendingChoice,
       engineBlocked: pendingEngineBlocked,
       nextPlayerIndex: pendingNextPlayerIndex,

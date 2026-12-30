@@ -78,6 +78,7 @@ const farmErrorKeys = {
     NO_SELECTION: 'ui.sowErrorNoSelection',
     INVALID_POSITION: 'ui.sowErrorInvalid',
     NOT_EMPTY: 'ui.sowErrorNotEmpty',
+    NO_WATER: 'ui.sowErrorNoWater',
     NO_SEEDS: 'ui.sowErrorNoSeeds',
     INVALID_CROP: 'ui.sowErrorInvalidCrop',
   },

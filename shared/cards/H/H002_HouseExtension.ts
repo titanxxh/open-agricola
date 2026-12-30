@@ -20,7 +20,7 @@ registerSelectionValidator(EXCHANGE_FIELD, ({ player, positions }) => {
 })
 registerSelectionEffect(EXCHANGE_FIELD, ({ state, player, positions, eventSink, recordFarmOperation }) => {
   const tile = parsePositionKey(positions[0]!)
-  const receipt = tile && returnFieldTile(state, player, tile, CARD_ID, eventSink)
+  const receipt = tile && returnFieldTile(state, player, tile, CARD_ID, eventSink, { losesGoods: true })
   if (!receipt) return
   recordFarmOperation?.(receipt)
   return {

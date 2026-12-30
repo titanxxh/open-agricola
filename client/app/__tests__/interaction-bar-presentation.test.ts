@@ -27,6 +27,16 @@ it('localizes unnamed and default-named players in switch prompts', () => {
   })
 })
 
+it('explains watered breeding while animals are rearranged in an Irrigation game', () => {
+  const subtitle = (breedsWithWater?: boolean) => {
+    const input = baseInput()
+    input.pending.animalReorg = { playerIndex: 0, spaceId: '', breedsWithWater }
+    return buildInteractionBarModel(input).body
+  }
+  expect(subtitle()).toMatchObject({ subtitle: { key: 'ui.interactionReorgAnimalsSubtitle' } })
+  expect(subtitle(true)).toMatchObject({ subtitle: { key: 'ui.interactionReorgWateredBreedingSubtitle' } })
+})
+
 beforeAll(async () => {
   await loadCardsManifest(cardsManifestFixture({
     B126_Carpenter: {

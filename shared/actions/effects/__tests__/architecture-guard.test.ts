@@ -143,6 +143,7 @@ describe('effects architecture guard', () => {
       'pop-card-stack',
       'push-to-card-stack',
       'reap',
+      'rearrange-animals',
       'recall-placed-worker',
       'receive',
       'renovate-house',
