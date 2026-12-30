@@ -46,6 +46,16 @@ const readSpecialStablePayload = (
   return { row: specialStable.row, col: specialStable.col }
 }
 
+const readPendingStables = (actionContext: Record<string, unknown> | undefined) => {
+  const farmPayload = actionContext?.farmPayload as
+    | { stables?: FarmTilePosition[]; specialStable?: FarmTilePosition }
+    | undefined
+  const stables = farmPayload?.stables
+  const specialStable = readSpecialStablePayload(actionContext, farmPayload)
+  if (!Array.isArray(stables) || (stables.length === 0 && !specialStable)) return undefined
+  return { stables, specialStable }
+}
+
 const readCostOverride = (
   actionContext?: Record<string, unknown>,
 ): Partial<Resource> | undefined => {
@@ -400,10 +410,19 @@ export const stablesAction: ActionDefinition = {
       { ...opts, actionHooks: opts?.actionHooks, state, player },
   ),
   costPreview: stablesCostPreview,
-  projectInteractionRequest: (context, request) =>
-    context.afterAnytime && request.kind === 'farm-select'
-      ? { request: { ...request, farm: buildStableFarmSelection(context) } }
-      : { request },
+  projectInteractionRequest: (context, request) => {
+    if (!context.afterAnytime) return { request }
+    if (request.kind === 'farm-select') return { request: { ...request, farm: buildStableFarmSelection(context) } }
+    const selection = readPendingStables(context.actionContext)
+    const price = selection
+      && resolveStableTotalCostWithDiscount(context, selection.stables.length + (selection.specialStable ? 1 : 0))
+    if (!price) return { request }
+    return {
+      request: PaymentSolver.refreshCostPaymentChoice(request, context.player, price.paymentCost, 'pay:stable', {
+        costType: 'stables', state: context.state,
+      }),
+    }
+  },
   previewEffect: (context) => {
     const { state, player, actionContext, previewMode } = context
     if (previewMode === 'base') return { kind: 'unitCost', unit: 'stable' as const, actionNameKey: 'actions.stables.name', resourcesPaid: stablesCostPreview.getBaseCost({ actionHooks: context.actionHooks, state, player, params: { actionContext } }) }
@@ -448,15 +467,9 @@ export const stablesAction: ActionDefinition = {
     }
 
     if (choice.startsWith('pay:stable:')) {
-      const farmPayload = ctx.actionContext?.farmPayload as
-        | { stables?: FarmTilePosition[]; specialStable?: FarmTilePosition }
-        | undefined
-      const stables = farmPayload?.stables
-      const specialStable = readSpecialStablePayload(ctx.actionContext, farmPayload)
-      if (!Array.isArray(stables) || (stables.length === 0 && !specialStable)) {
-        return { type: 'fail', errorKey: 'log.buildStableFail' }
-      }
-      return finalizeStables(ctx, stables, choice, specialStable)
+      const selection = readPendingStables(ctx.actionContext)
+      if (!selection) return { type: 'fail', errorKey: 'log.buildStableFail' }
+      return finalizeStables(ctx, selection.stables, choice, selection.specialStable)
     }
 
     if (payload && choice === 'confirm') {

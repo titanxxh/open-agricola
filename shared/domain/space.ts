@@ -12,6 +12,16 @@ export const findActionSpaceById = (
   return state.actionSpaces.find((space) => space.id === spaceId)
 }
 
+export const resolveExecutionSpace = (
+  state: ActionSpaceQueryState,
+  fallback: ActionSpace,
+  actionContext?: Record<string, unknown>,
+): ActionSpace => {
+  const targetSpaceId = actionContext?.targetSpaceId
+  if (typeof targetSpaceId !== 'string') return fallback
+  return findActionSpaceById(state, targetSpaceId) ?? fallback
+}
+
 export const hasActionSpace = (
   state: ActionSpaceQueryState,
   spaceId: string,

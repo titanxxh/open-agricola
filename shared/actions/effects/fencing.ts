@@ -25,6 +25,7 @@ import type {
 } from '../../contract/types'
 import { PaymentSolver } from '../payment'
 import { buildInternalPayChild } from '../helpers/pay-child'
+import { refreshChoiceOptions } from '../helpers/refresh-choice-options'
 import { playerBoard, normalizePlayerFarm } from '../../domain'
 import { getPastureSize } from '../../domain/pasture'
 import {
@@ -39,6 +40,7 @@ import type {
   FenceSegmentBounds,
   FenceSourcePolicy,
   FenceValidationOptions,
+  FenceValidationResult,
 } from '../../domain/farmyard'
 import {
   defaultFenceWoodCosts,
@@ -422,6 +424,10 @@ type FencePayload = {
   fenceSources?: Record<string, string>
 }
 
+type FencePlanPayload = FencePayload & { edges: string[]; palisadeEdges: string[] }
+
+type FencePlanContext =
+  Pick<ActionExecutionContext, 'state' | 'player' | 'actionHooks' | 'actionContext' | 'sourceCard'> & { space?: ActionSpace }
 
 const positiveResources = (resources: Partial<Resource>): Partial<Resource> => {
   const result: Partial<Resource> = {}
@@ -536,7 +542,7 @@ const canAffordFencePayment = (
   PaymentSolver.canAffordTypedFlatCost(player, paymentCost, 'fencing', state)
 
 export const quoteFenceSelection = (
-  ctx: Pick<ActionExecutionContext, 'state' | 'player' | 'actionHooks' | 'actionContext' | 'sourceCard'> & { space?: ActionSpace },
+  ctx: FencePlanContext,
   requestKey: string,
   payload: FenceSelectionPayload,
 ): FenceSelectionQuote => {
@@ -587,59 +593,88 @@ const countBorrowedFenceSources = (
   return counts
 }
 
-const finalizeFence = (
-  ctx: ActionMutationContext,
-  edges: string[],
-  palisadeEdges: string[],
-  fenceSources: Record<string, string> | undefined,
-  paymentChoice: string | undefined,
+const readFencePayload = (value: unknown): FencePlanPayload => {
+  const payload = isRecord(value) ? value : {}
+  const stringsOf = (entry: unknown): string[] => Array.isArray(entry) ? entry : []
+  return {
+    edges: stringsOf(payload.edges),
+    palisadeEdges: stringsOf(payload.palisadeEdges),
+    fenceSources: isRecord(payload.fenceSources)
+      ? Object.fromEntries(
+          Object.entries(payload.fenceSources).filter(
+            (entry): entry is [string, string] => typeof entry[1] === 'string',
+          ),
+        )
+      : undefined,
+  }
+}
+
+const planFence = (
+  ctx: FencePlanContext,
+  { edges, palisadeEdges, fenceSources }: FencePlanPayload,
   policy: FenceActionPolicy,
-): ActionExecutionResult => {
+) => {
   const currentPolicy = borrowedPolicyWithCurrentCaps(ctx.state, ctx.player, policy)
-  const lockedKeys = collectLockedFarmTileKeys(ctx.player)
   const normalized = normalizePlayerFarm(ctx.player)
   const existingEdgeIds = new Set(
     (normalized.fenceSegments ?? []).map((seg) => seg.edge),
-  )
-  const newFenceEdgesPreview = edges.filter((e) => !existingEdgeIds.has(e))
-  const newPalisadeEdgesPreview = palisadeEdges.filter(
-    (e) => !existingEdgeIds.has(e),
   )
   const costAdjustment = computeFenceCostAdjustment(
     requireActionHookRegistry(ctx.actionHooks),
     ctx.state,
     normalized,
-    newFenceEdgesPreview,
-    newPalisadeEdgesPreview,
+    edges.filter((e) => !existingEdgeIds.has(e)),
+    palisadeEdges.filter((e) => !existingEdgeIds.has(e)),
     ctx.space,
     currentPolicy,
     ctx.actionContext,
     ctx.sourceCard,
   )
-  const idx = ctx.state.players.indexOf(ctx.player)
-  const validationOptions = fenceValidationOptions(
-    normalized,
-    playerCanBuildPalisades(normalized),
+  const { farmyard } = playerBoard(ctx.state, ctx.state.players.indexOf(ctx.player))
+  const selection = {
+    edges,
+    palisadeEdges,
+    options: fenceValidationOptions(
+      normalized,
+      playerCanBuildPalisades(normalized),
+      currentPolicy,
+      fenceSources,
+      ctx.actionContext,
+      ctx.player,
+    ),
+    lockedKeys: collectLockedFarmTileKeys(ctx.player),
+  }
+  return {
     currentPolicy,
-    fenceSources,
-    ctx.actionContext,
-    ctx.player,
-  )
-  const baseValidated = playerBoard(ctx.state, idx).farmyard.canBuildFence({
-    edges,
-    palisadeEdges,
-    freeFences: costAdjustment.baseFreeFences,
-    options: validationOptions,
-    lockedKeys,
-  })
-  const validated = playerBoard(ctx.state, idx).farmyard.canBuildFence({
-    edges,
-    palisadeEdges,
-    extraWood: costAdjustment.extraWood,
-    freeFences: costAdjustment.freeFences,
-    options: validationOptions,
-    lockedKeys,
-  })
+    normalized,
+    costAdjustment,
+    baseValidated: farmyard.canBuildFence({ ...selection, freeFences: costAdjustment.baseFreeFences }),
+    validated: farmyard.canBuildFence({
+      ...selection,
+      extraWood: costAdjustment.extraWood,
+      freeFences: costAdjustment.freeFences,
+    }),
+  }
+}
+
+const fencePayment = (
+  { currentPolicy, costAdjustment, baseValidated }: ReturnType<typeof planFence>,
+  validated: Extract<FenceValidationResult<PlayerState>, { ok: true }>,
+) => ({
+  payer: validated.player,
+  cost: buildFencePaymentCost(validated.payableWoodCost, costAdjustment, currentPolicy),
+  sources: Object.keys(resolveActionCostAttribution(costAdjustment.costAttribution,
+    { wood: baseValidated.ok ? baseValidated.payableWoodCost : validated.payableWoodCost },
+    { wood: validated.payableWoodCost })),
+})
+
+const finalizeFence = (
+  ctx: ActionMutationContext,
+  payload: FencePlanPayload,
+  paymentChoice: string | undefined,
+  policy: FenceActionPolicy,
+): ActionExecutionResult => {
+  const { currentPolicy, normalized, costAdjustment, baseValidated, validated } = planFence(ctx, payload, policy)
   if (!validated.ok) {
     return fenceFail(validated.error?.code ?? 'log.fencingFail', currentPolicy)
   }
@@ -686,7 +721,7 @@ const finalizeFence = (
   for (const [donorId, count] of countBorrowedFenceSources(
     currentPolicy,
     validated.newFenceEdges,
-    fenceSources,
+    payload.fenceSources,
   )) {
     const donor = findPlayerById(ctx.state, donorId)
     if (donor) addConsumedSupplyTokenCount(donor, 'fence', count)
@@ -969,6 +1004,18 @@ export const fenceAction: ActionDefinition = {
       freeFences: previewMode === 'base' ? 0 : selectedFenceSupplyCount(player, actionContext) + fenceCostDiscountCount(actionContext),
       borrowed: isBorrowedFenceSourcePolicy(policy.sourcePolicy), paymentBudget: policy.paymentBudget }
   },
+  projectInteractionRequest: ({ afterAnytime, ...context }, request) => {
+    const farmPayload = context.actionContext?.farmPayload
+    if (!afterAnytime || request.kind !== 'choice' || !farmPayload) return { request }
+    const plan = planFence(context, readFencePayload(farmPayload), readFenceActionPolicy(context.actionContext))
+    if (!plan.validated.ok) return { request: { ...request, options: refreshChoiceOptions(request.options, []) } }
+    const { payer, cost, sources } = fencePayment(plan, plan.validated)
+    return {
+      request: PaymentSolver.refreshCostPaymentChoice(request, payer, cost, 'pay:fence', {
+        costType: 'fencing', state: context.state, extraSourcesForSolution: () => sources,
+      }),
+    }
+  },
   execute: (context): ActionExecutionResult => {
     const { state, player, sourceCard, actionContext } = context
     const idx = state.players.indexOf(player)
@@ -1008,124 +1055,43 @@ export const fenceAction: ActionDefinition = {
     }
 
     if (choice.startsWith('pay:fence:')) {
-      const farmPayload = ctx.actionContext?.farmPayload as
-        | {
-            edges?: string[]
-            palisadeEdges?: string[]
-            fenceSources?: Record<string, string>
-          }
-        | undefined
+      const farmPayload = ctx.actionContext?.farmPayload
       if (!farmPayload) return { type: 'fail', errorKey: 'log.fencingFail' }
-      const edges = Array.isArray(farmPayload.edges) ? farmPayload.edges : []
-      const palisadeEdges = Array.isArray(farmPayload.palisadeEdges)
-        ? farmPayload.palisadeEdges
-        : []
-      return finalizeFence(
-        ctx,
-        edges,
-        palisadeEdges,
-        farmPayload.fenceSources,
-        choice,
-        policy,
-      )
+      return finalizeFence(ctx, readFencePayload(farmPayload), choice, policy)
     }
 
     if (payload && choice === 'confirm') {
-      const fp = payload as FencePayload
-      const edges = Array.isArray(fp.edges) ? fp.edges : []
-      const palisadeEdges = Array.isArray(fp.palisadeEdges) ? fp.palisadeEdges : []
-      const fenceSources = isRecord(fp.fenceSources)
-        ? Object.fromEntries(
-            Object.entries(fp.fenceSources).filter(
-              (entry): entry is [string, string] => typeof entry[1] === 'string',
-            ),
-          )
-        : undefined
-      const currentPolicy = borrowedPolicyWithCurrentCaps(ctx.state, ctx.player, policy)
-
-      const lockedKeys = collectLockedFarmTileKeys(ctx.player)
-      const normalized = normalizePlayerFarm(ctx.player)
-      const existingEdgeIds = new Set(
-        (normalized.fenceSegments ?? []).map((seg) => seg.edge),
-      )
-      const newFenceEdgesPreview = edges.filter((e) => !existingEdgeIds.has(e))
-      const newPalisadeEdgesPreview = palisadeEdges.filter(
-        (e) => !existingEdgeIds.has(e),
-      )
-      const costAdjustment = computeFenceCostAdjustment(
-        requireActionHookRegistry(ctx.actionHooks),
-        ctx.state,
-        normalized,
-        newFenceEdgesPreview,
-        newPalisadeEdgesPreview,
-        ctx.space,
-        currentPolicy,
-        ctx.actionContext,
-        ctx.sourceCard,
-      )
-      const idx = ctx.state.players.indexOf(ctx.player)
-      const validated = playerBoard(ctx.state, idx).farmyard.canBuildFence({
-        edges,
-        palisadeEdges,
-        extraWood: costAdjustment.extraWood,
-        freeFences: costAdjustment.freeFences,
-        options: fenceValidationOptions(
-          normalized,
-          playerCanBuildPalisades(normalized),
-          currentPolicy,
-          fenceSources,
-          ctx.actionContext,
-          ctx.player,
-        ),
-        lockedKeys,
-      })
-      if (!validated.ok) {
-        return { type: 'fail', errorKey: validated.error?.code ?? 'log.fencingFail', recoverable: true }
+      const selection = readFencePayload(payload)
+      const plan = planFence(ctx, selection, policy)
+      if (!plan.validated.ok) {
+        return { type: 'fail', errorKey: plan.validated.error?.code ?? 'log.fencingFail', recoverable: true }
       }
-      const baseValidated = playerBoard(ctx.state, idx).farmyard.canBuildFence({
-        edges, palisadeEdges, freeFences: costAdjustment.baseFreeFences,
-        options: fenceValidationOptions(normalized, playerCanBuildPalisades(normalized), currentPolicy,
-          fenceSources, ctx.actionContext, ctx.player),
-        lockedKeys,
-      })
-      const costSources = Object.keys(resolveActionCostAttribution(costAdjustment.costAttribution,
-        { wood: baseValidated.ok ? baseValidated.payableWoodCost : validated.payableWoodCost },
-        { wood: validated.payableWoodCost }))
-      const paymentCost = buildFencePaymentCost(
-        validated.payableWoodCost,
-        costAdjustment,
-        currentPolicy,
-      )
-      const payer = validated.player
-      if (!canAffordFencePayment(payer, paymentCost, ctx.state)) {
+      const { payer, cost, sources } = fencePayment(plan, plan.validated)
+      if (!canAffordFencePayment(payer, cost, ctx.state)) {
         return { type: 'fail', errorKey: 'NOT_ENOUGH_WOOD', recoverable: true }
       }
       const payment = PaymentSolver.resolveTypedFlatPaymentSelection(
         payer,
-        paymentCost,
+        cost,
         'pay:fence',
         undefined,
         { type: 'fail', errorKey: 'log.fencingFail', recoverable: true },
         'fencing',
         ctx.state,
-        costSources,
+        sources,
       )
       if (payment.type === 'request') {
         return {
           type: 'request',
           request: payment.request,
           promptKey: payment.promptKey,
-          extraData: {
-            actionContextWrite: {
-              farmPayload: { edges, palisadeEdges, fenceSources },
-            },
-          },
+          extraData: { actionContextWrite: { farmPayload: selection } },
         }
       }
       if (payment.type === 'fail') {
         return { type: 'fail', errorKey: 'log.fencingFail', recoverable: true }
       }
-      return finalizeFence(ctx, edges, palisadeEdges, fenceSources, undefined, policy)
+      return finalizeFence(ctx, selection, undefined, policy)
     }
 
     return { type: 'fail', errorKey: 'log.fencingFail', recoverable: true }

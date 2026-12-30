@@ -10,6 +10,7 @@ const choiceOptions = (r: SessionResponse) =>
   r.interaction.stateId === 'wait' && r.interaction.request.kind === 'choice' ? r.interaction.request.options : []
 const paid = (option: { labelParams?: Record<string, unknown> }) => JSON.stringify(Object.fromEntries(
   Object.entries((option.labelParams?.resourcesPaid ?? {}) as Record<string, number>).filter(([, amount]) => amount > 0)))
+const unavailable = (r: SessionResponse) => choiceOptions(r).map(({ disabled }) => disabled === true)
 const waiting = (r: SessionResponse) => r.interaction.stateId === 'wait'
   ? { kind: r.interaction.request.kind, playerIndex: r.interaction.playerIndex }
   : { kind: r.interaction.stateId }
@@ -65,8 +66,8 @@ describe('#1070 payment menu choice after an anytime action', () => {
     r = session.resolveChoice(0, 'trade:3:1')
     expect(r.ok, r.error).toBe(true)
     expect(waiting(r)).toEqual({ kind: 'choice', playerIndex: 0 })
-    expect(choiceOptions(r).map((option) => option.value)).toEqual(issued)
-    expect(choiceOptions(r).map(paid)).toEqual(['{"reed":1}', '{"grain":1}'])
+    expect(choiceOptions(r).slice(0, 2).map((option) => option.value)).toEqual(issued)
+    expect(choiceOptions(r).map(paid)).toEqual(['{"reed":1}', '{"grain":1}', '{"food":1}'])
     expect(r.state.players[0]!.resources).toMatchObject({ food: 2, vegetable: 0, grain: 1, reed: 1 })
     expect(logs(r, 'log.actionDetail')).toContainEqual(expect.objectContaining({
       params: expect.objectContaining({ action: 'actions.exchange.name' }),
@@ -116,6 +117,7 @@ describe('#1070 payment menu choice after an anytime action', () => {
     expect(r.ok, r.error).toBe(true)
     expect(waiting(r)).toEqual({ kind: 'choice', playerIndex: 0 })
     expect(choiceOptions(r).map((option) => option.value)).toEqual(issued)
+    expect(unavailable(r)).toEqual([true, false])
     expect(r.state.players[0]!.resources).toMatchObject({ clay: 0, reed: 1 })
     expect(logs(r, 'log.cardEffectPay')).toEqual([
       expect.objectContaining({ params: expect.objectContaining({ cost: { clay: 1 } }) }),
@@ -124,7 +126,7 @@ describe('#1070 payment menu choice after an anytime action', () => {
 
     r = session.resolveChoice(0, clay.value)
     expect(r.ok).toBe(false)
-    expect(r.error).toBe('log.payFail')
+    expect(r.error).toBe('choice disabled')
     expect(waiting(r)).toEqual({ kind: 'choice', playerIndex: 0 })
     expect(choiceOptions(r).map((option) => option.value)).toEqual(issued)
     expect(r.state.players[0]!.resources).toMatchObject({ clay: 0, reed: 1 })
@@ -179,6 +181,7 @@ describe('#1070 payment menu choice after an anytime action', () => {
     expect(r.ok, r.error).toBe(true)
     expect(waiting(r)).toEqual({ kind: 'choice', playerIndex: 0 })
     expect(choiceOptions(r).map((option) => option.value)).toEqual(issued)
+    expect(unavailable(r)).toEqual([true, true])
     expect(r.state.players[0]!.resources).toMatchObject({ clay: 0, reed: 0 })
     expect(logs(r, 'log.cardEffectPay')).toHaveLength(1)
     expect(scoreOf(r)).toBe(total)
@@ -196,6 +199,7 @@ describe('#1070 payment menu choice after an anytime action', () => {
     expect(r.ok, r.error).toBe(true)
     expect(waiting(r)).toEqual({ kind: 'choice', playerIndex: 0 })
     expect(choiceOptions(r).map((option) => option.value)).toEqual(issued)
+    expect(unavailable(r)).toEqual([true, false])
     expect(r.state.players[0]!.resources).toMatchObject({ clay: 0, reed: 1 })
     expect(logs(r, 'log.cardEffectPay')).toHaveLength(1)
     expect(scoreOf(r)).toBe(total)

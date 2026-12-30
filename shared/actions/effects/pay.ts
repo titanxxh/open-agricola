@@ -335,6 +335,14 @@ export const payAction: ActionDefinition = {
       )
     },
   },
+  projectInteractionRequest: ({ state, player, params, sourceCard, afterAnytime }, request) => {
+    const p = afterAnytime ? normalizePayParams(params) : undefined
+    return {
+      request: p
+        ? PaymentSolver.refreshPayment(state, state.players.indexOf(player), p.cost, buildPaymentCtx(p, undefined, sourceCard), request)
+        : request,
+    }
+  },
   execute: ({ player, params, sourceCard, state, eventSink }) => {
     const p = normalizePayParams(params)
     if (!p?.cost) return { type: 'fail', errorKey: 'log.payFail' }
