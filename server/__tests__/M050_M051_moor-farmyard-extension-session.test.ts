@@ -140,7 +140,7 @@ describe('M050/M051 farmyard extension', () => {
     expect(getFarmyardTilePositions(player).map(positionKey)).toContain('-1-0')
     expect(countUnusedFarmyardSpaces(player)).toBe(15)
     expect(emptyScore(session)).toBe(-15)
-    expect(getUnusedTerrainTiles(player).map(positionKey)).toContain('-1-0')
+    expect(session.withCtx(() => getUnusedTerrainTiles(player)).map(positionKey)).toContain('-1-0')
     expect(playerBoard(committed.state, 0).farmyard.canPlow({ row: -1, col: 0 }).ok).toBe(true)
     expect(isFarmyardBorderEdge(player, 'H--1-0')).toBe(true)
     expect(isFarmyardBorderEdge(player, 'H-0-0')).toBe(false)

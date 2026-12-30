@@ -127,6 +127,7 @@ import * as harvestPhase from './phases/harvest.ts'
 import * as draftPhase from './phases/draft.ts'
 import { ensureCardModifiers } from '../cards/card-modifiers.ts'
 import {
+  collectCardLockedFarmTileKeys,
   getCardEffect,
   getHarvestBreedOrderPriority,
   getHarvestFeedingOrderPriority,
@@ -2573,7 +2574,28 @@ export class GameCore {
         ...(player ? buildAnimalReorgRequest(this.state, player, request.prefill !== false) : {}),
       }
     }
-    if (request.kind !== 'choice' || !hasPendingHost || !player) return request
+    if (!hasPendingHost || !player) return request
+    if (request.kind === 'farm-select' && request.farm.farmType === 'sow') {
+      const locked = collectCardLockedFarmTileKeys(player)
+      if (!request.farm.selectableFields.some(({ tile }) => locked.has(positionKey(tile)))) return request
+      const current = this.buildSowInteraction(player)
+      if (current.farmType !== 'sow') return request
+      const cropsByTile = new Map(current.selectableFields.map(field => [positionKey(field.tile), field.allowedCrops]))
+      const selectableFields = request.farm.selectableFields.flatMap(field => {
+        const key = positionKey(field.tile)
+        if (!locked.has(key)) return [field]
+        const allowedCrops = cropsByTile.get(key)
+        return allowedCrops ? [{ ...field, allowedCrops }] : []
+      })
+      return { ...request, farm: { ...request.farm, selectableFields } }
+    }
+    if (request.kind === 'selection' && request.selection.kind === 'farm-position') {
+      const locked = collectCardLockedFarmTileKeys(player)
+      if (!request.selection.selectablePositions.some(tile => locked.has(positionKey(tile)))) return request
+      const selection = this.filterSelectionInteractionByEffectValidator(player, request.selection, this.getActionContextFromTopFrame())
+      return { ...request, selection }
+    }
+    if (request.kind !== 'choice') return request
     if (this.isSelectionPromptKey(promptKey)) {
       return {
         kind: 'selection',

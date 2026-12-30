@@ -38,9 +38,11 @@ export const getUsedFarmyardTileKeys = (player: PlayerState) => {
 export const countUnusedFarmyardSpaces = (player: PlayerState) =>
   getFarmyardTileCount(player) - getUsedFarmyardTileKeys(player).size
 
-export const getUnusedFarmyardTilePositions = (player: PlayerState) => {
+export const getUnusedFarmyardTilePositions = (
+  player: PlayerState,
+  blocked: ReadonlySet<string> = getPlacementBlockedFarmyardSpaceKeys(player),
+) => {
   const used = getUsedFarmyardTileKeys(player)
-  const blocked = getPlacementBlockedFarmyardSpaceKeys(player)
   return getFarmyardTilePositions(player).filter(tile => {
     const key = positionKey(tile)
     return !used.has(key) && !blocked.has(key)
