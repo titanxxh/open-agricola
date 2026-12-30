@@ -86,11 +86,13 @@ const resolveDairyCrier = (
   session: GameSession,
   initial: SessionResponse,
   rewards: readonly Reward[],
+  prompts: string[] = [],
 ) => {
   let response = initial
   let safety = 40
   while (safety-- > 0 && response.interaction.stateId === 'wait') {
     const request = response.interaction.request
+    if (!request.kind.startsWith('confirm-')) prompts.push(`${request.kind} ${response.interaction.playerIndex}`)
     if (request.kind === 'animal-reorg') {
       response = arrangeAnimals(session, response)
       continue
@@ -194,6 +196,51 @@ describe('E167 Dairy Crier parity', () => {
       { resources: { cattle: 1 }, to: { kind: 'player', playerId: response.state.players[0]!.id } },
     ])
   })
+
+  it.each<{ reward: Reward; prompts: string[] }>([
+    { reward: 'sheep', prompts: [
+      'choice 0', 'choice 1', 'animal-reorg 1', 'choice 2', 'animal-reorg 2', 'choice 3', 'animal-reorg 3', 'animal-reorg 0',
+    ] },
+    { reward: 'food', prompts: ['choice 0', 'choice 1', 'choice 2', 'choice 3', 'animal-reorg 0'] },
+  ])('E167 S7: the prompts when every player takes $reward', ({ reward, prompts }) => {
+    const session = setup()
+    const seen: string[] = []
+
+    resolveDairyCrier(session, playDairyCrier(session), [reward, reward, reward, reward], seen)
+
+    expect(seen).toEqual(prompts)
+  })
+
+  it.each([
+    { how: 'cooks', cooking: 1, used: ['resource.exchanged', 'anytime.completed', 'farm.animalMoved'], logged: ['log.actionDetail', 'log.farmAnimalMoved'] },
+    { how: 'discards', cooking: 0, used: ['farm.animalMoved', 'farm.animalDiscarded'], logged: ['log.farmAnimalMoved', 'log.reorganizeDiscard'] },
+  ])('records the sheep before the other player $how one', ({ cooking, used, logged }) => {
+    const session = setup()
+    const cook = session.state.players[1]!
+    cook.pastures = []
+    cook.fenceSegments = []
+    cook.improvements = ['Major_Fireplace1']
+    session.loadState(session.state)
+    playDairyCrier(session)
+    session.resolveChoice(0, '__skip__')
+    let response = session.resolveChoice(0, 'confirm')
+    response = session.resolveChoice(1, optionsOf(response).find(option => option.effectPreview?.resourcesGained?.sheep === 2)!.value)
+    assert.ok(response.interaction.stateId === 'wait' && response.interaction.request.kind === 'animal-reorg')
+    const { request, requestKey } = { request: response.interaction.request, requestKey: response.interaction.requestKey }
+    const zones = request.zones.map(zone => zone.zoneType === 'house'
+      ? { ...zone, animalType: 'sheep' as const, animalCount: 1 } : { ...zone, animalType: null, animalCount: 0 })
+    if (cooking) {
+      const { sourceId, exchangeIndex } = request.reserveCooking!.catalog.find(({ from }) => from.sheep === 1)!
+      expect(session.resolveChoice(1, 'cook-reserve', { zones, requestKey, exchanges: [{ sourceId, exchangeIndex, count: 1 }] }).ok).toBe(true)
+    }
+    response = session.resolveChoice(1, 'confirm', { zones })
+    expect(response.ok, response.error).toBe(true)
+    const gained = response.state.events.findIndex(event => event.type === 'resource.moved' && event.resources.sheep === 2)
+    expect(response.state.events.slice(gained + 1).map(event => event.type)).toEqual(used)
+    const keys = response.state.log.toReversed().map(entry => entry.key)
+    expect(keys.slice(keys.lastIndexOf('log.cardEffectGain') + 1)).toEqual(logged)
+  })
+
   it('restores the reward sequence before granting the final cattle', () => {
     const session = setup()
     const pending = playDairyCrier(session)

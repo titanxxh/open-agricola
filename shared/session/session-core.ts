@@ -4127,6 +4127,8 @@ export class GameCore {
           const trigger = frame.stageResume?.hook === 'onBreedPhase'
             ? 'harvest-breed'
             : 'anytime'
+          frame.engine.flushEventTransaction({ actionHooks: this.actionHooks, state: this.state, player, space })
+          this.flushEngineLog()
           this.startReorganizeSubFlow(pIdx, trigger, {
             hostOwnedListenerPhases: hostActionId === 'reorganize',
           })
