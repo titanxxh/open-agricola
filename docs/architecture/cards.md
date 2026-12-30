@@ -17,7 +17,7 @@ export const CardName = defineOccupationCard({   // the constant shares the file
 
 | Concept | Form | Readers |
 |---|---|---|
-| Card Source | `shared/cards/{A..E,M,major,community}/{Card}.ts`, containing `meta` and optional `impl` | Server, sandbox and tests; forbidden from the main client bundle |
+| Card Source | `shared/cards/{A..H,M,W,major,community}/{Card}.ts`, containing `meta` and optional `impl` | Server, sandbox and tests; forbidden from the main client bundle |
 | Card Display | `public/cards-manifest.json`, built from Card Source `meta` | Main client bundle through `client/services/card-meta` |
 | Card Impl | Card Source `impl`, collected into the generated `ALL_CARD_IMPLS` (`shared/cards/register-all.ts`, majors included) and `CardRegistry` | Server and sandbox; forbidden from the main client bundle |
 
@@ -26,6 +26,7 @@ export const CardName = defineOccupationCard({   // the constant shares the file
 - `scripts/build-cards-manifest.ts` extracts `meta` statically with the TypeScript AST and never imports a Card Source at runtime; `meta` contains only JSON-like literals and simple same-file constants.
 - The card encyclopedia is a second build-time projection: `scripts/build-card-encyclopedia.ts` runs after the language packs and writes content-addressed files under `public/card-encyclopedia/`. It reads published official sources (never community, Workshop, stub or fixture cards) and the scan-card display catalog, and runs no Card Impl. Official entry text references language-pack keys, so those card faces and the encyclopedia share one wording. Scan-card wording lives with the display catalog. The output is public display data with no game state, seat, hand or rule outcome, so the public route and the in-game panel read the same files ([client](client.md)). The file contract is `shared/contract/card-encyclopedia.ts`; display data shared with the boards lives in `shared/projections/`. Tests: `scripts/__tests__/card-encyclopedia-*.test.ts`.
 - `FGH_DECKS_ENABLED` opens the F, G and H decks for dealing and the encyclopedia (ADR 0072); the catalog, lookups and the client manifest include those cards regardless.
+- The W deck holds the minor improvements of Irrigation ([ADR 0073](../adr/0073-irrigation-variant-behind-a-switch.md)), all with `requiresIrrigation`. The catalog, lookups and the client manifest include it; the deal pool and the encyclopedia do not yet. A card without an impl has `implemented: false`. Test: `shared/session/__tests__/irrigation-w-deck.test.ts`.
 - The encyclopedia build uses `CLASSIC_EDITION_ENABLED`. When enabled, it projects the ported Classic Card Definitions into one top-level group and carries each deck code for filtering. Classic text uses the source English when the pack omits it. Card faces and encyclopedia text and search recognize lowercase spellings of known icons on classic cards.
 - Scan cards (`shared/scan-cards/`) are encyclopedia display data, not Card Sources, and never enter a deal pool. Each expansion keeps its cropped illustrations, frames and badges under its own `assets/` directory. The client draws titles and body text on those frames. Card backs stay out of face rendering.
 - `definePlayerActionCard` declares `playerActionCardType`; the deal pool and UI use it rather than card numbers or i18n.

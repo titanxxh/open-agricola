@@ -15,7 +15,7 @@ const playerCounts = [1, 2, 3, 4, 5, 6]
 const unique = (ids: readonly string[]) => [...new Set(ids)].sort()
 
 const publishedIdentities: Record<EncyclopediaSourceKind, string[]> = {
-  card: unique([...minorImprovementCards, ...occupationCards].filter((card) => !isFghDeck(card.deck)).map((card) => card.id)),
+  card: unique([...minorImprovementCards, ...occupationCards].filter((card) => !isFghDeck(card.deck) && !card.requiresIrrigation).map((card) => card.id)),
   major: unique([
     ...standardMajorImprovementIds,
     ...playerCounts.flatMap((count) => [false, true].flatMap((enableFarmersOfTheMoor) =>

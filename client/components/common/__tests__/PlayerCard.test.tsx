@@ -519,6 +519,15 @@ describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
     expect(html).toContain(publicAssetUrl('/assets/moor/minor/M068.png'))
   })
 
+  it('draws a W card with its number and deck letter on blank art instead of asking for a picture', () => {
+    const html = renderToStaticMarkup(<PlayerCard locale="en" cardId="W017_StaffPole" cardType="minor" />)
+
+    expect(html).toContain('data-numbering="W017"')
+    expect(html).toContain('data-deck="W"')
+    expect(html).toContain('clip-path:polygon')
+    expect(html).not.toContain('background-image')
+  })
+
   it('routes all public card art through the pinned source', () => {
     const revised = renderToStaticMarkup(
       <PlayerCard locale="en" cardId="C112_Thresher" cardType="occupation" />,

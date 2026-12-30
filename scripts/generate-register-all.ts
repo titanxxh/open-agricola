@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseCardFile, type CardMeta } from './build-cards-manifest'
 
-const CATALOG_DECKS = ['A', 'B', 'C', 'community', 'D', 'E', 'F', 'G', 'H', 'M'] as const
+const CATALOG_DECKS = ['A', 'B', 'C', 'community', 'D', 'E', 'F', 'G', 'H', 'M', 'W'] as const
 const RUNTIME_DECKS = [...CATALOG_DECKS, '__stubs__'] as const
 const MAJOR_DECK = 'major'
 

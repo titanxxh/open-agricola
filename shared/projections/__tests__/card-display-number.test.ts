@@ -8,6 +8,8 @@ describe('official card display numbers', () => {
     expect(officialCardDisplayNumber('M015_PeatBurnOff')).toBe('M015')
     expect(officialCardDisplayNumber('G004_ExecutiveBoar')).toBe('G004')
     expect(officialCardDeck('H168_Smallholder')).toBe('H')
+    expect(officialCardDisplayNumber('W021_DredgingRights')).toBe('W021')
+    expect(officialCardDeck('W021_DredgingRights')).toBe('W')
   })
 
   it('keeps the classic deck prefix, so a classic card never reads as the revised card of the same number', () => {

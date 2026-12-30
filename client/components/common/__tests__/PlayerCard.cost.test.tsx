@@ -24,6 +24,13 @@ describe.each(['en', 'zh'] as const)('PlayerCard printed costs in %s', locale =>
     expect(costItems(html)).toEqual(expected)
   })
 
+  it('shows a returned card as the alternative to the resources', () => {
+    const html = renderToStaticMarkup(<PlayerCard locale={locale} cardId="W080_FeastOven" cardType="minor" />)
+    expect(costItems(html)).toEqual([{ amount: 3, icon: 'res-icon-clay' }])
+    expect(parse(html).querySelector('.card-cost-return-text')?.textContent)
+      .toMatch(locale === 'en' ? /Return Fireplace\s+or/ : /归还.*或/)
+  })
+
   it('shows cattle and horse costs while omitting zero resources', () => {
     const html = renderToStaticMarkup(<PlayerCard locale={locale} cardId="CUSTOM_AnimalCost" cardType="minor"
       cardMeta={{ id: 'CUSTOM_AnimalCost', name: 'Animal cost', deck: 'CUSTOM', number: 1,

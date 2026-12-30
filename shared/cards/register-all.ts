@@ -1685,6 +1685,13 @@ import { M129_PlowhorseMarket } from './M/M129_PlowhorseMarket'
 import { M130_Nosebag } from './M/M130_Nosebag'
 import { M131_CattleStall } from './M/M131_CattleStall'
 import { STUB_BeforeBakeGainClay } from './__stubs__/STUB_BeforeBakeGainClay'
+import { W017_StaffPole } from './W/W017_StaffPole'
+import { W021_DredgingRights } from './W/W021_DredgingRights'
+import { W054_ArtisansLunch } from './W/W054_ArtisansLunch'
+import { W061_Brushwood } from './W/W061_Brushwood'
+import { W066_CiderCellar } from './W/W066_CiderCellar'
+import { W112_EarlyHarvest } from './W/W112_EarlyHarvest'
+import { W118_Cidery } from './W/W118_Cidery'
 import { Major_ClayOven } from './major/clay-oven'
 import { Major_StoneOven } from './major/stone-oven'
 import { Major_Well } from './major/well'
@@ -3402,6 +3409,13 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'M130_Nosebag': M130_Nosebag.impl,
   'M131_CattleStall': M131_CattleStall.impl,
   'STUB_BeforeBakeGainClay': STUB_BeforeBakeGainClay.impl,
+  'W017_StaffPole': W017_StaffPole.impl,
+  'W021_DredgingRights': W021_DredgingRights.impl,
+  'W054_ArtisansLunch': W054_ArtisansLunch.impl,
+  'W061_Brushwood': W061_Brushwood.impl,
+  'W066_CiderCellar': W066_CiderCellar.impl,
+  'W112_EarlyHarvest': W112_EarlyHarvest.impl,
+  'W118_Cidery': W118_Cidery.impl,
   'Major_ClayOven': Major_ClayOven.impl,
   'Major_StoneOven': Major_StoneOven.impl,
   'Major_Well': Major_Well.impl,

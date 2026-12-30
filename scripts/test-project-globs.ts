@@ -7,6 +7,7 @@ const isInsideWorktree = process.cwd().split(/[\\/]/).includes('.worktree')
 export const SLOW_INCLUDE = [
   'server/__tests__/[A-H][0-9]*_*-session.test.ts',
   'server/__tests__/M[0-9]*_*-session.test.ts',
+  'server/__tests__/W[0-9]*_*-session.test.ts',
 ]
 export const BASE_EXCLUDE = isInsideWorktree
   ? BASE_DEFAULT_EXCLUDE

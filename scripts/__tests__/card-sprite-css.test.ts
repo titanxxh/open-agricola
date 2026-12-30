@@ -25,7 +25,7 @@ describe('card sprite CSS', () => {
       fs.readFileSync(path.resolve(__dirname, '../../public-assets.required.json'), 'utf8'),
     )
 
-    for (const deck of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M']) {
+    for (const deck of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M', 'W']) {
       expect(css, deck).toContain(`.card-deck[data-deck="${deck}"] {`)
     }
     for (const deck of ['C', 'D', 'E', 'F', 'G', 'H']) {
