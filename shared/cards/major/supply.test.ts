@@ -37,6 +37,7 @@ const farmersOfTheMoorMajorStackIds = [
   'Major_Moor_MuseumOfTheMoors',
   'Major_Moor_ForestersLodge',
   'Major_Moor_RidingStables',
+  'Major_Moor_BiogasPlant',
 ]
 
 const createSixPlayerSupplyState = (): Pick<GameState, 'availableMajorImprovements' | 'majorImprovementSupply'> => {
@@ -100,10 +101,10 @@ describe('major improvement supply helper', () => {
       .toEqual(['Major_Well'])
   })
 
-  it('creates the Farmers of the Moor twelve-stack major supply instead of six-player duplicates', () => {
+  it('creates the Farmers of the Moor thirteen-stack major supply instead of six-player duplicates', () => {
     const supply = createMajorImprovementSupply(6, { enableFarmersOfTheMoor: true })!
 
-    expect(supply).toHaveLength(12)
+    expect(supply).toHaveLength(13)
     expect(supply.flatMap((stack) => stack.cardIds).sort()).toEqual([...farmersOfTheMoorMajorStackIds].sort())
     expect(
       sixPlayerDuplicateMajorImprovementIds.every((id) =>

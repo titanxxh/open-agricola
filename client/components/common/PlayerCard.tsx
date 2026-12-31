@@ -41,17 +41,6 @@ type PlayerCardProps = {
   renderText?: (text: string) => ReactNode
 }
 
-type MoorMajorDisplay = {
-  numbering: string
-  imageUrl: string
-}
-
-const getMoorMajorDisplay = (cardId: string): MoorMajorDisplay | undefined => {
-  const numbering = moorMajorDisplayNumber(cardId)
-  const imageUrl = moorMajorArtPath(cardId)
-  return numbering && imageUrl ? { numbering, imageUrl } : undefined
-}
-
 const getCardNumbering = (cardId: string): string => {
   const official = officialCardDisplayNumber(cardId)
   if (official) return official
@@ -195,7 +184,7 @@ export const PlayerCard = ({
   }, [cardId, cardMeta, cardType, locale])
 
   const numbering = cardData?.scanNumber || getCardNumbering(cardId)
-  const moorMajor = cardData?.printedMajor ? getMoorMajorDisplay(cardId) : undefined
+  const moorMajor = cardData?.printedMajor && moorMajorDisplayNumber(cardId)
   const deck = cardData?.scanDeck || getDeckFromId(cardId)
   const runtimeArt = artUrl === undefined ? getCustomCardArtUrl(cardId) : artUrl
   const staticArt = cardData?.artUrl?.startsWith('/card-art/community/')
@@ -211,10 +200,10 @@ export const PlayerCard = ({
       }
     }
     if (cardData?.printedMajor) {
-      const moorDisplay = getMoorMajorDisplay(cardId)
-      if (moorDisplay?.imageUrl) {
+      const moorArt = moorMajorArtPath(cardId)
+      if (moorArt) {
         return {
-          backgroundImage: `url(${publicAssetUrl(moorDisplay.imageUrl)})`,
+          backgroundImage: `url(${publicAssetUrl(moorArt)})`,
           backgroundSize: 'contain',
           backgroundPosition: 'center',
         }

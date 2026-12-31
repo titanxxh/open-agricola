@@ -38,6 +38,13 @@ describe('classic card art', () => {
   })
 })
 
+describe('Biogas Plant card art', () => {
+  it('asks for no picture while the face is missing', () => {
+    expect(officialCardArtPath('Major_Moor_BiogasPlant', 'major')).toBeUndefined()
+    expect(officialCardArtPath('Major_Moor_HeatingOven', 'major')).toBe('/assets/moor/major/M006.png')
+  })
+})
+
 describe('Irrigation card art', () => {
   it('shows no picture of another card while the faces are missing', () => {
     expect(officialCardArtPath('Major_Irrigation_PugMill', 'major')).toBeUndefined()

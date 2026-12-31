@@ -785,6 +785,26 @@ export const majorCardDefinitionsList: readonly (MajorCardDisplay & { kind: 'maj
     "kind": "major"
   },
   {
+    "id": "Major_Moor_BiogasPlant",
+    "name": "Biogas Plant",
+    "deck": "major",
+    "number": 100,
+    "category": "GOODS_PROVIDER",
+    "cost": {
+      "stone": 2,
+      "grain": 1
+    },
+    "vp": 3,
+    "extraVp": true,
+    "requiresFarmersOfTheMoor": true,
+    "desc": [
+      "At any time, you can exchange <GRAIN> for 2 <FUEL>. Return the <GRAIN> to the general supply and put the <FUEL> on this card.",
+      "During Harvest, you can remove any number of <FUEL> from this card and use them to heat your House.",
+      "At the end of the game, you get 1/2/3 <SCORE> for 3/5/7 <FUEL> on this card."
+    ],
+    "kind": "major"
+  },
+  {
     "id": "Major_Moor_HorseSlaughterhouse2",
     "name": "Horse Slaughterhouse",
     "deck": "major",

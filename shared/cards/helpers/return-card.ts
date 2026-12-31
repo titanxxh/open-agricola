@@ -2,6 +2,7 @@ import type { GameState, PlayerState } from '../../contract/types'
 import { returnMajorImprovementToSupply } from '../major/supply'
 import { clearImprovementTypeOverride } from '../../domain/player'
 import { assertImprovementCanLeave } from '../../domain/pledged-improvement'
+import { discardStoredResources } from './card-storage'
 
 export const returnCardToBoard = (
   player: PlayerState,
@@ -13,6 +14,7 @@ export const returnCardToBoard = (
   if (improvementIndex > -1) {
     player.improvements.splice(improvementIndex, 1)
     clearImprovementTypeOverride(player, cardId)
+    discardStoredResources(player, cardId)
     if (state) returnMajorImprovementToSupply(state, cardId)
   }
   if (player.occupationPlayed.includes(cardId)) {

@@ -498,6 +498,19 @@ describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
     expect(html).toContain(publicAssetUrl('/assets/moor/major/M001.png'))
   })
 
+  it('draws the Biogas Plant with the Moor badge and number on blank art', () => {
+    const html = renderToStaticMarkup(
+      <PlayerCard locale="en" cardId="Major_Moor_BiogasPlant" cardType="major" />,
+    )
+
+    expect(html).toContain('data-numbering="M000"')
+    expect(html).toContain('data-moor-major="true"')
+    expect(html).toContain('data-deck="M"')
+    expect(html).toContain('Biogas Plant')
+    expect(html).not.toContain('background-image')
+    expect(html).not.toContain('M000.png')
+  })
+
   it('renders Forester Lodge with public Moor art and terrain icon text', () => {
     const html = renderToStaticMarkup(
       <PlayerCard locale="en" cardId="Major_Moor_ForestersLodge" cardType="major" />,

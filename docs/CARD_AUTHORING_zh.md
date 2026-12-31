@@ -254,7 +254,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 ### 4.12 卡上的资源、动物或作物
 
-- **资源：** `store-on-card` leaf，用 `getStoredResource` 和 `take-from-card` 读回（`E052_Cubbyhole`）。"随时取走卡上的资源"用 `helpers/card-resource-withdrawal.ts` 里的 `cardResourceWithdrawal`（`CWM096_OakCask`）。
+- **资源：** `store-on-card` leaf，用 `getStoredResource` 和 `take-from-card` 读回（`E052_Cubbyhole`）。"随时取走卡上的资源"用 `helpers/card-resource-withdrawal.ts` 里的 `cardResourceWithdrawal`（`CWM096_OakCask`）。卡牌自己的 `exchange` 把产物放到卡上时，由本卡的 `mandatory` `immediatelyAfter` 监听带 `fromPlayerSupply: true` 存入：若写成 flow 的后一步，普通反应待选时产物还在个人供应里，玩家能把它花掉（`Major_Moor_BiogasPlant`）。卡离场时，`returnCardToBoard` 丢弃仍在卡上的资源。
 - **从个人库存存入卡牌**时，给 `store-on-card` 传入 `params: { fromPlayerSupply: true, food: 1 }`（`E027_PiggyBank`）。只传非动物货物，数量须为正整数。该步骤先核对全部数量，再一次转移并发出一条 `resource.moved`。
 - **农场上的资源：** 未使用格子上的一个 token 用 `helpers/farm-token-selection.ts` 里的 `farmTokenSelection`（`CWM064_Bonre`）；每个房间一个标记用 `helpers/room-food-markers.ts` 里的 `roomFoodMarkers`（`CWM071_Cookies`）。
 - **动物：** `meta.animalHolder: true`，并用 `effect.onComputeAnimalZones` 添加一个 `card:<id>` 区域（`B012_Stockyard`）。
@@ -285,6 +285,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 卡自身的费用取决于对局状态 | `impl.getBaseCosts` | `B036_Bottles` |
 | 卡面印着几种费用可选 | `meta.altCosts` | `A004_Baseboards` |
 | "You can use goods from … to pay" | 由 `computeCosts` 返回 `paymentResourceProviders`。行动格库存使用 `consume.type: 'actionSpace'`，玩家卡上的资源计数器使用 `'cardCounter'`。结算时按所选来源扣除库存并记录实际支付的货物 | `B155_ArtTeacher`、[支付](architecture/payment_zh.md) |
+| "Use the <FUEL> on this card to heat your House"，或把其他货物当燃料用 | 同样由 `computeCosts` 返回 `paymentResourceProviders`，监听声明 `actions: ['heating']`。每个货物必须抵付 1 个 `fuel`（`costAmount: 1, paymentAmount: 1`）。供暖对话框为每个来源单独列一行，玩家决定各来源支付多少。卡牌来源只支付房屋的需求，不支付其他卡额外要求的燃料。供暖不读取 `computeCosts` 的其他结果：改变需求的卡声明 `heatingRoomDiscount` 或其他供暖字段 | `Major_Moor_BiogasPlant`、[游戏变体](architecture/shared-other_zh.md#游戏变体) |
 | 以放弃某物换取减费，例如退还房间换免费栅栏 | `computeCosts` 返回一个 `bonuses` 项，其 `choices` 包含表示放弃的 `{ discount: {} }`，并设 `trackChoiceIndex` 与 `choiceAffectsState`；单纯的 `optional` 减免会被当作更贵的付款剪掉。`pay` 的 `after` 监听读取 `bonusChoiceIndex` 后再放弃该物 | `CWM075_Downsizing` |
 | 以退回一张已打出的卡代替全部费用 | `computeCosts` 返回 `returnInstead: { sourceCard, cardIds }`；管线为每张卡给出一种支付方式，退回与建造属于同一次购买。`pay` 监听读取 `returnedCardId` 和 `bonusSources`，记录一次性使用 | `G027_Negotiation` |
 | 存在卡上、圈地时「不花费用」的栅栏 | `getRuleContributions` 返回 `reservedSupply.fence` 和带计数器键的 `fallbackFenceSupply`；圈地在普通库存用完后免费取用它们，打出时授予的圈地也一样。可选的 `before` xor（`reserve-fence-supply` 叶子）让玩家先取卡上的（[payment](architecture/payment_zh.md)） | `E074_AshTrees` |

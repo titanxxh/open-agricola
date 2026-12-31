@@ -1704,6 +1704,7 @@ import { Major_StoneOven2 } from './major/stone-oven'
 import { Major_Joinery2 } from './major/joinery'
 import { Major_Pottery2 } from './major/pottery'
 import { Major_Basket2 } from './major/basketmaker'
+import { Major_Moor_BiogasPlant } from './major/moor-biogas-plant'
 import { Major_Moor_PeatCharcoalKiln } from './major/moor-peat-charcoal-kiln'
 import { Major_Moor_ForestersLodge } from './major/moor-foresters-lodge'
 import { Major_Moor_RidingStables } from './major/moor-riding-stables'
@@ -3428,6 +3429,7 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'Major_Joinery2': Major_Joinery2.impl,
   'Major_Pottery2': Major_Pottery2.impl,
   'Major_Basket2': Major_Basket2.impl,
+  'Major_Moor_BiogasPlant': Major_Moor_BiogasPlant.impl,
   'Major_Moor_PeatCharcoalKiln': Major_Moor_PeatCharcoalKiln.impl,
   'Major_Moor_ForestersLodge': Major_Moor_ForestersLodge.impl,
   'Major_Moor_RidingStables': Major_Moor_RidingStables.impl,

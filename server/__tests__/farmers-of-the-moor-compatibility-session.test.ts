@@ -1260,7 +1260,7 @@ describe('Farmers of the Moor compatibility regressions', () => {
     expect(actionIds).toContain('moor-infirmary')
     expect(actionIds).not.toContain('moor-resource-market-12')
     expect(infirmary?.maxOccupancy).toBeNull()
-    expect(readMajorSupply(state)).toHaveLength(12)
+    expect(readMajorSupply(state)).toHaveLength(13)
     expect(sixPlayerDuplicateMajorImprovementIds.some((id) => majorSupplyIds.includes(id))).toBe(false)
   })
 })

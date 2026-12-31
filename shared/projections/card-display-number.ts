@@ -2,6 +2,7 @@ const OFFICIAL_CARD_ID = /^([A-H]|M|W)(\d{3})(?:_|$)/
 const CLASSIC_CARD_ID = /^(C[A-Z]+)(\d{3})(?:_|$)/
 
 const MOOR_MAJOR_DISPLAY_NUMBERS: Readonly<Record<string, string>> = {
+  Major_Moor_BiogasPlant: 'M000',
   Major_Moor_HorseSlaughterhouse1: 'M001',
   Major_Moor_HorseSlaughterhouse2: 'M002',
   Major_Moor_Cookhouse1: 'M003',

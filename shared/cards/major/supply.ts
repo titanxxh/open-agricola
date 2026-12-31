@@ -52,6 +52,7 @@ const farmersOfTheMoorMajorSupplyTemplate: readonly MajorSupplyStack[] = [
   { stackId: 'moor-well', familyId: 'well', visibleId: 'Major_Well', cardIds: ['Major_Well', 'Major_Moor_VillageChurch'] },
   { stackId: 'moor-slot-1', familyId: 'moor-slot-1', visibleId: 'Major_Moor_PeatCharcoalKiln', cardIds: ['Major_Moor_PeatCharcoalKiln', 'Major_Moor_MuseumOfTheMoors'] },
   { stackId: 'moor-slot-2', familyId: 'moor-slot-2', visibleId: 'Major_Moor_ForestersLodge', cardIds: ['Major_Moor_ForestersLodge', 'Major_Moor_RidingStables'] },
+  { stackId: 'moor-slot-3', familyId: 'moor-slot-3', visibleId: 'Major_Moor_BiogasPlant', cardIds: ['Major_Moor_BiogasPlant'] },
 ]
 
 type CanonicalMajorStack = {
