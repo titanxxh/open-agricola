@@ -614,6 +614,9 @@ export const executeExchangeBatch = ({
 const isBasicFoodConversion = (trade: Trade): boolean =>
   (trade.sourceId ?? trade.source) === BASIC_CONVERSION_SOURCE_ID && (trade.to.food ?? 0) > 0
 
+const matchesTradeIds = (trade: Trade, tradeIds?: string[]) =>
+  !tradeIds?.length || tradeIds.includes(trade.sourceId ?? trade.source ?? '')
+
 const buildExchangeOptions = (
   player: PlayerState,
   tradeIds?: string[],
@@ -649,6 +652,7 @@ const buildExchangeOptions = (
   const options: ActionChoiceOption[] = []
   for (let i = 0; i < trades.length; i++) {
     const trade = trades[i]
+    if (!matchesTradeIds(trade, tradeIds)) continue
     if (!isTradeAllowed(trade, state, player, actionContext) || !canAffordTrade(player, trade, 1, state)) continue
     const sourceId = trade.sourceId ?? trade.source
     const contextMax = sourceId ? maxTradeTimesBySourceId?.[sourceId] : undefined
@@ -685,10 +689,7 @@ const exchangeMenuOptions = (
   state: GameState, player: PlayerState, actionContext?: Record<string, unknown>, actionHooks?: ActionHookRegistry,
 ) => {
   const ids = actionContext?.tradeIds as string[] | undefined
-  const { options } = buildExchangeOptions(player, ids, state, readMaxTradeTimesBySourceId(actionContext), actionContext, actionHooks)
-  return ids?.length
-    ? options.filter(option => option.value === 'cancel' || (option.sourceCard && ids.includes(option.sourceCard)))
-    : options
+  return buildExchangeOptions(player, ids, state, readMaxTradeTimesBySourceId(actionContext), actionContext, actionHooks).options
 }
 
 const resolveExchangeChoice = (
@@ -707,7 +708,7 @@ const resolveExchangeChoice = (
   const animalPaymentPreference = readAnimalPaymentPreference(actionContext)
   const { trades, harvestRounds } = buildExchangeOptions(player, tradeIds, state, maxTradeTimesBySourceId, actionContext, actionHooks)
   const allowedTrade = (trade: Trade): boolean => isTradeAllowed(trade, state, player, actionContext)
-    && (!tradeIds?.length || tradeIds.includes(trade.sourceId ?? trade.source ?? ''))
+    && matchesTradeIds(trade, tradeIds)
   if (choice.startsWith('bulk:')) {
     const payload = choice.replace('bulk:', '').trim()
     if (!payload) return { type: 'ok' }
@@ -809,10 +810,7 @@ export const anytimeExchangeAction: ActionDefinition = {
     }
     const directTrade = readDirectTrade(ctx?.actionContext)
     if (directTrade) return isTradeAllowed(directTrade, state, player, ctx?.actionContext) && canAffordTrade(player, directTrade, 1, state)
-    const tradeIds = (ctx?.actionContext as { tradeIds?: string[] } | undefined)?.tradeIds
-    const maxTradeTimesBySourceId = readMaxTradeTimesBySourceId(ctx?.actionContext)
-    return buildExchangeOptions(player, tradeIds, state, maxTradeTimesBySourceId, ctx?.actionContext, ctx?.actionHooks)
-      .options.some((option) => option.value !== 'cancel')
+    return exchangeMenuOptions(state, player, ctx?.actionContext, ctx?.actionHooks).some(option => option.value !== 'cancel')
   },
   execute: ({ state, player, actionContext, eventSink, actionHooks }) => {
     if (actionContext?.submittedExchangeBatch) {

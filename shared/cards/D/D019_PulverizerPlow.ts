@@ -3,6 +3,7 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookResult } from '../../actions/hooks'
 import { canStartAfterFee } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
+import { returnToSpaceLeaf } from '../helpers/pay-gain-node'
 
 const CARD_ID = 'D019_PulverizerPlow'
 const listener: CardListenerRegistration = {
@@ -19,12 +20,7 @@ const listener: CardListenerRegistration = {
         type: 'seq',
         optional: true,
         children: [
-          {
-            type: 'leaf',
-            actionId: 'return-to-space',
-            params: { clay: 1 },
-            sourceCard: CARD_ID,
-          },
+          returnToSpaceLeaf({ cardId: CARD_ID, targetSpaceId: context.space.id, cost: { clay: 1 } }),
           {
             type: 'leaf',
             actionId: 'plow',

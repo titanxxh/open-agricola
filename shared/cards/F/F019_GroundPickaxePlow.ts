@@ -10,6 +10,7 @@ import type { ActionFlow } from '../../contract/types'
 import { getActionDefinition } from '../../actions/index'
 import { isActionDoableInFlowContext } from '../../actions/flow'
 import { plowAction } from '../../actions/effects/plow'
+import { returnToSpaceLeaf } from '../helpers/pay-gain-node'
 
 const CARD_ID = 'F019_GroundPickaxePlow'
 
@@ -23,7 +24,7 @@ const offer = (ctx: CardListenerContext, first?: string): ActionFlow | undefined
   const neighbors = getAdjacentBoardActionSpaceIds(state, space.id)
   const children = state.actionSpaces.filter(a => neighbors.includes(a.id) && a.id !== first).map((a): ActionFlow => ({
     type: 'seq', choiceLabelKey: a.nameKey, children: [
-      { type: 'leaf', actionId: 'return-to-space', sourceCard: CARD_ID, params: { wood: 1 }, actionContext: { targetSpaceId: a.id } },
+      returnToSpaceLeaf({ cardId: CARD_ID, targetSpaceId: a.id, cost: { wood: 1 } }),
       ...(first ? [] : [
         { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-flag', flag: true } },
         { type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-extra-data', key: 'first', value: a.id } },

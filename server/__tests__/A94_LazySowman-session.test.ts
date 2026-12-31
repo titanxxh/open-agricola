@@ -1,8 +1,10 @@
-import { describe, expect, it, afterEach } from 'vitest'
+import { describe, expect, it, afterEach, onTestFinished } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
-import { setWorkersAtHome, workersAvailable } from '../../shared/domain/player'
+import { createWorkSession } from './_helpers/session-fixtures'
+import { resolveNonSkipChoice } from './_helpers/trigger-select'
+import { setActiveWorkerCount, setWorkersAtHome, workersAvailable } from '../../shared/domain/player'
 
 import '../../shared/cards/A/A094_LazySowman'
 import '../../shared/cards/C/C151_SowingDirector'
@@ -84,17 +86,50 @@ describe('A094_LazySowman session', () => {
     expect(resp.state.actionSpaces.find((space) => space.id === 'day-laborer')?.takenBy.some((t) => t.playerId === resp.state.players[1]!.id)).toBe(true)
   })
 
-  it('blocks after placement when no worker remains for the replacement until undo', () => {
-    const session = setup({ withCard: true, workersAvailable: 1 })
-
-    expect(session.getActionAvailability(0)['grain-utilization']).toBe(true)
-    let resp = session.takeAction(0, 'grain-utilization')
-    expect(resp.ok).toBe(true)
-    expect(resp.interaction.request.kind).toBe('engine-blocked')
-    resp = session.undoAction(0)
-    expect(resp.ok).toBe(true)
+  it('rejects the last placement when neither sowing nor baking is possible', () => {
+    const session = setup({ workersAvailable: 1 })
+    expect(session.getActionAvailability(0)['grain-utilization']).toBe(false)
+    const resp = assertRejectedUnchanged(session, () => session.takeAction(0, 'grain-utilization'))
     expect(workersAvailable(resp.state, resp.state.players[0]!)).toBe(1)
     expect(resp.state.players[0]!.cardStates?.A094_LazySowman).toBeUndefined()
+  })
+
+  it.each([2, 3])('reserves the person being placed by Spin Doctor with %i people', count => {
+    const session = createWorkSession({
+      seed: 77,
+      options: { playerCount: 4 },
+      configure(state) {
+        state.round = 14
+        const player = state.players[0]!
+        player.occupationPlayed = ['D151_SpinDoctor', CARD_ID]
+        setActiveWorkerCount(player, count)
+        state.actionSpaces.find(space => space.id === 'traveling-players')!.resources.food = 1
+      },
+    })
+    onTestFinished(() => session.dispose())
+    const placement = resolveNonSkipChoice(session, session.takeAction(0, 'traveling-players'))
+    expect(placement.interaction.promptKey).toBe('ui.interactionPlaceFarmerExtra')
+    const spaces = placement.interaction.request.options!.map(option => option.value)
+    if (count === 2) {
+      expect(spaces).not.toContain('grain-utilization')
+      assertRejectedUnchanged(session, () => session.resolveChoice(0, 'grain-utilization'))
+      return
+    }
+    expect(spaces).toContain('grain-utilization')
+    const extra = acceptReplacement(session, session.resolveChoice(0, 'grain-utilization'))
+    expect(extra.interaction.promptKey).toBe('ui.interactionPlaceFarmerExtra')
+    const done = session.resolveChoice(0, 'day-laborer')
+    expect(done.ok, done.error).toBe(true)
+    expect(workersAvailable(done.state, done.state.players[0]!)).toBe(0)
+  })
+
+  it('still lets the last person sow normally without offering another placement', () => {
+    const session = setup({ workersAvailable: 1, grain: 1 })
+    expect(session.getActionAvailability(0)['grain-utilization']).toBe(true)
+    const resp = session.takeAction(0, 'grain-utilization')
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.interaction).toMatchObject({ promptKey: 'ui.interactionSowSelect' })
+    expect(workersAvailable(resp.state, resp.state.players[0]!)).toBe(0)
   })
 
   it('offers normal sow and replacement when sow can already be executed', () => {
@@ -216,8 +251,10 @@ describe('ae-negative-12-replacement', () => {
   })
   it('A094 N3 no remaining worker cannot materialize another person', () => {
     const session = setup(LAZY); turn(session, 0, 'grain-seeds'); turn(session, 1, 'day-laborer'); ready(session, 0)
-    const response = ok(session.takeAction(0, 'grain-utilization')); assert.equal(response.interaction.stateId === 'wait' ? response.interaction.request.kind : '', 'engine-blocked'); assert.equal(workersAvailable(response.state, response.state.players[0]!), 0)
-    const undone = ok(session.undoAction()); assert.equal(workersAvailable(undone.state, undone.state.players[0]!), 1); save('A094-N3', { response, undone, limitation: 'Admission allowed then current-step engine-blocked under ADR0015; no extra person exists' })
+    assert.equal(session.getActionAvailability(0)['grain-utilization'], false)
+    const response = assertRejectedUnchanged(session, () => session.takeAction(0, 'grain-utilization'))
+    assert.equal(workersAvailable(response.state, response.state.players[0]!), 1)
+    save('A094-N3', response)
   })
   it('A094 N4 restricted Chief Forester Sow cannot be replaced by extra placement', () => {
     const session = setup(LAZY, state => { state.players[0]!.occupationPlayed.push('A115_ChiefForester'); state.players[0]!.resources.grain = 1; state.players[0]!.fields = [{ row: 0, col: 1, stacks: [] }] })

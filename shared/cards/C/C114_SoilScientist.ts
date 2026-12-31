@@ -19,12 +19,14 @@ const listener: CardListenerRegistration = {
     if (isClay) {
       return returnToSpaceThenGainFlow({
         cardId: CARD_ID,
+        targetSpaceId: context.space.id,
         cost: { stone: 1 },
         gain: { grain: 2 },
       })
     } else {
       return returnToSpaceThenGainFlow({
         cardId: CARD_ID,
+        targetSpaceId: context.space.id,
         cost: { clay: 2 },
         gain: { vegetable: 1 },
       })

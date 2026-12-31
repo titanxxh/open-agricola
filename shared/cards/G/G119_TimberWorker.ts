@@ -10,8 +10,8 @@ const listener: CardListenerRegistration = {
   cardIds: [CARD_ID],
   phases: ['immediatelyAfter'],
   actionSpaces: 'all',
-  handler: ({ player }) => player.resources.food >= 1
-    ? returnToSpaceThenGainFlow({ cardId: CARD_ID, cost: { food: 1 }, gain: { wood: 1 } })
+  handler: ({ player, space }) => player.resources.food >= 1
+    ? returnToSpaceThenGainFlow({ cardId: CARD_ID, targetSpaceId: space.id, cost: { food: 1 }, gain: { wood: 1 } })
     : undefined,
 }
 

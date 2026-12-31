@@ -17,6 +17,7 @@ const listener: CardListenerRegistration = {
     if (!isWoodAccumulationSpace(context.space)) return
     return returnToSpaceThenGainFlow({
       cardId: CARD_ID,
+      targetSpaceId: context.space.id,
       cost: { wood: 2 },
       gain: { food: 3 },
       choiceLabelKey: 'cards.A056_Basket.name',

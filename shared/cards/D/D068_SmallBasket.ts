@@ -1,7 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
-import { payLeaf, gainLeaf } from '../helpers/pay-gain-node'
+import { payLeaf, gainLeaf, returnToSpaceLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'D068_SmallBasket'
@@ -12,31 +12,14 @@ const listener: CardListenerRegistration = {
   actionSpaces: 'all',
   handler: (context: CardListenerContext): ActionHookResult | void => {
     if (context.space?.id !== 'reed-bank') return
-    const playerCount = context.state.players.length
-    if (playerCount >= 4) {
-      return {
-        flow: {
-          type: 'seq',
-          optional: true,
-          children: [
-            {
-              type: 'leaf',
-              actionId: 'return-to-space',
-              params: { reed: 1 },
-              sourceCard: CARD_ID,
-            },
-            gainLeaf(CARD_ID, { vegetable: 1 }),
-          ],
-        },
-        sourceCard: CARD_ID,
-      }
-    }
     return {
       flow: {
         type: 'seq',
         optional: true,
         children: [
-          payLeaf({ cardId: CARD_ID, cost: { reed: 1 } }),
+          context.state.players.length >= 4
+            ? returnToSpaceLeaf({ cardId: CARD_ID, targetSpaceId: context.space.id, cost: { reed: 1 } })
+            : payLeaf({ cardId: CARD_ID, cost: { reed: 1 } }),
           gainLeaf(CARD_ID, { vegetable: 1 }),
         ],
       },

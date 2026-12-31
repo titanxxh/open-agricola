@@ -101,6 +101,28 @@ describe('G151 Building Planner', () => {
     s.withCtx(() => expect(getOwnOrdinaryFenceReserveCount(s.state.players[0]!)).toBe(11))
   })
 
+  it.each([2, 5])('checks the round 8 discount together with %i free fences from Ash Trees', stored => {
+    const { s } = play(7, player => {
+      player.pastures = []
+      player.resources.wood = 0
+      player.minorPlayed = ['E074_AshTrees']
+      player.cardStates.E074_AshTrees = { counters: { fences: stored } }
+    })
+    const next = endRound(s, ({ request, playerIndex }, session) => {
+      if (request.kind === 'farm-select') {
+        return session.commitSelectionChoice(playerIndex, { edges: ['H-0-2', 'H-1-2', 'V-0-2', 'V-0-3'] })
+      }
+      const option = request.options?.find(o => !o.disabled && (o.sourceCard === id
+        || (o.effectPreview?.kind === 'fenceReserve' && o.effectPreview.amount === 3)))
+      return option && session.resolveChoice(playerIndex, option.value)
+    })
+    expect(next.state.round).toBe(8)
+    const owner = next.state.players[0]!
+    expect(owner.fenceSegments).toHaveLength(stored === 5 ? 4 : 0)
+    expect(owner.resources.wood).toBe(0)
+    expect(owner.cardStates.E074_AshTrees?.counters?.fences).toBe(2)
+  })
+
   it('accepts no fence build other than exactly four fences', () => {
     const { s } = play(7)
     expect(() => startNextRound(s, { edges: ['H-2-1', 'H-2-2', 'H-3-1', 'H-3-2', 'V-2-1', 'V-2-3'] })).toThrow('Round-end command failed')

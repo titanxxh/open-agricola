@@ -3,6 +3,7 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookResult } from '../../actions/hooks'
 import type { CardImpl } from '../registry'
 import { canStartAfterFee } from '../helpers/granted-action'
+import { returnToSpaceLeaf } from '../helpers/pay-gain-node'
 
 const CARD_ID = 'B017_ForestPlow'
 const isWoodAccumulationSpace = (space: CardListenerContext['space']): boolean =>
@@ -21,12 +22,7 @@ const listener: CardListenerRegistration = {
         type: 'seq',
         optional: true,
         children: [
-          {
-            type: 'leaf',
-            actionId: 'return-to-space',
-            params: { wood: 2 },
-            sourceCard: CARD_ID,
-          },
+          returnToSpaceLeaf({ cardId: CARD_ID, targetSpaceId: context.space.id, cost: { wood: 2 } }),
           {
             type: 'leaf',
             actionId: 'plow',

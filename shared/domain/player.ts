@@ -1,6 +1,6 @@
 import type { GameState, PlayerState, Worker } from '../contract/types'
-import { getCardHeldWorkerIds } from '../cards/helpers/card-held-workers'
-import { findActionSpaceById, findActionSpaceByWorker } from './space'
+import { getCardHeldWorkerIds, getWorkersHeldOnCard, holdWorkersOnCard } from '../cards/helpers/card-held-workers'
+import { findActionSpaceById, findActionSpaceByWorker, releaseWorkerFromBoard } from './space'
 
 export type PlayerQueryState = Pick<GameState, 'players'>
 
@@ -105,6 +105,16 @@ export const smallestAvailableWorker = (
 
 export const findFirstNewborn = (p: PlayerState): Worker | null =>
   p.workers.find(w => w.isActive && w.isNewborn) ?? null
+
+export const promoteNewborn = (state: GameState, player: PlayerState, worker: Worker): void => {
+  if (!worker.isActive || !worker.isNewborn) return
+  worker.isNewborn = false
+  releaseWorkerFromBoard(state, player.id, worker.id)
+  for (const cardId of Object.keys(player.cardStates ?? {})) {
+    const held = getWorkersHeldOnCard(player, cardId)
+    if (held.includes(worker.id)) holdWorkersOnCard(player, cardId, held.filter(id => id !== worker.id))
+  }
+}
 
 export const activateSmallestInactive = (p: PlayerState): Worker | null => {
   const next = inactiveWorkersInSupply(p)[0]

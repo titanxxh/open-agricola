@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { GameSession } from '../game/authoritative-session'
 import type { PlayerState } from '../../shared/contract/types'
 import { createWorkSession, forkSession } from './_helpers/session-fixtures'
+import { sessionOptions } from './_helpers/card-regression-session'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 
 const CARD_ID = 'A170_Hayward'
@@ -62,6 +63,35 @@ describe('A170 Hayward', () => {
     const session = setup(3)
 
     expect(findHaywardAnytime(session)).toBeUndefined()
+  })
+
+  it.each([2, 5])('offers the anytime build with no wood and lets the owner choose four of five Ash Trees fences (%i players)', playerCount => {
+    const session = setup(0, owner => {
+      owner.minorPlayed = ['E074_AshTrees']
+      owner.cardStates.E074_AshTrees = { counters: { fences: 5 } }
+    }, playerCount)
+    const action = findHaywardAnytime(session)
+    expect(action).toBeDefined()
+    const offer = session.takeAnytimeAction(0, action!.id)
+    const four = sessionOptions(offer).find(o => o.effectPreview?.kind === 'fenceReserve' && o.effectPreview.amount === 4)
+    expect(four).toBeDefined()
+    const select = session.resolveChoice(0, four!.value)
+    expect(select.interaction).toMatchObject({ request: { kind: 'farm-select' } })
+    const built = session.commitSelectionChoice(0, { edges: fenceEdgesForTile(0, 1) })
+    expect(built.ok, built.error).toBe(true)
+    const owner = built.state.players[0]!
+    expect(owner.fenceSegments).toHaveLength(4)
+    expect(owner.resources.wood).toBe(0)
+    expect(owner.cardStates.E074_AshTrees?.counters?.fences).toBe(1)
+  })
+
+  it('does not offer a first pasture with only three Ash Trees fences and no wood', () => {
+    const session = setup(0, owner => {
+      owner.minorPlayed = ['E074_AshTrees']
+      owner.cardStates.E074_AshTrees = { counters: { fences: 3 } }
+    }, 2)
+    expect(findHaywardAnytime(session)).toBeUndefined()
+    assertRejectedUnchanged(session, () => session.takeAnytimeAction(0, 'A170-hayward-anytime-fence'))
   })
 
   it.each([1, 3])('cannot use Hedge Keeper to open the anytime build with %i wood', wood => {

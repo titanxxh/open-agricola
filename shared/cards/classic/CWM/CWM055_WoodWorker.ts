@@ -11,9 +11,9 @@ const cardImpl = {
       cardIds: [CARD_ID],
       phases: ['after'],
       actionSpaces: 'all',
-      handler: ({ player }) =>
+      handler: ({ player, space }) =>
         player.resources.food > 0
-          ? returnToSpaceThenGainFlow({ cardId: CARD_ID, cost: { food: 1 }, gain: { wood: 1 } })
+          ? returnToSpaceThenGainFlow({ cardId: CARD_ID, targetSpaceId: space.id, cost: { food: 1 }, gain: { wood: 1 } })
           : undefined,
     },
     {

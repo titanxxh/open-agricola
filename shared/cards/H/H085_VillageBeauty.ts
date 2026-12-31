@@ -13,7 +13,7 @@ const cardImpl = {
     id: CARD_ID + '-grow', cardIds: [CARD_ID], actions: ['anytime'], phases: ['anytime'],
     handler: ctx => {
       const cost = { food: 3 }
-      const actionContext = { holdNewbornOnCard: CARD_ID }
+      const actionContext = ctx.state.roundPhase === 'work' ? { holdNewbornOnCard: CARD_ID } : {}
       if (!evaluateWithReservedResources(ctx.state, ctx.player, cost, (state, player) => isActionDoableInFlowContext({
         state, player, actionHooks: ctx.actionHooks, space: ctx.space, actionContext, sourceCard: CARD_ID,
         actionId: familyGrowthAction.id, action: familyGrowthAction, resolveAction: getActionDefinition,

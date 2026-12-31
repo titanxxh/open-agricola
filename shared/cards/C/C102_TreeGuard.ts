@@ -15,6 +15,7 @@ const listener: CardListenerRegistration = {
     if ((gainPerRound.wood ?? 0) <= 0) return
     return returnToSpaceThenGainFlow({
       cardId: CARD_ID,
+      targetSpaceId: context.space.id,
       cost: { wood: 4 },
       gain: { stone: 2, clay: 1, reed: 1, grain: 1 },
     })

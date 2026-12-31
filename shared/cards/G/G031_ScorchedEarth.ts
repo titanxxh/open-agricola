@@ -1,5 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
+import { readFenceActionPolicy } from '../../actions/effects/fencing'
+import { positionKey } from '../../domain/farm'
 import { computeFencedRegions } from '../../domain/farmyard'
 
 const CARD_ID = 'G031_ScorchedEarth'
@@ -8,7 +10,12 @@ const cardImpl = {
   prerequisiteCheck: (_, state) => !!state && state.round <= 3,
   listeners: [{
     id: CARD_ID, cardIds: [CARD_ID], actions: ['fence'], phases: ['computeCosts'], fenceCostVariesBy: 'pasture',
-    handler: ({ player, params }) => {
+    handler: ({ player, params, actionContext }) => {
+      const policy = readFenceActionPolicy(actionContext)
+      if (policy.suppressTerrainRegions && policy.allowedNewRegionTiles) {
+        const terrain = new Set((player.farmTerrain ?? []).map(positionKey))
+        if (policy.allowedNewRegionTiles.every(tile => terrain.has(positionKey(tile)))) return
+      }
       const edges = new Set(player.fenceSegments.map(s => s.edge))
       const before = computeFencedRegions(edges, player).filter(r => r.fenced).length
       for (const list of [params?.newFenceEdges, params?.newPalisadeEdges]) {

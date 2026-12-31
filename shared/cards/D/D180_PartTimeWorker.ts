@@ -2,7 +2,7 @@ import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
 import type { ActionFlow, Resource } from '../../contract/types'
-import { gainLeaf } from '../helpers/pay-gain-node'
+import { gainLeaf, returnToSpaceLeaf } from '../helpers/pay-gain-node'
 import { isSpaceUseCollection } from '../helpers/partial-take'
 import { sumActionSpaceMovedToTriggerPlayerFromSpace } from '../helpers/event-provenance'
 import type { CardImpl } from '../registry'
@@ -42,13 +42,7 @@ const returnThenGainFlow = (
 ): ActionFlow => ({
   type: 'seq',
   children: [
-    {
-      type: 'leaf',
-      actionId: 'return-to-space',
-      params: returned,
-      actionContext: { targetSpaceId: spaceId },
-      sourceCard: CARD_ID,
-    },
+    returnToSpaceLeaf({ cardId: CARD_ID, targetSpaceId: spaceId, cost: returned }),
     gainLeaf(CARD_ID, gain),
   ],
 })

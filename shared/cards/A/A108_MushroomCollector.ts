@@ -17,6 +17,7 @@ const mushroomCollectorImmediatelyAfterListener: CardListenerRegistration = {
     if (!isWoodAccumulationSpace(context.space)) return
     return returnToSpaceThenGainFlow({
       cardId: CARD_ID,
+      targetSpaceId: context.space.id,
       cost: { wood: 1 },
       gain: { food: 2 },
       choiceLabelKey: 'occupations.A108_MushroomCollector.name',
