@@ -24,9 +24,10 @@
 - **Identity（身份）。** 卡用坐标记住农场上的东西：一个格子或一段围栏。`pasture.id` 按位置生成，围栏变化时会重新编号；数组下标也会移动（`CWM074_Donkey`）。读取自己的标记时，卡要确认被标记的东西仍然在（`CWM005_BeeKeeper`）。见 [domain](architecture/domain_zh.md) 的"农场"段。
 - **Pasture animals（牧场动物）。** 卡通过 `getPastureAnimalCounts()` 读取牧场里的动物种类，不读 `pasture.animalType`；多种动物共处时它为 null（`B168_PastureMaster`）。见 [ADR 0056](adr/0056-pastures-retain-counts-per-species.md)。
 - **Edition（版本）。** 新旧版卡牌同在一局时，卡仍然正确，版本差异由卡自己声明；没有规则读取对局的 Card Edition（[ADR 0050](adr/0050-rules-code-does-not-assume-one-card-edition.md)）。
+- **Game Variants（游戏变体）。** 变体会增加货物、动物、作物、计分类别和获得货物的方式。卡对每一项都调用公共函数，不自己写清单或判断：任意货物用 `goodsForState(state)`（`C104_Collector`）；任意动物用 `animalKeysForState(state)`（`G167_BargainingHarvester`）；最高 4 分的计分类别用 `isFourPointCategory`、`scoringCategoryOptions`（`G135_Capitalist`）；田地阶段是否会有效果用 `hasFieldPhaseYield(player)`（`E025_BumperCrop`）；从行动格获得的货物用 `givingSpaceId(event)`、`sumGoodsGivenBySpace(context, resource)`（`B015_CarpentersBench`、`H157_Dancer`），而卡面写「拿取」（take）时只算原来放在格上的货物（`D146_Porter`）。个人供应中的作物是谷物、蔬菜和 `fruit`（`H100_ChoirBoy`）；`FIELD_CROPS` 列的是可以播种的东西。见 [ADR 0073](adr/0073-irrigation-variant-behind-a-switch.md)。
 - **Supply limits（供应上限）。** 围栏和马厩的上限来自 supply token helper 和支付管线，例如 `getAvailableStableSupplyCount()`。见 [payment](architecture/payment_zh.md) 的 supply token 段。
-- **Pledged improvements（典当改良）。** 归还、交换或移除改良的来源，在提供选项前用 `isImprovementPledged()` 排除典当改良，包括它自己这张卡（`C060_SmallPottersOven`、`CWM102_Ram`、`M032_PeatHut`）。牌面规定无论如何都会自行离场的卡声明 `passesOnFromPlay`，不能被典当（`M102_SavingsDeposit`）。`returnCardToBoard`、`swap-improvement-with-board`、`pass-minor-card-to-left` 和直接移除都会断言这一点（[ADR 0058](adr/0058-a-pledge-belongs-to-the-pledged-improvement.md)）。门禁：`shared/actions/effects/__tests__/pledge-improvement.test.ts`。
-- **Card text（卡面文字）。** `meta.cost`、`vp`、`prerequisite` 和 `passing` 以 `artUrl` 的牌图为准，不取自参考实现或备份分支。`meta.desc` 把资源、动物、地形和分数写成图标 token（`<FOOD>`、`bonus <SCORE>`），把确切的行动、行动格和卡牌名称写成 `__Name__`。见 [cards：Card Source](architecture/cards_zh.md#card-source-与投影)。门禁：`scripts/__tests__/card-description-icons.test.ts` 和 `card-description-double-underscore.test.ts`。
+- **Pledged improvements（典当改良）。** 归还、交换或移除改良的来源，只提供 `canImprovementLeave()` 允许的改良（`G027_Negotiation`、`H036_MadonnaStatue`），包括它自己这张卡（`C060_SmallPottersOven`、`CWM102_Ram`、`M032_PeatHut`）：典当改良和已放置的 Irrigation 磨坊都留在场上。牌面规定无论如何都会自行离场的卡声明 `passesOnFromPlay`，不能被典当（`M102_SavingsDeposit`）。`returnCardToBoard`、`swap-improvement-with-board`、`pass-minor-card-to-left` 和直接移除都会断言这一点（[ADR 0058](adr/0058-a-pledge-belongs-to-the-pledged-improvement.md)、[ADR 0073](adr/0073-irrigation-variant-behind-a-switch.md)）。门禁：`shared/actions/effects/__tests__/pledge-improvement.test.ts`。
+- **Card text（卡面文字）。** `meta.cost`、`vp`、`prerequisite` 和 `passing` 以印刷卡牌为准（来源见 §1），不取自参考实现或备份分支。F、G、H 和 W 牌组的 `meta` 已是印刷数据，新增或修改 impl 时保留它（[ADR 0072](adr/0072-fgh-decks-behind-a-switch.md)、[ADR 0073](adr/0073-irrigation-variant-behind-a-switch.md)）。`meta.desc` 把资源、动物、地形和分数写成图标 token（`<FOOD>`、`bonus <SCORE>`），把确切的行动、行动格和卡牌名称写成 `__Name__`。见 [cards：Card Source](architecture/cards_zh.md#card-source-与投影)。门禁：`scripts/__tests__/card-description-icons.test.ts` 和 `card-description-double-underscore.test.ts`。
 - **No comments（无注释）。** 卡文件不写注释：裁定或理由写进 ADR，权宜实现开 issue（[ADR 0061](adr/0061-source-code-carries-no-comments.md)）。门禁：`pnpm run lint`（`comments/no-comments`）。
 - **Evidence（证据）。** 卡有一个正例测试（效果触发）和一个反例测试（效果不得触发）（§5、[CARD_TEST_TEMPLATE](CARD_TEST_TEMPLATE_zh.md)）。
 
@@ -39,14 +40,15 @@
 - 后续选择使用现有的 optional 节点、trigger-select 和 continuation；
 - 不改核心路径，例如 `shared/actions/effects/pay.ts`、`shared/actions/effects/improvement.ts`、`shared/session/session-core.ts` 或 `server/game/authoritative-session.ts`，也不新增 hook 点、phase、action 或引擎节点。
 
-卡需要上述任何一种核心改动，或者需要 §4、module 文档和现有卡都不提供的机制时，它**需要平台改动（needs a platform change）**。报告缺失的 seam，并附证据：查过的文件和符号、最接近的现有卡、它表达不了什么。平台改动若给共享数据新增一个值或状态，例如新的作物种类、可为 null 的字段或锁定标记，先用 `rg` 列出该字段或字面量的全部读取方，包括客户端草稿 hook 和 `shared/session/farm-choice-validation.ts`；逐个更新或说明为何不受影响，并把清单写进 PR 描述（#2059、#2060、#2066）。盘点中发现改动之前就已出错的读取方，在清单里标为既有问题，并链接另开的修复它的 `fix:` PR；平台 PR 不把这项修复并进来。
+卡需要上述任何一种核心改动，或者需要 §4、module 文档和现有卡都不提供的机制时，它**需要平台改动（needs a platform change）**。报告缺失的 seam，并附证据：查过的文件和符号、最接近的现有卡、它表达不了什么。平台改动要做成任何卡都能声明的扩展点，不是只为一张卡加的字段或分支。先扩展同类的现有扩展点；多张卡都能用于同一步时，由玩家选择。供暖就这样使用卡上的燃料，通过 `paymentResourceProviders`（`Major_Moor_BiogasPlant`，#2452）。平台改动若给共享数据新增一个值或状态，例如新的作物种类、可为 null 的字段或锁定标记，先用 `rg` 列出该字段或字面量的全部读取方，包括客户端草稿 hook 和 `shared/session/farm-choice-validation.ts`；逐个更新或说明为何不受影响，并把清单写进 PR 描述（#2059、#2060、#2066）。盘点中发现改动之前就已出错的读取方，在清单里标为既有问题，并链接另开的修复它的 `fix:` PR；平台 PR 不把这项修复并进来。
 
 卡面文字没有说清时机、由谁选择或某个边界情况，而 §3 的规则也定不下来时，它**需要更多信息（needs more information）**。提一个准确的问题。
 
 提问之前，能联网的仓库 agent 先查下列规则来源，引用所依据的原文并写明版本，非官方来源要标注为非官方。权威顺序依次为：卡面文字与图标；出版方规则书、勘误与裁定；记录在 issue 和[实现现状文档](card_implementation_status_zh.md)中的维护者决定。参考实现只是实现证据。同一张卡的旧版（2007/2009）与修订版（2016/2018）文字可能不同：2009 版“直播”只在计分时不算田，修订版 `M111_NoTillFarming` 则任何时候都不算田。以卡牌 ID 对应的版本为准。
 
 - 修订版基础规则书及附录：<https://www.lookout-spiele.de/upload/en_agricolare.html_Rules_Agricola-RE_EN.pdf>、<https://www.lookout-spiele.de/upload/en_agricolare.html_Appendix_Agricola-RE_EN.pdf>。泥沼 2018：<https://www.lookout-spiele.de/upload/en_agricolare_farmers_re.html_Rules_Agricola-RE-Farmers_EN.pdf>。旧版基础规则书（2008）：<https://www.lookout-spiele.de/upload/de_agricola.html_Rules_Agricola_EN.pdf>。PDF 用 `pdftotext -layout` 提取。
-- 各版本卡面文字，包括修订版与泥沼牌组，都在 AgricolaDB 主 CSV 中：`gh api -H "Accept: application/vnd.github.raw" "repos/AgricolaDevJP/agricoladb-server/contents/internal/initdb/masterdata/agricoladb-master%20-%20cards.csv"`。ID `1xxxxx` 为旧版，`2xxxxx` 为修订版；`is_official_ja=1` 的行引用官方日文产品或勘误。日文文字可信，英文名与费用不可信。
+- Irrigation（2026）：规则见 <https://awakenrealms.com/images/download/agricola-special-edition/EN/EN_AGRI_CB_Expansions_%5B48%20pages%5D_lowres.pdf?dl=1> 第 16–27 页；磨坊、行动格和术语见 <https://awakenrealms.com/images/download/agricola-special-edition/EN/EN_AGRI_CB_Guidebook%26Appendix_%5B48%20pages%5D_lowres.pdf?dl=1> 第 41–47 页。
+- 旧版牌组以及修订版 A–D 和 M 牌组（不含 E–H 和 W）的卡面文字在 AgricolaDB 主 CSV 中：`gh api -H "Accept: application/vnd.github.raw" "repos/AgricolaDevJP/agricoladb-server/contents/internal/initdb/masterdata/agricoladb-master%20-%20cards.csv"`。ID `1xxxxx` 为旧版，`2xxxxx` 为修订版；`is_official_ja=1` 的行引用官方日文产品或勘误。日文文字可信，英文名与费用不可信。
 - 旧版卡面文字与编号裁定：Unofficial Agricola Compendium v9.0，<https://m.alavigne.net/Gaming/Agricola/agricola-comp-v9.0.html>。其中斜体注释是编者自己的裁定，不是官方裁定。
 
 在工坊里，写产物之前用 `report_feasibility` 记录这个结论；`needs-platform` 结论让作者能用你的证据和缺口预填一个 GitHub issue。
@@ -109,7 +111,7 @@ listener 的默认值：
 
 handler 是纯函数。每一次修改，包括写卡自己的 `cardStates`，都是一个返回的 leaf，例如 `gain`、`pay` 或 `special-effect`；有守卫会让写入状态的测试失败。阶段 hook 和 `onBuy` 不是 listener：它们运行在实时状态上，有些卡在那里直接写（`E140_Carter`）。
 
-行动格 ID 在 `shared/cards/action/` 下每个文件定义一个（例如 `round-western-quarry.ts` 里是 `id: 'western-quarry'`）。分类 helper 在 `shared/cards/helpers/action-space-categories.ts`。handler 比较 `context.space?.id`。
+行动格 ID 在 `shared/cards/action/` 下每个文件定义一个（例如 `round-western-quarry.ts` 里是 `id: 'western-quarry'`），Irrigation 的行动格例外，在 `shared/irrigation/action-spaces.ts`。分类 helper 在 `shared/cards/helpers/action-space-categories.ts`。handler 比较 `context.space?.id`。
 
 ## 4. 卡面句式
 
@@ -296,10 +298,10 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 ### 4.15 授予一个行动
 
-卡通过返回某个规则行动的 leaf 来授予它：`plow`、`sow`、`construct`、`stables`、`fence`、`renovate-house`、`family-growth`、`bake-bread`、`improvement` 或 `occupation`。这个 leaf 只执行该行动，不会使用平时提供它的行动格（[actions：effect 与内部行动](architecture/actions_zh.md#effect-与内部行动)）。
+卡通过返回某个规则行动的 leaf 来授予它：`plow`、`sow`、`construct`、`stables`、`fence`、`renovate-house`、`family-growth`、`bake-bread`、`improvement` 或 `occupation`，Irrigation 对局中还有 `build-canals`、`plant-fruit-trees`、`cut-fruit-trees` 和 `press-fruit`。这个 leaf 只执行该行动，不会使用平时提供它的行动格（[actions：effect 与内部行动](architecture/actions_zh.md#effect-与内部行动)）。
 
-- **价格：** `exactCost: {}` 表示免费，`exactCost: { food: 1 }` 固定价格。农场类行动从 `actionContext` 读取（`C149_ResourceRecycler`、`A001_Shelter`）；`occupation` 从 `params` 读取（`C028_TeachersDesk`）。`improvement` 的 `params.returnOnlyPurchases` 让列出的购买必须交出费用里退卡方案的一张卡，并去掉其他卡提供的「改为退卡」方案；配合 `exactCost: {}` 时退卡就是全部费用，例如 `F027_Heatwave` 把 Fireplace 升级为 Cooking Hearth。
-- **限制：** `plow`、`construct` 和 `stables` 用 `allowedTiles` 把本 leaf 限制在列出的格子（`G002_BorrowedPlow`、`H002_HouseExtension`、`G089_BarnMaster`），`construct` 用 `maxRooms`，`stables` 用 `max`（它的 `zoneFilter` 只接受 `pasture-1`，即 `A001_Shelter` 的 1 格牧场），`improvement` 用 `types` 和 `params.allowedPurchases`（`A027_OvenSite`），`fence` 用 `fencePolicy`（`B002_MiniPasture`；[actions：围栏策略](architecture/actions_zh.md#围栏段与-policy)），不需要房间的 `family-growth` 用 `skipRoomCheck`（`B127_Seducer`），`renovate-house` 用 `params.selectedOption`（`clay` 或 `stone`）指定目标，此时即使其他卡追加目标也不再让玩家选择（`D013_Trowel`）。`computeLockedFarmTiles` 对所有农场行动锁定格子，锁定期间也会挡住其他卡在建造前给予的犁地（`B038_FutureBuildingSite`）；只限制本卡自己的 leaf 时用 `allowedTiles`。
+- **价格：** `exactCost: {}` 表示免费，`exactCost: { food: 1 }` 固定价格。农场类行动从 `actionContext` 读取（`C149_ResourceRecycler`、`A001_Shelter`）；`occupation` 从 `params` 读取（`C028_TeachersDesk`）。`build-canals` 的 `exactCost` 还包含上限：`{ wood: 1, max: 3 }`；免费建 1 段水渠是 `{ max: 1 }`。`improvement` 的 `params.returnOnlyPurchases` 让列出的购买必须交出费用里退卡方案的一张卡，并去掉其他卡提供的「改为退卡」方案；配合 `exactCost: {}` 时退卡就是全部费用，例如 `F027_Heatwave` 把 Fireplace 升级为 Cooking Hearth。
+- **限制：** `plow`、`construct` 和 `stables` 用 `allowedTiles` 把本 leaf 限制在列出的格子（`G002_BorrowedPlow`、`H002_HouseExtension`、`G089_BarnMaster`），`construct` 用 `maxRooms`，`stables` 用 `max`（它的 `zoneFilter` 只接受 `pasture-1`，即 `A001_Shelter` 的 1 格牧场），卡面写明 `<FIELD>` 的 `sow` 用 `fieldsOnly: true`，排除不是田地的种植格（`D003_Furrows`、`D115_FodderPlanter`），`improvement` 用 `types` 和 `params.allowedPurchases`（`A027_OvenSite`），`fence` 用 `fencePolicy`（`B002_MiniPasture`；[actions：围栏策略](architecture/actions_zh.md#围栏段与-policy)），不需要房间的 `family-growth` 用 `skipRoomCheck`（`B127_Seducer`），`renovate-house` 用 `params.selectedOption`（`clay` 或 `stone`）指定目标，此时即使其他卡追加目标也不再让玩家选择（`D013_Trowel`）。`computeLockedFarmTiles` 对所有农场行动锁定格子，锁定期间也会挡住其他卡在建造前给予的犁地（`B038_FutureBuildingSite`）；只限制本卡自己的 leaf 时用 `allowedTiles`。
 - **是否算作该行动：** `actionContext.trueAction: false` 表示这个效果不算作执行了该具名行动，所以 "each time you take the X action" 的反应不会触发。卡面授予的就是具名行动本身时不要设置它（[session：Turn Scope](architecture/session_zh.md#turn-scope-与行动执行作用域)）。设在 `place-farmer` 叶子上时只针对放置本身，人物进入的行动格仍算执行了该格的行动。
 - **同一个人使用两个格：** 提供第二格之前，用 `canUseLinkedSpace(context, use)` 检查准入。用同一份 `sourceCard`、`targetSpaceId` 和首格的 `personUse` 回执返回 `createLinkedSpaceUseLeaf(use)`。第二格执行自己的行动、费用和用格反应。人离开时释放两格。见 `helpers/linked-space-use.ts` 与 `C023_JobContract`。
 - **把人放到行动格上：** `place-farmer-on-space` 把另一个人放到固定的行动格（`CWM061_BackDoor`）；`helpers/jump-leaf.ts` 里的 `jumpLeaf` 移动一个已放置的人（`A129_Swagman`）；`recall-placed-worker` 把一个人收回（`D094_HenpeckedHusband`）。
@@ -334,12 +336,12 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 玩家场上的卡，按类型或能力查 | `helpers/card-type.ts`（`collectCardsAs`、`playerHasCardCapability`）；触发时冻结的数量用 `helpers/trigger-snapshot.ts` | `B133_VillagePeasant`、`B049_Scales` |
 | 某个行动格是不是 Lessons 格 | `helpers/lessons-spaces.ts` 里的 `isLessonsSpaceId` | `D171_SeniorTeacher` |
 | 卡自己的计数器、flag 和数据 | `helpers/card-state.ts`（`readCardExtraData`、`isCardFlagged`） | `D122_ClayCarrier` |
-| 已使用和未使用的农场格 | `shared/domain/farmyard-usage.ts` 里的 `getUsedFarmyardTileKeys`；卡从不自己数格子 | `B038_FutureBuildingSite`、`CWM103_Raspberries` |
+| 已使用和未使用的农场格 | `shared/domain/farmyard-usage.ts` 里的 `getUsedFarmyardTileKeys`；卡从不自己数格子。要在未使用的格上放东西时，提供同一文件里 `getUsableFarmyardTilePositions(player)` 给出的格，它排除了被卡锁定的格 | `B038_FutureBuildingSite`、`CWM103_Raspberries`、`H118_LandscapeArchitect` |
 | 玩家已安置的各种动物数量 | `shared/domain/animals.ts` 里的 `getAssignedAnimalsByType(player, state)`，包含卡上的动物和由其他玩家的卡代养的动物。`helpers/farmyard-animals.ts` 里的 `farmyardAnimalCounts` 不含放在农场以外卡上的动物 | `B039_Loom` |
 | 玩家能否安置自己的动物 | `shared/domain/animal-zones.ts` 里的 `canAccommodateAllAnimals` 和 `computeAnimalZones` | `D036_BreedRegistry` |
 | 本次行动或整个事务的事件，以及是谁触发了反应 | `context.actionEvents`、`context.transactionEvents`、`context.eventQuery`；`context.triggerPlayer ?? context.player` | `D171_SeniorTeacher`、`A132_Publican` |
 | 玩家通过任意途径获得的货物 | `actions: ['collect', 'gain', 'receive', 'exchange', 'reap']`，`phases: ['after']`。除兑换外都产生 `resource.moved`（`hasResourceMovedToPlayer`），兑换只产生 `resource.exchanged`（`hasExchangeGained`）。核对的是收货人，不是行动者；`hasExchangeGained` 要自己传判断 `gainedTo` 的条件。`reap` 只覆盖额外田地阶段；收获时还要响应 `onAfterReap`，读取 `harvestReapSummary[player.id].resources` | `B021_HayloftBarn` |
-| 一次收割收走了什么 | `actions: ['reap']`：`immediatelyAfter` 按作物各运行一次，读取 `extraData.crop` 和 `amount`；`after` 整次运行一次，读取 `extraData.reapedCropAmounts`。后者用 `shared/actions/helpers/reap-listener.ts` 里的 `getReapedCropAmount` 读取。作物的普通 `gain` 不是收割 | `B132_EstateMaster` |
+| 一次收割收走了什么 | `actions: ['reap']`：`immediatelyAfter` 按作物各运行一次，读取 `extraData.crop` 和 `amount`；`after` 整次运行一次，读取 `extraData.reapedCropAmounts`。后者用 `shared/actions/helpers/reap-listener.ts` 里的 `getReapedCropAmount` 读取。Irrigation 对局中，数量包含果树产出的 `fruit`，它没有单独的 `immediatelyAfter`。从田里取得的食物不是作物，记为 `fieldFood`，这里和 `harvestReapSummary[player.id]` 里都有。`countReapedGoods` 统计收割到的全部货物。作物的普通 `gain` 不是收割 | `B132_EstateMaster`、`G167_BargainingHarvester` |
 | 别的玩家通过任何行动把一张卡交到某位玩家手里（打出时传牌、`pass-minor-card-to-left`、`H025_Dismissal` 这类卡） | `events: ['card.passed'], phases: ['after']`；在 `context.ownActionEvents ?? context.actionEvents` 中读取每个 `card.passed` 的 `fromPlayerId`、`toPlayerId` 和 `cardId`，一张卡一个事件 | `M093_FarmhandsQuarters` |
 
 ### 4.19 较少用到的 seam

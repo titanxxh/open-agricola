@@ -21,7 +21,7 @@ A negative `computeBonusScore` on the Pawnbroker would count as a negative score
 ## Consequences
 
 - A pledge survives its source leaving play, as printed.
-- New sources that move improvements out of play must check `isImprovementPledged()`; the assertion and its unit test catch omissions.
+- New sources that move improvements out of play must check `canImprovementLeave()`, which also keeps a placed Irrigation mill in play ([ADR 0073](0073-irrigation-variant-behind-a-switch.md)); the assertion and its unit test catch omissions.
 - The saved format gains an optional field; an absent field means not pledged, so retained games need no migration.
 
 ## Alternatives considered
