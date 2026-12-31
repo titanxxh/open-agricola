@@ -379,6 +379,9 @@ const isSimpleOptionalFlow = (flow: ActionFlow): boolean => {
     (action.actionId === 'plow' || action.actionId === 'occupation')
 }
 
+const isTrailingReaction = (node: EngineNode): node is ActivateCardActionNode =>
+  isActivateCardActionNode(node) && (node.params.phase === 'immediatelyAfter' || node.params.phase === 'after')
+
 export const evaluateTriggerSelect = (
   node: ParallelNode,
   context: TriggerSelectContext,
@@ -450,7 +453,7 @@ export const evaluateTriggerSelect = (
     }
     optionStates.push(state)
     if (!applicable) continue
-    if (doable && !state.mandatory && phase === 'after' && isActivateCardActionNode(child) &&
+    if (doable && !state.mandatory && isTrailingReaction(child) &&
       result?.flow && !result.followUpActions?.length && isSimpleOptionalFlow(result.flow)) {
       optionalOffer = { child, flow: result.flow, sourceCard: result.sourceCard }
     }
@@ -480,7 +483,7 @@ export const evaluateTriggerSelect = (
   if (optionalOffer && !pass.disabled && !node.anytimeWindow && !node.resolveAfterSelection &&
     entries.length > 1 && entries.length === node.triggerChildren.length &&
     optionStates.filter(entry => entry.applicable).length === 1 &&
-    entries.every(({ child }) => isActivateCardActionNode(child) && child.params.phase === 'after' && !child.params.moorAction)) {
+    entries.every(({ child }) => isTrailingReaction(child) && !child.params.moorAction)) {
     return { options, optionStates, optionalOffer }
   }
 

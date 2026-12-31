@@ -1,12 +1,13 @@
-import { describe, expect, it, afterEach } from 'vitest'
+import { describe, expect, it, afterEach, onTestFinished } from 'vitest'
 import type { GameSession } from '../game/authoritative-session'
-import { createWorkSession } from './_helpers/session-fixtures'
+import { createWorkSession, forkSession } from './_helpers/session-fixtures'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { getPastureCapacity } from '../../shared/domain/pasture'
 import { E053_BoarSpear_impl } from '../../shared/cards/E/E053_BoarSpear'
 import { executeCardListener } from '../../shared/cards/card-listeners'
 import type { DraftGameEvent } from '../../shared/contract/events'
-import { resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { resolveNonSkipChoice, resolveSkipChoice, resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 
 import '../../shared/cards/E/E053_BoarSpear'
 import '../../shared/cards/E/E085_MasterTanner'
@@ -21,6 +22,7 @@ const CARD_ID = 'E053_BoarSpear'
 const E085_ID = 'E085_MasterTanner'
 const C148_ID = 'C148_MudWallower'
 const B137_ID = 'B137_Wholesaler'
+const F152_ID = 'F152_StoneTrader'
 
 const moved = (
   overrides: Partial<DraftGameEvent<'resource.moved'>> = {},
@@ -192,6 +194,34 @@ describe('E053_BoarSpear session - exchange-based PIG -> 4 FOOD', () => {
     const resp = driveToCompletion(session, initial, false)
     expect(resp.state.players[0]!.resources.boar).toBe(1)
     expect(resp.state.players[0]!.resources.food).toBe(0)
+  })
+
+  it('asks once when another immediate reaction has no effect', () => {
+    const { session, state } = setup({ food: 0 })
+    state.players[0]!.occupationPlayed.push(F152_ID)
+    state.actionSpaces.find(space => space.id === 'pig-market')!.resources.boar = 1
+    session.loadState(state)
+    expect(session.takeAction(0, 'pig-market').ok).toBe(true)
+    const offer = session.resolveChoice(0, 'confirm', [
+      { id: 'house:2-0', zoneType: 'house', animalType: 'boar', animalCount: 1 },
+    ] as unknown as Record<string, unknown>)
+    expect(offer.interaction).toMatchObject({
+      stateId: 'wait', playerIndex: 0, promptKey: 'ui.interactionOptionalAction', sourceCard: CARD_ID, request: { kind: 'choice' },
+    })
+    const restored = forkSession(session)
+    onTestFinished(() => restored.dispose())
+    expect(restored.getState().interaction).toEqual(offer.interaction)
+    const skipped = resolveSkipChoice(restored, restored.getState())
+    expect(skipped.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+    expect(skipped.state.players[0]!.resources).toMatchObject({ boar: 1, food: 0 })
+    expect(readCardResourceStats(skipped.state.players[0]!, CARD_ID)?.used ?? 0).toBe(0)
+
+    const trade = resolveNonSkipChoice(session, offer)
+    expect(trade.interaction).toMatchObject({ promptKey: 'ui.interactionExchangeChoice' })
+    const traded = resolveNonSkipChoice(session, trade)
+    expect(traded.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+    expect(traded.state.players[0]!.resources).toMatchObject({ boar: 0, food: 4 })
+    expect(readCardResourceStats(traded.state.players[0]!, CARD_ID)?.used).toBe(1)
   })
 
   it('accepting action-space boar conversion preserves C148-held boar', () => {
