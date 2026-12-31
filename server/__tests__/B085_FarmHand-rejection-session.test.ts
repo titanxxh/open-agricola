@@ -123,6 +123,32 @@ describe('B085 Farm Hand rejected selections', () => {
     expect(session.withCtx(() => getExtraRoomCapacity(built.state.players[0]!))).toBe(0)
   })
 
+  it.each([0, 1])('does not start with %i wood, too little for a stable', (wood) => {
+    const session = setup((player) => { player.resources.wood = wood })
+    expect(session.getActionAvailability(0)['farm-expansion']).toBe(false)
+    const before = ruleSnapshot(session.getState())
+    const rejected = session.takeAction(0, 'farm-expansion')
+    expect(rejected.ok).toBe(false)
+    expect(ruleSnapshot(rejected)).toBe(before)
+  })
+
+  it('offers the centre without wood when another payment covers the stable', () => {
+    const session = setup((player) => {
+      Object.assign(player.resources, { wood: 0, clay: 2 })
+      player.activeModifiers = [{
+        type: 'trade', cardId: 'Test_Stable_Clay', appliesTo: ['stables'],
+        from: { clay: 2 }, to: { wood: 2 }, max: 1,
+      }]
+    })
+    const pending = enterStableSelection(session)
+    assert.ok(pending.interaction.stateId === 'wait' && pending.interaction.request.kind === 'farm-select')
+    expect(pending.interaction.request.farm).toMatchObject({ farmType: 'stable', specialStablePositions: [CENTER] })
+    const built = session.commitSelectionChoice(0, { specialStable: CENTER })
+    expect(built.ok, built.error).toBe(true)
+    expect(built.state.players[0]!.resources).toMatchObject({ wood: 0, clay: 0 })
+    expect(session.withCtx(() => getExtraRoomCapacity(built.state.players[0]!))).toBe(1)
+  })
+
   it.each([false, true])('rejects an illegal centre before alternative payments and retries legally without undo, mixed=%s', (mixed) => {
     const session = setup((player) => {
       player.resources.wood = mixed ? 4 : 2

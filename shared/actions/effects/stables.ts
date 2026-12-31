@@ -215,7 +215,7 @@ const buildStableFarmSelection = (
   })
   if (farm.farmType !== 'stable') return farm
   farm.maxSelections = Math.min(farm.selectableTiles.length, affordableMax)
-  const specialStablePositions = isSpecialStableEntry(actionContext)
+  const specialStablePositions = affordableMax > 0 && isSpecialStableEntry(actionContext)
     ? collectSpecialStablePositions(state, player).map((c) => c.position)
     : []
   return specialStablePositions.length > 0 ? { ...farm, specialStablePositions } : farm
