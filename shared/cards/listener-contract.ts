@@ -31,6 +31,7 @@ export const listenerActionContract = {
   'trade-applied': ['immediatelyAfter'],
   anytime: ['anytime'],
   'compute-exchanges': ['computeExchanges'],
+  heating: ['computeCosts'],
   'moor-action': ['before', 'after'],
 } as const satisfies Record<string, readonly ActionHookPhase[]>
 

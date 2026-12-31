@@ -292,6 +292,8 @@ export const PaymentSolver = {
   applyCostOverride,
   canPayResources,
   payResources,
+  canConsumePaymentResourceProviders,
+  executePaymentSolution,
   applyTradeSideEffect,
   readExactCost,
   resolveExactUnitCost,

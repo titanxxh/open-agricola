@@ -2,6 +2,7 @@ import type {
   FarmTilePosition,
   GameState,
   InteractionRequest,
+  PaymentResourceMap,
   PlayerState,
   Resource,
   ResourceBatchExchangePayload,
@@ -37,7 +38,7 @@ export type ResolveChoiceSubmissionPlan =
   | { ok: true; kind: 'confirm-next-player'; nextPlayerIndex: number }
   | { ok: true; kind: 'confirm-player-switch'; fromPlayerIndex: number; toPlayerIndex: number }
   | { ok: true; kind: 'feed'; selections: FeedSelections }
-  | { ok: true; kind: 'heating'; selections: FeedSelections; fuelUsed: number }
+  | { ok: true; kind: 'heating'; selections: FeedSelections; fuelUsed: number; providerPayments: PaymentResourceMap }
   | { ok: true; kind: 'post-reap-anytime' }
   | { ok: true; kind: 'cook-reserve' }
   | { ok: true; kind: 'engine-choice' }
@@ -60,6 +61,16 @@ const feedSelectionsFromPayload = (
     return (payload as { selections: FeedSelections }).selections
   }
   return []
+}
+
+const heatingPaymentFromPayload = (
+  payload: ResolveChoiceSubmissionInput['payload'],
+): { fuelUsed: number; providerPayments: PaymentResourceMap } => {
+  const { fuelUsed, providerPayments } = payload && !Array.isArray(payload) ? payload : {}
+  return {
+    fuelUsed: typeof fuelUsed === 'number' ? fuelUsed : 0,
+    providerPayments: providerPayments && typeof providerPayments === 'object' ? providerPayments as PaymentResourceMap : {},
+  }
 }
 
 export const planResolveChoiceSubmission = (
@@ -117,7 +128,7 @@ export const planResolveChoiceSubmission = (
       return { ok: true, kind: 'feed', selections: feedSelectionsFromPayload(payload) }
     case 'heating':
       return { ok: true, kind: 'heating', selections: feedSelectionsFromPayload(payload),
-        fuelUsed: payload && 'fuelUsed' in payload && typeof payload.fuelUsed === 'number' ? payload.fuelUsed : 0 }
+        ...heatingPaymentFromPayload(payload) }
     case 'animal-reorg':
     case 'choice':
     case 'select-trigger':

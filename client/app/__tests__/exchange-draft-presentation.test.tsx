@@ -2,7 +2,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { emptyResources } from '../../../shared/contract/state-constants'
-import type { ActionChoiceOption, PlayerState } from '../../../shared/contract/types'
+import type { ActionChoiceOption, CardProvidedPaymentResourceProvider, PlayerState, Resource } from '../../../shared/contract/types'
 import type { InteractionPresentationPlan } from '../interaction-presentation'
 import { useExchangeDraftPresentation } from '../exchange-draft-presentation'
 
@@ -108,6 +108,68 @@ describe('useExchangeDraftPresentation', () => {
     act(() => result.current.harvest.reset())
     expect(result.current.harvest.heating).toMatchObject({ fuelUsed: 1, sickWorkers: 1 })
     expect(result.current.harvest.selections).toEqual([])
+  })
+
+  const heatingSource = (cardId: string, resource: 'fuel' | 'wood', available: number): CardProvidedPaymentResourceProvider => ({
+    key: `${cardId}:${resource}`, sourceCard: cardId, available,
+    covers: [{ resource: 'fuel', costAmount: 1, paymentAmount: 1 }],
+    consume: { type: 'cardCounter', playerId: 'p1', cardId, resource },
+  })
+  const renderHeating = (resources: Partial<Resource>, requiredWithWoodConversion: number, paymentResourceProviders: CardProvidedPaymentResourceProvider[]) =>
+    renderHook(() => useExchangeDraftPresentation({
+      state: {
+        players: [mkPlayer({ resources: { ...emptyResources, ...resources } })],
+        actionSpaces: [{ id: 'forest', nameKey: 'actions.forest.name' }, { id: 'major-improvement', nameKey: 'actions.improvement.name' }],
+      }, pendingChoice: null,
+      interactionPresentationPlan: {
+        kind: 'heating', playerIndex: 0, playerId: 'p1', required: 3, requiredWithWoodConversion, paymentResourceProviders,
+        maxNewSickWorkers: 2, placedAnimals: {}, exchangeCatalog: [
+          { sourceId: '__basic__', exchangeIndex: 2, from: { wood: 1 }, to: { fuel: 1 } },
+        ],
+      }, locale: 'en', cardLabel: id => id, getCardMeta: () => undefined,
+    }))
+
+  it('pays the heating from the supply first and lets the player choose how much each card pays', () => {
+    const { result } = renderHeating({ wood: 1, fuel: 1 }, 3, [heatingSource('Peat', 'fuel', 2), heatingSource('Logs', 'wood', 3)])
+    const change = (update: (heating: NonNullable<typeof result.current.harvest.heating>) => void) => act(() => update(result.current.harvest.heating!))
+    const expectPayment = (fuelUsed: number, peat: number, logs: number, missing: number) =>
+      expect(result.current.harvest.heating).toMatchObject({ missing, sickWorkers: missing,
+        payment: { fuelUsed, providerPayments: { 'Peat:fuel': peat, 'Logs:wood': logs } } })
+    expectPayment(1, 2, 0, 0)
+    act(() => result.current.harvest.updateCount('__basic__-ex2', 1))
+    expectPayment(2, 1, 0, 0)
+    change(heating => heating.updatePayment(-2))
+    expectPayment(1, 1, 0, 1)
+    change(heating => heating.updateCardPayment('Logs:wood', 5))
+    expectPayment(1, 1, 1, 0)
+    change(heating => heating.updateCardPayment('Peat:fuel', -9))
+    expectPayment(1, 0, 1, 1)
+    change(heating => heating.updateCardPayment('Logs:wood', 5))
+    expectPayment(1, 0, 2, 0)
+    expect(result.current.harvest.heating).toMatchObject({ maximum: 1, cardPayments: [{ key: 'Peat:fuel', maximum: 0 }, { key: 'Logs:wood', maximum: 2 }] })
+    act(() => result.current.harvest.reset())
+    expectPayment(1, 2, 0, 0)
+  })
+
+  it('tells the goods and the place of each source, also when one card opens several stocks', () => {
+    const logs = heatingSource('Depot', 'wood', 1)
+    const { result } = renderHeating({}, 3, [
+      { ...logs, key: 'Depot:logs' },
+      { ...logs, key: 'Depot:trees', consume: { type: 'actionSpace', spaceId: 'forest', resource: 'wood' } },
+      { ...logs, key: 'Depot:oven', consume: { type: 'actionSpace', spaceId: 'major-improvement', resource: 'fuel' } },
+    ])
+    expect(result.current.harvest.heating?.cardPayments).toEqual([
+      { key: 'Depot:logs', resource: 'wood', source: 'Depot', paid: 1, maximum: 1 },
+      { key: 'Depot:trees', resource: 'wood', source: 'Forest', paid: 1, maximum: 1 },
+      { key: 'Depot:oven', resource: 'fuel', source: 'Improvement', paid: 1, maximum: 1 },
+    ])
+  })
+
+  it('lowers what the cards can pay when burnt wood lowers the demand', () => {
+    const { result } = renderHeating({ wood: 1 }, 2, [heatingSource('Peat', 'fuel', 5)])
+    expect(result.current.harvest.heating).toMatchObject({ required: 3, fuelUsed: 0, missing: 0, cardPayments: [{ paid: 3, maximum: 3 }] })
+    act(() => result.current.harvest.updateCount('__basic__-ex2', 1))
+    expect(result.current.harvest.heating).toMatchObject({ required: 2, fuelUsed: 1, missing: 0, cardPayments: [{ paid: 1, maximum: 1 }] })
   })
 
   const renderAnytime = (player: PlayerState, options: ActionChoiceOption[]) => {

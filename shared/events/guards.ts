@@ -91,7 +91,7 @@ const eventKeysByType: Record<string, readonly string[]> = {
   'harvest.reapSkipped': ['playerId'],
   'harvest.reapNothing': ['playerId'],
   'harvest.feedConverted': ['playerId', 'source', 'cost', 'food'],
-  'harvest.heated': ['playerId', 'required', 'fuelUsed', 'woodToFuel', 'sickWorkerIds', 'seasonalWaiver'],
+  'harvest.heated': ['playerId', 'required', 'fuelUsed', 'paymentSources', 'woodToFuel', 'sickWorkerIds', 'seasonalWaiver'],
   'game.started': [],
   'game.ended': [],
   'continuation.restored': ['reason'],
@@ -798,6 +798,7 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
       assertStringField(event.playerId, 'playerId')
       assertFiniteNumberField(event.required, 'required')
       assertFiniteNumberField(event.fuelUsed, 'fuelUsed')
+      assertPaymentSources(event.paymentSources)
       assertFiniteNumberField(event.woodToFuel, 'woodToFuel')
       assertStringArray(event.sickWorkerIds, 'sickWorkerIds')
       return

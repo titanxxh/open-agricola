@@ -1,7 +1,13 @@
-import type { GameState, PlayerState, Worker } from '../contract/types'
+import type { ActionHookRegistry } from '../actions/hooks'
+import { buildPaymentSources } from '../actions/effects/pay'
+import { PaymentSolver } from '../actions/payment'
+import type { CardProvidedPaymentResourceProvider, GameState, PaymentResourceMap, PlayerState, Worker } from '../contract/types'
 import type { CardDefinition } from '../contract/cards'
+import type { HarvestHeatedEvent } from '../contract/events'
+import { isCardProvidedPaymentResourceKey } from '../contract/resource-keys'
 import { getPlayedCardDefinitions } from '../cards/helpers/card-type'
 import { getCardEffect } from '../cards/card-effects'
+import { collectFarmChoiceCostAdjustments } from '../cards/card-listeners'
 import { availableWorkers, workersAtHome, smallestAvailableWorker } from '../domain/player'
 import { findActionSpaceById } from '../domain/space'
 import { isThroughTheSeasonsSeason } from '../seasons/rules'
@@ -10,14 +16,11 @@ import { getMoorWorkerPlacementPolicy } from './worker-placement'
 
 export type HeatingPaymentPayload = {
   fuelUsed?: number
+  providerPayments?: PaymentResourceMap
 }
 
-export type HeatingPaymentResult = {
-  required: number
-  fuelUsed: number
-  woodToFuel: number
-  sickWorkerIds: string[]
-}
+export type HeatingPaymentResult =
+  Pick<HarvestHeatedEvent, 'required' | 'fuelUsed' | 'paymentSources' | 'woodToFuel' | 'sickWorkerIds'>
 
 type HeatingRequirementContext = {
   woodToFuel?: number
@@ -69,16 +72,16 @@ const harvestHeatingRoomDiscount = (
   return wholeNumber(query(state, player))
 }
 
-export const computeHeatingRequirementBeforeSeason = (
+const computeHeatingFuel = (
   state: GameState,
   player: PlayerState,
   context: HeatingRequirementContext = {},
-): number => {
-  if (state.enableFarmersOfTheMoor !== true) return 0
+): { houseFuel: number; separateFuel: number } => {
+  if (state.enableFarmersOfTheMoor !== true) return { houseFuel: 0, separateFuel: 0 }
   const rooms = player.roomTiles?.length ?? player.rooms ?? 0
   let roomDiscount = player.houseType === 'stone' ? 2 : player.houseType === 'clay' ? 1 : 0
   let houseFuelCap = Infinity
-  let extraFuel = 0
+  let separateFuel = 0
   const convertingWood = wholeNonNegative(context.woodToFuel) > 0
   for (const card of playedHeatingCards(player, context)) {
     for (const discount of [
@@ -86,15 +89,23 @@ export const computeHeatingRequirementBeforeSeason = (
       harvestHeatingRoomDiscount(state, player, card.id, context),
     ]) {
       roomDiscount += Math.max(0, discount)
-      extraFuel += Math.max(0, -discount)
+      separateFuel += Math.max(0, -discount)
     }
     if (convertingWood) roomDiscount += wholeNonNegative(card.heatingWoodToFuelDiscount)
     if (card.heatingFuelCap !== undefined && Number.isFinite(card.heatingFuelCap)) {
       houseFuelCap = Math.min(houseFuelCap, wholeNonNegative(card.heatingFuelCap))
     }
   }
-  const houseFuel = Math.min(Math.max(0, rooms - roomDiscount), houseFuelCap)
-  return houseFuel + extraFuel
+  return { houseFuel: Math.min(Math.max(0, rooms - roomDiscount), houseFuelCap), separateFuel }
+}
+
+export const computeHeatingRequirementBeforeSeason = (
+  state: GameState,
+  player: PlayerState,
+  context: HeatingRequirementContext = {},
+): number => {
+  const { houseFuel, separateFuel } = computeHeatingFuel(state, player, context)
+  return houseFuel + separateFuel
 }
 
 export const computeHeatingRequirement = (
@@ -104,10 +115,33 @@ export const computeHeatingRequirement = (
 ): number => isThroughTheSeasonsSeason(state, 'summer')
   ? 0 : computeHeatingRequirementBeforeSeason(state, player, context)
 
-export const quoteHeating = (state: GameState, player: PlayerState) => ({
-  required: computeHeatingRequirement(state, player),
-  requiredWithWoodConversion: computeHeatingRequirement(state, player, { woodToFuel: 1 }),
-})
+const collectFuelProviders = (
+  state: GameState,
+  player: PlayerState,
+  actionHooks: ActionHookRegistry,
+): CardProvidedPaymentResourceProvider[] =>
+  collectFarmChoiceCostAdjustments(actionHooks, state, player, 'heating', {}).paymentResourceProviders
+    .filter(({ available, covers }) => available > 0 &&
+      covers.some(({ resource, costAmount, paymentAmount }) => resource === 'fuel' && costAmount === 1 && paymentAmount === 1))
+
+export const quoteHeating = (state: GameState, player: PlayerState, actionHooks: ActionHookRegistry) => {
+  const { houseFuel, separateFuel } = computeHeatingFuel(state, player)
+  return {
+    required: computeHeatingRequirement(state, player),
+    requiredWithWoodConversion: computeHeatingRequirement(state, player, { woodToFuel: 1 }),
+    separateFuel,
+    paymentResourceProviders: houseFuel > 0 ? collectFuelProviders(state, player, actionHooks) : [],
+  }
+}
+
+export const canPayHeating = (
+  state: GameState,
+  { fuelUsed, providerPayments }: Required<HeatingPaymentPayload>,
+  paymentResourceProviders: CardProvidedPaymentResourceProvider[] | undefined,
+): boolean =>
+  [fuelUsed, ...Object.values(providerPayments)].every((amount = -1) => Number.isSafeInteger(amount) && amount >= 0) &&
+  Object.keys(providerPayments).every(isCardProvidedPaymentResourceKey) &&
+  PaymentSolver.canConsumePaymentResourceProviders(state, { resourcesPaid: providerPayments, tradesUsed: [] }, paymentResourceProviders)
 
 export const healthyWorkersAtHome = (
   state: GameState,
@@ -156,21 +190,25 @@ export const applyHeatingPayment = (
   state: GameState,
   player: PlayerState,
   payload: HeatingPaymentPayload,
-  convertedWood = 0,
+  convertedWood: number,
+  actionHooks: ActionHookRegistry,
 ): HeatingPaymentResult => {
-  const { required, fuelUsed, woodToFuel } = projectHeatingPayment({
-    ...quoteHeating(state, player),
+  const quote = quoteHeating(state, player, actionHooks)
+  const { paymentResourceProviders } = quote
+  const { required, fuelUsed, cardPayments, cardFuelUsed, woodToFuel, missing } = projectHeatingPayment({
+    ...quote,
     convertedWood, availableFuel: player.resources.fuel ?? 0,
     fuelUsed: wholeNonNegative(payload.fuelUsed),
+    providerPayments: Object.fromEntries(paymentResourceProviders.map(({ key }) => [key, wholeNonNegative(payload.providerPayments?.[key])])),
   })
-  player.resources.fuel = (player.resources.fuel ?? 0) - fuelUsed
+  const resourcesPaid: PaymentResourceMap = { fuel: fuelUsed, ...Object.fromEntries(cardPayments.map(({ key, paid }) => [key, paid])) }
+  PaymentSolver.executePaymentSolution(player, { resourcesPaid, tradesUsed: [] }, { state, paymentResourceProviders })
 
-  const deficit = Math.max(0, required - fuelUsed)
   const sick = sickSet(player)
   const newlySick = workersAtHome(state, player)
     .filter((worker) => !sick.has(worker.id))
     .sort((a, b) => workerNumber(b) - workerNumber(a))
-    .slice(0, deficit)
+    .slice(0, missing)
     .map((worker) => worker.id)
 
   if (newlySick.length > 0) {
@@ -179,7 +217,8 @@ export const applyHeatingPayment = (
 
   return {
     required,
-    fuelUsed,
+    fuelUsed: fuelUsed + cardFuelUsed,
+    ...(cardFuelUsed > 0 ? { paymentSources: buildPaymentSources(player, resourcesPaid, paymentResourceProviders) } : {}),
     woodToFuel,
     sickWorkerIds: newlySick,
   }

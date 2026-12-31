@@ -42,6 +42,7 @@ import type {
   InteractionState,
   KnownCandidateRandom,
   ParentSelectionSubmission,
+  PaymentResourceMap,
   PlayerState,
   ProtectedObservation,
   Resource,
@@ -238,6 +239,7 @@ import {
 import type { MoorSpecialActionId } from '../moor/types'
 import {
   applyHeatingPayment,
+  canPayHeating,
   computeHeatingRequirement,
   computeHeatingRequirementBeforeSeason,
   recoverInfirmaryWorkers,
@@ -4651,7 +4653,7 @@ export class GameCore {
         case 'feed':
           return this.handleFeedResolved(playerIndex, plan.selections)
         case 'heating':
-          return this.handleHeatingResolved(playerIndex, plan.selections, plan.fuelUsed)
+          return this.handleHeatingResolved(playerIndex, plan.selections, plan.fuelUsed, plan.providerPayments)
         case 'post-reap-anytime':
           return this.handlePostReapAnytimeResolved(playerIndex)
         case 'cook-reserve':
@@ -4826,6 +4828,7 @@ export class GameCore {
     playerIndex: number,
     selections: FeedSelections,
     fuelUsed: number,
+    providerPayments: PaymentResourceMap,
   ): SessionResponse {
     const { interaction } = this.currentDecision()
     const request = interaction.stateId === 'wait' ? interaction.request : undefined
@@ -4834,7 +4837,9 @@ export class GameCore {
     if (request?.kind !== 'heating' || frame?.ownerPlayerIndex !== playerIndex || !player) {
       return this.rejectInput('no pending heating')
     }
-    if (!Number.isSafeInteger(fuelUsed) || fuelUsed < 0) return this.rejectInput('invalid heating payment')
+    if (!canPayHeating(this.state, { fuelUsed, providerPayments }, request.paymentResourceProviders)) {
+      return this.rejectInput('invalid heating payment')
+    }
     const catalog = getExchangeCatalog({ player, state: this.state, actionHooks: this.actionHooks,
       windows: ['anytime'] })
     const entries = this.resolveHarvestExchangeBatch(player, selections, request.exchangeCatalog, catalog)
@@ -4842,7 +4847,7 @@ export class GameCore {
     const woodToFuel = entries.reduce((sum, { trade, count }) => sum + (
       trade.sourceId === BASIC_CONVERSION_SOURCE_ID && trade.from.wood === 1 && trade.to.fuel === 1 ? count : 0
     ), 0)
-    const resume = { kind: 'heating' as const, fuelUsed, woodToFuel, feedQueue: request.feedQueue ?? [] }
+    const resume = { kind: 'heating' as const, fuelUsed, providerPayments: { ...providerPayments }, woodToFuel, feedQueue: request.feedQueue ?? [] }
     this.appendCommandEntryHistory()
     if (entries.length === 0) {
       this.engineStack.pop()
@@ -4862,15 +4867,11 @@ export class GameCore {
   ): void {
     const player = this.state.players[playerIndex]
     if (!player) return
-    const result = applyHeatingPayment(this.state, player, { fuelUsed: resume.fuelUsed }, resume.woodToFuel)
     appendImmediateEvents(this.state, [{
       type: 'harvest.heated',
       actorPlayerId: player.id,
       playerId: player.id,
-      required: result.required,
-      fuelUsed: result.fuelUsed,
-      woodToFuel: result.woodToFuel,
-      sickWorkerIds: result.sickWorkerIds,
+      ...applyHeatingPayment(this.state, player, resume, resume.woodToFuel, this.actionHooks),
     }])
 
     this.continueHarvestFeedingQueue(resume.feedQueue)

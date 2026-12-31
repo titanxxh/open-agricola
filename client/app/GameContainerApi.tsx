@@ -1277,10 +1277,8 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     value: 'confirm',
     feedSelections: harvestFeedSelections,
   })
-  const heatingConfirmDisabled = isInteractionSubmitDraftRejected({
-    value: 'confirm',
-    heatingPayment: { fuelUsed: heating?.fuelUsed ?? 0, selections: harvestFeedSelections },
-  })
+  const heatingPayment = heating ? { ...heating.payment, selections: harvestFeedSelections } : undefined
+  const heatingConfirmDisabled = isInteractionSubmitDraftRejected({ value: 'confirm', heatingPayment })
   const bakeExchangeChoice = exchangeDraft.bake.choice
   const anytimeExchangeChoice = exchangeDraft.anytime.choice
   const confirmBakeExchange = useCallback(() => {
@@ -1352,9 +1350,9 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
     if (!wsTransport) return
     return wsTransport.onPersistenceStatus(setPersistencePaused)
   }, [wsTransport])
-  const harvestShortfallMessage = heating && heating.fuelUsed < heating.required
+  const harvestShortfallMessage = heating && heating.missing > 0
     ? t(locale, 'ui.harvestHeatingShortfallWarning', {
-      missing: heating.required - heating.fuelUsed,
+      missing: heating.missing,
       sick: heating.sickWorkers,
     })
     : harvestPending && exchangeDraft.harvest.begging > 0
@@ -1367,10 +1365,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   const submitHarvestSettlement = () => {
     if (!isInteractive || harvestConfirmDisabled) return
     if (heating) {
-      runInteractionSubmitCommand(buildInteractionSubmitCommand(interaction, {
-        value: 'confirm',
-        heatingPayment: { fuelUsed: heating.fuelUsed, selections: harvestFeedSelections },
-      }))
+      runInteractionSubmitCommand(buildInteractionSubmitCommand(interaction, { value: 'confirm', heatingPayment }))
       return
     }
     if (interactionPresentationPlan.kind !== 'harvest-feed') return

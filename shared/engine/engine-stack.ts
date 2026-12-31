@@ -1,7 +1,7 @@
 import type { PersonUseReceipt } from '../contract/person-use'
 import type { Engine } from './engine'
 import { readRetainedFlow } from './retained-collect'
-import type { ActionFlow, FeedQueueEntry, Resource } from '../contract/types'
+import type { ActionFlow, FeedQueueEntry, PaymentResourceMap, Resource } from '../contract/types'
 import type { EngineNode, PendingCursor, PendingEnvelope, PendingView } from './types'
 import { pendingCursorFromEnvelope, pendingViewFromEnvelope } from './engine-utils'
 
@@ -43,6 +43,7 @@ export type HarvestSettlementResume = {
 } | {
   kind: 'heating'
   fuelUsed: number
+  providerPayments?: PaymentResourceMap
   woodToFuel: number
   feedQueue: FeedQueueEntry[]
 }

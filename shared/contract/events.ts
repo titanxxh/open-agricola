@@ -460,6 +460,7 @@ export type HarvestHeatedEvent = GameEventBase<'harvest.heated'> & {
   playerId: string
   required: number
   fuelUsed: number
+  paymentSources?: ResourcePaidEvent['paymentSources']
   woodToFuel: number
   sickWorkerIds: string[]
 }
