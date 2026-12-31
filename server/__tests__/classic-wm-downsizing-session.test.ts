@@ -105,6 +105,25 @@ describe('CWM075_Downsizing session', () => {
     expect(owner.cardStates?.[DOWNSIZING]?.flagged).not.toBe(true)
   })
 
+  it.each([true, false])('combines Briar Hedge and Sawhorse with room return available=%s', available => {
+    const session = setup(state => {
+      state.round = 12
+      const player = state.players[0]!
+      player.minorPlayed.push('E016_BriarHedge', 'H076_Sawhorse')
+      if (!available) player.cardStates[DOWNSIZING] = { flagged: true }
+    })
+    const edges = ['H-0-2', 'H-0-3', 'H-0-4', 'H-1-2', 'H-1-3', 'H-1-4', 'V-0-2', 'V-0-5']
+    expect(session.takeAction(0, 'fencing').ok).toBe(true)
+    const result = session.commitSelectionChoice(0, { edges })
+    expect(result.ok, result.error).toBe(available)
+    if (!available) expect(result.error).toBe('NOT_ENOUGH_WOOD')
+    const owner = result.state.players[0]!
+    expect(owner.resources.wood).toBe(1)
+    expect(owner.fenceSegments).toHaveLength(available ? 8 : 0)
+    expect(owner.rooms).toBe(available ? 2 : 3)
+    expect(owner.cardStates[DOWNSIZING]?.flagged).toBe(true)
+  })
+
   it('asks which room to return when several qualify', () => {
     const session = setup((state) => {
       const player = state.players[0]!

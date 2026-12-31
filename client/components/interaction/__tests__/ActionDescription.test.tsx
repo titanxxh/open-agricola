@@ -28,3 +28,21 @@ describe('exchange choice scoring previews', () => {
     expect(html).toContain(`aria-label="1 ${t('en', 'resources.bonusVp')}"`)
   })
 })
+
+describe('fence cost preview', () => {
+  it.each(['en', 'zh'] as const)('shows free fences, wood savings and payment alternatives in %s', locale => {
+    const html = renderToStaticMarkup(renderEffectPreview(locale, {
+      kind: 'fencePlan', segments: [{ kind: 'fence', woodCost: 1 }],
+      fixedWood: 0, freeFences: 1, borrowed: false,
+      woodDiscounts: [{ wood: 3 }, { from: { stone: 1 }, wood: 2, max: 8 }, { optionalSource: 'F082_VillageSchool', wood: 1 }],
+    }))
+    expect(html).toContain(t(locale, 'ui.ruleFreeFences', { amount: 1 }))
+    expect(html).toContain(t(locale, 'ui.ruleDiscount'))
+    expect(html).toContain(t(locale, 'ui.interactionOptionalActionWithChoice', { action: t(locale, 'cards.F082_VillageSchool.name') }))
+    expect(html).toContain(`aria-label="3 ${t(locale, 'resources.wood')}"`)
+    expect(html).toContain(`aria-label="1 ${t(locale, 'resources.stone')}"`)
+    expect(html).toContain(`aria-label="2 ${t(locale, 'resources.wood')}"`)
+    expect(html).toContain(t(locale, 'ui.ruleQuantityLimit', { amount: 8 }))
+    expect(html).toContain(t(locale, 'ui.ruleConfirmLayoutCost'))
+  })
+})

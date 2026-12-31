@@ -844,10 +844,31 @@ export const fenceAction: ActionDefinition = {
     const { player, actionContext, previewMode } = context
     const policy = readFenceActionPolicy(actionContext)
     const kinds: FenceSegmentType[] = policy.allowedSegmentTypes ?? ['fence', ...(previewMode !== 'base' && playerCanBuildPalisades(player) ? ['palisade' as const] : [])]
-    return { kind: 'fencePlan', segments: kinds.map(kind => ({ kind, woodCost: policy.costPolicy?.[kind]?.wood ?? defaultFenceWoodCosts[kind], ...policy.segmentBounds?.[kind] })),
-      totalBounds: policy.segmentBounds?.total, fixedWood: Math.max(0, policy.costPolicy?.fixedWood ?? 0),
-      freeFences: previewMode === 'base' ? 0 : selectedFenceSupplyCount(player, actionContext) + fenceCostDiscountCount(actionContext),
-      borrowed: isBorrowedFenceSourcePolicy(policy.sourcePolicy), paymentBudget: policy.paymentBudget }
+    const segments = kinds.map(kind => ({ kind, woodCost: policy.costPolicy?.[kind]?.wood ?? defaultFenceWoodCosts[kind], ...policy.segmentBounds?.[kind] }))
+    const fixedWood = Math.max(0, policy.costPolicy?.fixedWood ?? 0)
+    const freeFences = previewMode === 'base' ? 0 : selectedFenceSupplyCount(player, actionContext)
+      + fenceCostDiscountCount(actionContext) + Math.max(0, -(context.costs?.wood ?? 0))
+    const woodDiscounts = []
+    if (previewMode !== 'base' && (fixedWood || segments.some(segment => segment.woodCost > 0))) {
+      for (const trade of context.costTrades ?? []) {
+        const wood = trade.to.wood ?? 0
+        if (wood <= 0) continue
+        const from = positiveResources(trade.from)
+        if (Object.keys(from).length) woodDiscounts.push({ from, wood, max: trade.max })
+        else if (trade.max) woodDiscounts.push({ wood: wood * trade.max })
+      }
+      for (const bonus of context.costBonuses ?? []) {
+        const optionalSource = bonus.sources?.[0]
+        if (!bonus.optional || !optionalSource) continue
+        const wood = Math.max(bonus.discount?.wood ?? 0, ...(bonus.choices ?? []).map(choice => choice.discount.wood ?? 0))
+        if (wood > 0) woodDiscounts.push({ optionalSource, wood })
+      }
+    }
+    return {
+      kind: 'fencePlan', segments, totalBounds: policy.segmentBounds?.total, fixedWood, freeFences,
+      ...(woodDiscounts.length ? { woodDiscounts } : {}),
+      borrowed: isBorrowedFenceSourcePolicy(policy.sourcePolicy), paymentBudget: policy.paymentBudget,
+    }
   },
   projectInteractionRequest: ({ afterAnytime, ...context }, request) => {
     const farmPayload = context.actionContext?.farmPayload

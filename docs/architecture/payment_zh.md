@@ -15,7 +15,7 @@
 | `roomMaterial` | 实际建出房间的材质，同时用于静态 modifier 与数量相关 bonus 的两层过滤。旧费用缺省时沿用付款者房型；显式 `houseType*` 居住条件始终读付款者。 |
 | `unitPriceAlternatives` | 来源指定的精确房价可排除普通替代基础价。 |
 | `trades` | `from → to` 替代。`Trade.scope: 'action'` 每次行动对资源池转换一次；`'unit'` 对每个单位行运行候选闭包。完整的 `Trade.unitPrice` 先提供独立基础价候选，其 `from`、`to` 不作为减费叠加；`replaceAll` 替代当前单位费用中指定资源的全部数量。`minCost` / `maxCost`、`replaceUpTo`、`groupMin` / `groupMax` 约束使用次数；每个单位 `TradeUsage` 记录实际替换量。 |
-| `bonuses` | 每次行动的折扣或折扣选择。`optional` 增加不用折扣的分支；`capDiscountAtCost` 把可变折扣封顶在当前费用；`trackChoiceIndex` 记录 `bonusChoiceIndex`；只有 `choiceAffectsState` 让选择免于支配剪枝；`conditions` 按数量重新求值。 |
+| `bonuses` | 每次行动的折扣或折扣选择。`optional` 增加不用折扣的分支；`capDiscountAtCost` 把可变折扣封顶在当前费用；`trackChoiceIndex` 记录 `bonusChoiceIndex`；只有 `choiceAffectsState` 让选择免于支配剪枝；`conditions` 按数量重新求值。 如果强制封顶减免的目标费用已为零，保留该路径，不重复记录减免。费用上下限和精确替代仍生效。 |
 | `costResourceRemovals` | 已应用的删除 `{ resource, sourceCard, savedByFee }`。输入是卡牌的 `CostResourceRemovalModifier`（`type: 'remove-resource'`，属于 `CostModifier`，不是 `ComplexCost` 的 key）；`applyCostModifiers()` 在枚举前从所有费用中删除该资源并记录到这里，使枚举在后续折扣后仍保持删除并归属节省量。表达“不再需要 X”时用它，不用超大封顶折扣模拟。 |
 | `paymentResourceProviders` | provider 声明库存可支付的数量与可抵付的费用。`consume` 以行动格和资源标识行动格库存，以玩家 ID、卡牌 ID 和资源标识 `cardCounter` 库存。报价与结算均按同一库存的总需求校验实时余量，结算时才扣款。`resourcesPaid` 使用 provider 的键，`resource.paid.paymentSources` 记录实际来源与货物。 |
 | `paymentBudget` | 最终 `resourcesPaid` 的上限；不提供资源，也不提前限制几何或单位数。 |

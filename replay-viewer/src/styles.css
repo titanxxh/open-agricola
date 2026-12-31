@@ -223,6 +223,7 @@ input {
 .replay-board {
   display: grid;
   gap: 14px;
+  color: var(--color-text);
 }
 
 .replay-board > .action-log {

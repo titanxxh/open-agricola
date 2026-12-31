@@ -60,7 +60,9 @@ export const G104_MasterOfNone = defineOccupationCard({
                 children: [
                   set(
                     player.id,
-                    items.filter(a => a.spaceId !== space.id),
+                    items
+                      .filter(a => a.spaceId !== space.id)
+                      .map(({ spaceId, resources }) => ({ spaceId, resources: { ...resources } })),
                   ),
                   gainLeaf(CARD_ID, here.resources),
                 ],

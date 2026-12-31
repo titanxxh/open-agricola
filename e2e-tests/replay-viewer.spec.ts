@@ -1,7 +1,8 @@
 // @covers replay-viewer/src/
 import { browserRequestHeaders } from './fixtures'
+import { contrastRatio } from './helpers/contrast'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type FrameLocator, type Page } from '@playwright/test'
 
 const backend = process.env.BACKEND_URL ?? 'http://localhost:5175'
 
@@ -17,6 +18,32 @@ const createReplay = async (request: APIRequestContext, replay = 'ready') => {
   return await response.json() as {
     roomId: string
     firstStepHash: string
+  }
+}
+
+async function expectReadableHeadings(replay: FrameLocator) {
+  for (const selector of [
+    '.actions > h2',
+    '.major-supply-toggle',
+    '.farm-header h2',
+    '.played-cards > h3',
+    '.hand-cards > h3',
+    '.replay-header h1',
+    '.replay-timeline .is-current strong',
+  ]) {
+    const heading = replay.locator(selector)
+    await expect(heading).toBeVisible()
+    const { foreground, background } = await heading.evaluate(el => {
+      const composite = document.createElement('canvas').getContext('2d')!
+      composite.globalCompositeOperation = 'destination-over'
+      for (let layer: Element | null = el; layer; layer = layer.parentElement) {
+        composite.fillStyle = getComputedStyle(layer).backgroundColor
+        composite.fillRect(0, 0, 1, 1)
+      }
+      const rgb = composite.getImageData(0, 0, 1, 1).data.slice(0, 3)
+      return { foreground: getComputedStyle(el).color, background: `rgb(${rgb.join(', ')})` }
+    })
+    expect.soft(contrastRatio(foreground, background), selector).toBeGreaterThanOrEqual(4.5)
   }
 }
 
@@ -64,6 +91,7 @@ test('anonymous completed replay supports perspectives, playback, layout, and an
   await expect(replay.locator('.replay-app')).toBeVisible()
   const majorSupply = replay.locator('.major-improvements')
   await expect(majorSupply).toBeVisible()
+  await expectReadableHeadings(replay)
   await majorSupply.locator('h2').click()
   await expect(majorSupply.locator('[data-card-anchor="Major_Well"]')).toBeVisible()
   await expect.poll(() => new URL(page.url()).searchParams.get('layout')).toBe('timeline')

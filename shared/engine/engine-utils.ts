@@ -631,7 +631,10 @@ export function getActionEffectPreview(node: ActionNode, registry?: ActionRegist
         })
         if (parts.length) return { kind: 'rule', description: { kind: 'group', operator: 'xor', separator: ' / ', parts } }
       }
-      applyComputeCostResults(previewContext, hooks.computeCosts({ ...previewContext, actionId: node.actionId }))
+      applyComputeCostResults(previewContext, hooks.computeCosts(
+        { ...previewContext, actionId: node.actionId },
+        node.actionId === 'fence' ? listener => listener.fenceCostVariesBy === 'nothing' : undefined,
+      ))
     }
     if (context.previewMode === 'base' && definition?.costPreview?.dependsOnHouseType) {
       const price = definition.costPreview
