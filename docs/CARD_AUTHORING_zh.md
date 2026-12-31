@@ -12,7 +12,7 @@
 
 - **Closure（闭环）。** 卡符合 §1 的可行性定义：一个闭环的文件，不改核心路径，不新增 hook 点、phase、action 或引擎节点。它通过能力和带类型的 metadata 访问其他卡。见 [cards：边界](architecture/cards_zh.md#命名能力与边界)。门禁：`pnpm run check:card-impl-boundaries` 拒绝卡读取另一张卡的 ID，`pnpm run check:card-state-boundaries` 拒绝核心代码读取单张卡的状态。
 - **Local state（局部状态）。** 计数器、标记和 flag 持久化在 `player.cardStates[cardId]`，在 `presentation` 声明公开之前都是内部状态。公开的计数器 key 不是资源时，语言源里要有 `ui.cardCounters.<key>` 标签。见 [cards：局部状态](architecture/cards_zh.md#cardstates-中的局部状态)。卡上的文字不存玩家名字，用 infobox parts 存玩家 id（§4）。门禁：`client/components/board/__tests__/card-counter-label.test.ts`。
-- **Purity（纯度）。** listener handler 读取状态，返回 flow、成本或选项。每一次修改，包括写卡自己的状态，都是一个返回的 leaf。见 [hooks：listener 纯度](architecture/hooks_zh.md#listener-纯度)。门禁：每个测试 project 里的 listener 纯度守卫。
+- **Purity（纯度）。** 监听器只读状态。返回的 flow、费用和选项都不能引用状态里的对象。`filter` 只复制数组。保留条目时，还要复制条目及其嵌套资源（`G104_MasterOfNone`）。每一次修改，包括写卡自己的状态，都是一个返回的 leaf。见 [hooks：listener 纯度](architecture/hooks_zh.md#listener-纯度)。门禁：每个测试 project 里的 listener 纯度守卫。
 - **Timing（时机）。** 订阅和 phase 按卡面文字，照 §3 的表格选择（[ADR 0033](adr/0033-card-listener-timing-follows-project-semantics.md)）。阶段效果按 §4.3 选卡面时机对应的 hook，写法相同的卡挂同一个 hook（[ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)）。门禁：`shared/cards/__tests__/printed-timing-hooks.test.ts`。
 - **Admission（准入）。** 检查卡面前提和各分支自己的目标与费用。行动格必须已翻开（`CWM061_BackDoor`）。先预留费用，再检查授予的行动能否开始。沿用执行时的限制和行动上下文。有费用 hook 时一并检查（§4.15）。打出时的必选效果要在购买前检查目标。到 `onBuy` 时，卡已提交，还可能已经传走（§4.2）。引擎在后续宿主步骤开始时逐步检查。若玩家接受的选择导致后续必选步骤付不起，Session 会显示 `engine-blocked`。玩家可用 `undoStep` 或 `undoAction` 撤销（`D014_HammerCrusher`、`CWM042_Remodeler`）。见[当前步骤准入](architecture/hooks_zh.md#当前步骤准入与-blocked-恢复)和 [ADR 0015](adr/0015-provisional-cross-player-continuation-resolution.md)。
 - **Named actions（具名行动）。** 授予方和监听方都要按卡面区分行动与结果。若只产生同样的结果，授予方设 `actionContext.trueAction: false`（§4.15）。奖励执行该行动的监听器设 `requiresTrueAction: true`（§3）。统计结果的监听器读取对应事件（§4.18）。见 `shared/cards/card-listeners.ts`。
@@ -240,6 +240,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 - **静态兑换：** `meta.exchanges: [{ from, to, max?, sourceId, triggers: ['anytime' | 'harvest' | 'bake-bread'] }]`（`C109_SchnappsDistiller`）。`bake-bread` 配方可以在谷物之外再付其他货物；每用一次付整个 `from`，`max` 按次数计（`G061_PaperOven`）。
 - **有条件的配方：** `actions: ['compute-exchanges'], phases: ['computeExchanges']` 返回 `{ extraExchanges }`（`B101_FurnitureCarpenter`）。
+- **限定兑换。** 在 `exchange` 叶子的 `actionContext.tradeIds` 中列出允许的来源 ID。用 `maxTradeTimesBySourceId` 限制次数。预览和菜单应列出相同的兑换。若只能支付其他兑换，不弹出可选提示（`E053_BoarSpear`）。
 - **自由形式的随时 flow：** `actions: ['anytime'], phases: ['anytime']`。listener 的 `id` 就是传给 `takeAnytimeAction` 的随时行动 ID（`D122_ClayCarrier`）。
 - **计分之前：** `preScoring: true | 'only'`。
 
@@ -276,7 +277,8 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 - **还剩几个人、最后一个人、所有人都已放置：** 读取 `actions/guest-turns.ts` 里的 `peopleLeftToPlace()`，不能只看 `workersAvailable()`：待放置的 Guest 也是还没放置的人（`E131_MarketMaster`、`M057_Taps`）。
 - **"Place another person"：** 以 `peopleLeftToPlace() > 0` 为条件，返回一个 `place-farmer` leaf，`sourceCard` 是这张卡；卡上的人则用 `spend-worker`。放置本身会让玩家选家庭成员或待放置的 Guest（`C042_RavenousHunger`、`D103_CanalBoatman`）。没有家庭成员可用时，用 `computePersonPlacements` 计算约束要传 `ignoreWorkerAvailability`；它包含 Irrigation 对局中可用苹果酒进入的格。
-- 预览时计算**这次放置后**还剩几个人。普通放置先预留一名家庭成员。若放置 Guest，先确认该 Guest 能进目标格，再从预计人数中排除该 Guest。供应区的人不占用家庭成员。放置完成后直接计数（`A094_LazySowman`、`A94_LazySowman-session.test.ts`）。
+- 预览时，`isDoable` 和 `computeReplace` 都要计算**这次放置后**的剩余人数。普通放置先预留一名家庭成员。若放置 Guest，先用 `findDispatchableGuest` 和 `guestMayEnter` 确认该 Guest 能进目标格，再从预计人数中排除该 Guest。供应区的人不占用家庭成员。放置完成后直接计数（`A094_LazySowman`、`A94_LazySowman-session.test.ts`）。
+- **新生儿。** 付费让新生儿本轮行动的选项只在 `work` 阶段开放（`A092_AdoptiveParents`）。若卡牌允许收获时增长，仍保留增长选项。工人回家后不再传 `holdNewbornOnCard`。准入和执行用同一份上下文。验证新成员下一轮可用（`H085_VillageBeauty`）。
 - 测试：`guest-mixed-edition-session.test.ts`。
 
 ### 4.14 费用与支付
@@ -302,6 +304,12 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 弃置货物 | 数量已知时，通过 `params` 把货物传给 `discard-goods`。用 `canStartGrantedAction` 检查同一行动。若禁止弃置，不提供该选项。若只需弃置多余货物，没有多余货物时跳过该步骤。弃置不触发支付奖励。 | `D107_Bellfounder`、`D129_LumberVirtuoso`、`E086_PenBuilder` |
 | "Each time you pay …"、"each time another player pays …" | `actions: ['pay'], phases: ['after']`；上下文里的 `costType` 表示支付目的，`helpers/event-provenance.ts` 里的 `sumActualPaidResource` / `sumResourcePaid` 读取数量，前者包含卡牌等其他来源代付的货物。建房也通过这个 `pay` 付款，不要再用 `construct` 监听重复奖励同一笔费用。弃置不是支付：监听 `events: ['resource.moved']`，核对 `reason: 'discard'` 和 `from` 里的玩家 | `E122_Cottar`、`D171_SeniorTeacher` |
 | 计分时按持有的资源给分，且每个资源只能为一张卡计分 | `effect.computeCostedBonus` 返回 `{ cost, score }` 档位 | `Major_Pottery`、`CWM086_GlassblowersShop` |
+
+卡牌授予围栏行动或改变费用时，检查整个流程。
+
+1. 预检围栏行动时，传入与 leaf 相同的 `actionContext` 和 `sourceCard`。卡上预留的栅栏见 §4.15。
+2. 核对确认按钮的 `fencePlan`。选布局前只计入 `fenceCostVariesBy` 为 `'nothing'` 的卡牌费用监听器。显示固定减免、换货比例和上限。单列可选减免（`G016_ImportedTimber`、`H016_CarpentersBrace`、`F082_VillageSchool`）。选定边后，核对报价和实际付款。若启用 `suppressTerrainRegions`，只围住地形不收新增牧场费（`G031_ScorchedEarth`）。
+3. 测试木材已减到零时再叠加强制减免（`CWM075_Downsizing` 与 `H076_Sawhorse`）。减至零即止的折扣用 `capDiscountAtCost`。保留原付款选项及退房效果。第二次减免未生效，不记来源。精确替代和费用上下限仍须满足。
 
 测试：`A123_FrameBuilder-construct-session.test.ts`、`E60_WorkingGloves-session.test.ts`、`workshop-timing-payment-session.test.ts`。
 
@@ -384,7 +392,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 由共享规则汇总的只读事实，例如预留的棋子或分数调整 | `effect.getRuleContributions` | `E159_OldMiser`、`CWM021_FenceDealer` |
 | 改写由卡自己的行动发起的请求 | `effect.projectInteractionRequest` | `C127_Lover` |
 | 卡上的一摞资源 | `push-to-card-stack` / `pop-card-stack` leaf，配合 `presentation: { stack: true }` | `CWM022_FoodConnoisseur` |
-| 把货物放回行动格 | 给 `helpers/pay-gain-node.ts` 的 `returnToSpaceLeaf` 或 `returnToSpaceThenGainFlow` 显式传入触发格的 `targetSpaceId`。额外放人时，触发格可能与起始格不同。跨格部分拿取时，使用移动记录里的来源格。 | `A164_WoodWorker` |
+| 把货物放回行动格 | 给 `helpers/pay-gain-node.ts` 的 `returnToSpaceLeaf` 或 `returnToSpaceThenGainFlow` 显式传入触发格的 `targetSpaceId`（`context.space.id`）。额外放人时，触发格可能与起始格不同。跨格部分拿取时，使用移动记录里的来源格。 | `A164_WoodWorker` |
 | 退回一个已建的马厩 | `helpers/stable-removal.ts` | `CWM069_ChangingPlans` |
 | 典当一张改良：印刷分记 0，之后不能再离场 | `kind: 'pledge-improvement'` 的 `special-effect` leaf | `CWM039_Pawnbroker` |
 | 退还一块空田或本局建的房间 | `helpers/field-removal.ts`、`helpers/room-removal.ts`；在该格做过标记的卡订阅 `farm.tilesRemoved` | `CWM099_PigWallow`、`CWM075_Downsizing`、`CWM060_Attic` |
@@ -429,6 +437,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 - 用 `_helpers/session-fixtures.ts` 里的 `createWorkSession({ seed, options: { playerCount: 2 }, configure })` 构造。在 `configure` 里设置 `occupationPlayed` / `minorPlayed` 或手牌、资源、`cardStates` 和 `round`。无关的手牌用 `['__test_placeholder__']`。
 - 要走到第 4 轮收获：设置 `state.round = 4`，给足食物，对每个玩家调用 `markAllWorkersUsed`，然后调用 `autoAdvanceRoundEnd(session, { onChoice })`（`_helpers/round-end.ts`）或 `performRoundEnd()`。`enterFeeding` 停在喂养阶段。
 - 回应提示时调用 `resolveChoice(i, value)`。`'__skip__'` 拒绝一个可选节点，`'__pass__'` 放弃一个 trigger-select。`confirmPlayerSwitch` 以 `request.fromPlayerIndex` 的身份提交。农场选择用 `commitSelectionChoice`。
+- 若监听器从列表领取一项，先放入至少两项。检查剩余条目及其资源。换另一名玩家行动后再测一次（`G104_MasterOfNone-session.test.ts`）。
 - 断言 `ok` / `error`、玩家的 `resources` 和 `cardStates`、`interaction.stateId` / `request.kind` / `playerIndex`、带 `sourceCardId` 的 `resource.moved` 事件、`log` 和 `scores`。
 
 **工坊的浏览器测试**运行在 `client/local-sandbox/card-test-runtime.ts`：
