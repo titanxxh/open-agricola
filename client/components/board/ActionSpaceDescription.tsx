@@ -79,7 +79,7 @@ export const ActionSpaceDescription = ({ locale, preview, collection }: { locale
       case 'bakeRecipes':
         return symbol('bread', t(locale, 'actions.bake-bread.name'))
       case 'fencePlan':
-        if (effect.fixedWood || effect.freeFences || effect.borrowed || effect.paymentBudget || effect.totalBounds || effect.segments.some(segment => segment.min !== undefined || segment.max !== undefined)) return <span className="action-description">{renderEffectPreview(locale, effect)}</span>
+        if (effect.fixedWood || effect.freeFences || effect.woodDiscounts?.length || effect.borrowed || effect.paymentBudget || effect.totalBounds || effect.segments.some(segment => segment.min !== undefined || segment.max !== undefined)) return <span className="action-description">{renderEffectPreview(locale, effect)}</span>
         return <span className="action-icon-stack">{effect.segments.map(segment => <span key={segment.kind} className="icon-line">
           {segment.woodCost > 0 ? <><ResourceLine locale={locale} resources={{ wood: segment.woodCost }} mode="payment" />{arrow}</> : null}
           {symbol(segment.kind === 'fence' ? 'fence-icon' : segment.kind, t(locale, `ui.fenceSegmentType.${segment.kind}`))}

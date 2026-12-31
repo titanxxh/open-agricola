@@ -137,12 +137,16 @@ export class HookDispatcher {
       || (!vetoed && canStartBefore?.() === true)
   }
 
-  computeCosts(context: ActionExecutionContext & { actionId: string }) {
+  computeCosts(
+    context: ActionExecutionContext & { actionId: string },
+    includeListener?: (registration: MatchedCardListener['registration']) => boolean,
+  ) {
     const actionResults = this.actionHooks.run({ ...context, actionHooks: this.actionHooks, phase: 'computeCosts' })
     const listenerContext = { ...context, actionHooks: this.actionHooks, phase: 'computeCosts' as const }
     const matched = getMatchingListeners(listenerContext)
     const listenerResults: ActionHookResult[] = []
     for (const entry of matched) {
+      if (includeListener && !includeListener(entry.registration)) continue
       const result = executeCardListener(entry.registration, listenerContext, listenerOwnerOptions(entry))
       if (result) listenerResults.push(result)
     }

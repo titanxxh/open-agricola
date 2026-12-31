@@ -142,6 +142,12 @@ export const renderEffectPreview = (
   </span>)}{effectPreview.totalBounds ? `; ${t(locale, 'ui.ruleTotalSegments')}: ${effectPreview.totalBounds.min ?? 0}–${effectPreview.totalBounds.max ?? '∞'}` : ''}
     {effectPreview.fixedWood > 0 ? <>{'; '}<ResourceLine locale={locale} mode="payment" resources={{ wood: effectPreview.fixedWood }} />{' '}{t(locale, 'ui.fixedFee')}</> : null}
     {effectPreview.freeFences > 0 ? `; ${t(locale, 'ui.ruleFreeFences', { amount: effectPreview.freeFences })}` : ''}
+    {effectPreview.woodDiscounts?.map(({ from, wood, max, optionalSource }, index) => <span key={index}>
+      {'; '}{optionalSource ? t(locale, 'ui.interactionOptionalActionWithChoice', { action: getCardDisplayName(locale, optionalSource) }) + ' ' : null}
+      {from ? <><ResourceLine locale={locale} resources={from} mode="payment" />{' → '}</> : null}
+      {t(locale, 'ui.ruleDiscount')}{' '}<ResourceLine locale={locale} resources={{ wood }} />
+      {max !== undefined ? ` (${t(locale, 'ui.ruleQuantityLimit', { amount: max })})` : ''}
+    </span>)}
     {effectPreview.borrowed ? `; ${t(locale, 'ui.ruleBorrowedFences')}` : ''}
     {effectPreview.paymentBudget ? <>{'; '}{t(locale, 'ui.rulePaymentBudget')}{' '}<ResourceLine locale={locale} resources={effectPreview.paymentBudget} /></> : null}
     {'; '}{t(locale, 'ui.ruleConfirmLayoutCost')}

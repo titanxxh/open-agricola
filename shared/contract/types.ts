@@ -857,7 +857,16 @@ export type ChoiceEffectPreview =
   | { kind: 'roundCardSelection'; ranges: readonly { from: number; to?: number; types: readonly ('major' | 'minor')[] }[] }
   | { kind: 'firstMissingResource'; resources: readonly (keyof Resource)[]; amount: number }
   | { kind: 'bakeRecipes'; recipes: { sourceCard: string; exchange: Extract<ChoiceEffectPreview, { kind: 'resourceExchange' }>; quantityLimit: number }[] }
-  | { kind: 'fencePlan'; segments: { kind: FenceSegmentType; woodCost: number; min?: number; max?: number }[]; totalBounds?: { min?: number; max?: number }; fixedWood: number; freeFences: number; borrowed: boolean; paymentBudget?: PaymentResourceMap }
+  | {
+      kind: 'fencePlan'
+      segments: { kind: FenceSegmentType; woodCost: number; min?: number; max?: number }[]
+      totalBounds?: { min?: number; max?: number }
+      fixedWood: number
+      freeFences: number
+      woodDiscounts?: { wood: number; from?: Partial<Resource>; max?: number; optionalSource?: string }[]
+      borrowed: boolean
+      paymentBudget?: PaymentResourceMap
+    }
   | { kind: 'resourceTransfer'; resources: Partial<Resource>; recipients: NonNullable<ChoiceDescriptionPreview['actor']>[]; payer?: NonNullable<ChoiceDescriptionPreview['actor']> }
   | { kind: 'ruleOperation'; operation: RuleOperationPreview }
   | { kind: 'unitCost'; resourcesPaid: Partial<Resource>; actionNameKey: string; unit?: 'room' | 'stable' | 'fence' | 'canal' | 'fruitTree'; max?: number; fixedFee?: Partial<Resource> }

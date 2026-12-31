@@ -413,6 +413,45 @@ describe('computeAllBuyableCombinations — nb + unitFee scaling', () => {
     expect(payments).not.toContainEqual({ wood: 5, reed: 2 })
   })
 
+  it('keeps a fully discounted choice when only the other path can use a mandatory discount', () => {
+    const cost: ComplexCost = {
+      fee: { wood: 4, reed: 1 },
+      bonuses: [
+        {
+          choices: [{ discount: {} }, { discount: { wood: 7 } }],
+          capDiscountAtCost: true,
+          choiceAffectsState: true,
+          sources: ['return-room'],
+        },
+        { discount: { wood: 2 }, capDiscountAtCost: true, sources: ['free-fences'] },
+      ],
+    }
+
+    const solutions = computeAllBuyableCombinations(baseTestPlayer({ wood: 4, reed: 1 }), cost)
+    expect(solutions).toHaveLength(2)
+    const returned = solutions.find(solution => solution.bonusChoiceIndex?.['return-room'] === 1)!
+    expect(nonZeroPaid(returned)).toEqual({ reed: 1 })
+    expect(returned.bonusUsed).toBe('return-room')
+    expect(returned.bonusReductions).toEqual({ 'return-room': { wood: 4 } })
+    const ordinary = solutions.find(solution => !solution.bonusChoiceIndex)!
+    expect(nonZeroPaid(ordinary)).toEqual({ wood: 2, reed: 1 })
+    expect(ordinary.bonusUsed).toBe('free-fences')
+  })
+
+  it.each([
+    { bonus: { discount: { wood: 2, clay: -1 } }, paid: { wood: 2, clay: 1 } },
+    { bonus: { discount: { wood: 2 }, capDiscountAtCost: true, minCost: { wood: 1 } }, paid: { wood: 2 } },
+  ])('does not bypass a mandatory replacement or cost bound: $bonus', ({ bonus, paid }) => {
+    const solutions = computeAllBuyableCombinations(baseTestPlayer({ wood: 4, clay: 1 }), {
+      fee: { wood: 4 },
+      bonuses: [
+        { choices: [{ discount: {} }, { discount: { wood: 4 } }], sources: ['trade'], choiceAffectsState: true },
+        bonus,
+      ],
+    })
+    expect(solutions.map(nonZeroPaid)).toEqual([paid])
+  })
+
   it('B145 renovation can replace 2 reed with 1 wood', () => {
     const player = baseTestPlayer({ stone: 2, food: 2, wood: 1 })
     player.activeModifiers = [{

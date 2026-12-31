@@ -1053,14 +1053,21 @@ function* enumerateResourcePayments(
           }
           const isMultiChoice = (bonus.choices?.length ?? 0) > 0
           const bonusKey = bonus.sources?.[0]
+          let anyApplied = false
           for (const path of bonusPaths) {
+            const pathStart = expanded.length
+            let cappedAtZero = false
             for (const candidate of candidates) {
               if (!costBoundsSatisfied(path.cost, candidate.minCost, candidate.maxCost)) {
                 continue
               }
               if (!canApplyBonus(path.cost, candidate.discount, candidate.capDiscountAtCost)) {
+                if (!bonus.optional && candidate.capDiscountAtCost && Object.entries(candidate.discount).every(
+                  ([key, amount]) => amount === 0 || (amount > 0 && !path.cost[key as ResourceKey]),
+                )) cappedAtZero = true
                 continue
               }
+              anyApplied = true
               const candidateCost = applyBonus(path.cost, candidate.discount, candidate.capDiscountAtCost)
               const removed = removeCostResources(candidateCost)
               const nextCost = removed.cost
@@ -1100,8 +1107,9 @@ function* enumerateResourcePayments(
                 ),
               })
             }
+            if (cappedAtZero && expanded.length === pathStart) expanded.push(path)
           }
-          bonusPaths = expanded.length > 0 || bonus.optional ? expanded : bonusPaths
+          if (anyApplied || bonus.optional) bonusPaths = expanded
         }
 
         for (const { cost: effectiveCostFee, sources, choiceIndices, choiceAffectsState, bonusReductions } of bonusPaths) {
