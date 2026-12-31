@@ -157,5 +157,3 @@ GameContextRouter
 `AuthContext` 消费服务端账号状态 `betaAccess` 和 `isAdmin`，密码登录或重置密码后重读 `/api/auth/me`。设置页展示当前资格及管理员 `BetaAccessSettings` 授予控件。账号搜索包含未验证邮箱的账号，排除待删除账号。撤销后预发布访问在 30 秒内停止，已保存的对局及其他状态继续保留。测试：`BetaAccessSettings.test.tsx`、`SettingsPage.test.tsx`、`beta-access-admin.spec.ts`。
 
 `WsGameTransport` 在每个新 socket 声明能力，`HttpGameTransport` 发送请求 header。要求刷新时沿用可读 reload 界面，并在停止重试前结算未完成的持久 receipt。认证和 journal 的命令身份保持独立。见[客户端能力](contract.md#client-capabilities)。
-
-pre Team 持久建房，`TeamWaitingRoom` 在开局前列出成员。Multihand 跟随自有应答者，不随农场浏览；`ScoringPad`/`ArchivedTeamResults` 展示权威分数。合作建造以响应者手牌（`FarmBoard.handPlayer`）展示 `farmOwnerPlayerId` 的农场；命令与费用属于 builder，palisade 限自家权限。测试：`team-network.test.ts`、`player-palisades.test.ts`、`prerelease-session.spec.ts`。

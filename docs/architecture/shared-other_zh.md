@@ -50,6 +50,12 @@ Moor Balance Rules 是默认关闭的开局选项，由 `contract/game-variants.
 
 预发布 `team.ts` 定义Team/Multihand配置、座位分队和四种计分；`team-room.ts` 分离账号等待成员与规则座位。`teamRoomWaiting` 不含账号ID，host开局固定座位归属。等待期 `setTeam` 仅可移入有容量的队伍；只有房主能用 `swapMemberId` 明确交换两名Team成员。两人分组与命令receipt原子持久化，容量和账号归属不变。Multihand仍自动认领整队。共享可见集合不扩大命令权。测试：`team-network.test.ts`、`TeamWaitingRoom.test.tsx`。
 
+Marketplace 在改状态前验证整批转移；赠与者支付物资及一份同种税。`receiveFromPlayerLeaf` 给真正接收者入账，复用 receive/动物整理 hook，不计为卡牌收入。`marketplace-session.test.ts`、`marketplace-animals-session.test.ts` 覆盖拒绝、pending 恢复与 undo。
+
+`farmBuild` 声明建造类别；`select-target-farm` 绑定合法本方或队友农场，`targetFarmPlayerId` 贯穿组合行动及恢复，新的卡赠 leaf 重新选择。`actions/helpers/build-players.ts` 区分 builder 与农场主：builder 付款并使用自己的费用牌，几何、构件和动物整理取农场主；房间材质取农场主，替建房间的基础加价先于折扣。`targetFarmPolicy: 'own'` 限定自家建造与卡上构件。测试见 `server/__tests__/{partner-stables,partner-rooms,partner-fences,card-own-farm-builds,card-granted-builds}-session.test.ts`。
+
+pre Team 持久建房，`TeamWaitingRoom` 在开局前列出成员。Multihand 跟随自有应答者，不随农场浏览；`ScoringPad`/`ArchivedTeamResults` 展示权威分数。合作建造以响应者手牌（`FarmBoard.handPlayer`）展示 `farmOwnerPlayerId` 的农场；命令与费用属于 builder，palisade 限自家权限。测试：`team-network.test.ts`、`player-palisades.test.ts`、`prerelease-session.spec.ts`。
+
 ## `shared/custom-code/`
 
 工坊源码是原生 Card Source 模块（[ADR 0052](../adr/0052-workshop-code-runs-only-in-the-browser.md)；[写卡指南](../CARD_AUTHORING_zh.md)）。`card-source-admission.ts` 只检查结构、不执行代码：导出一个以卡牌 ID 命名的卡，import 只能是指向共享引擎模块与卡牌 helper 的相对路径，并静态读取 `meta`。它也识别已退役的 `CARD_DEF` / `CARD_IMPL` 沙盒格式，所有路径都以同一条提示拒绝该格式。`compiler.ts` 转译通过准入的模块，作为保存的校验证据。只有作者浏览器里的 Worker 经 `client/local-sandbox/native-card-source.ts` 运行该模块；引擎不对它施加能力契约。运行时见 [`docs/CUSTOM_CARD_SANDBOX_zh.md`](../CUSTOM_CARD_SANDBOX_zh.md)。
