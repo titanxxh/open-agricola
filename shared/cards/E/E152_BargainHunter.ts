@@ -2,6 +2,7 @@ import { defineOccupationCard } from '../card-source'
 import { findTravelingPlayersSpace } from '../helpers/action-space-categories'
 import { canStartAfterFee } from '../helpers/granted-action'
 import type { CardImpl } from '../registry'
+import { returnToSpaceLeaf } from '../helpers/pay-gain-node'
 
 const CARD_ID = 'E152_BargainHunter'
 const MINOR_ACTION_CONTEXT = { types: ['minor'], trueAction: false } as const
@@ -18,7 +19,7 @@ const cardImpl = {
       type: 'seq',
       optional: true,
       children: [
-        { type: 'leaf', actionId: 'return-to-space', sourceCard: CARD_ID, params: { food: 1 }, actionContext: { targetSpaceId: space.id } },
+        returnToSpaceLeaf({ cardId: CARD_ID, targetSpaceId: space.id, cost: { food: 1 } }),
         {
           type: 'leaf',
           actionId: 'improvement',

@@ -19,6 +19,13 @@ const isOwnersWorkTurnPreview = (context: CardListenerContext) =>
     context.turnScopeProjection?.playerId === context.player.id
   )
 
+const canPlaceAnotherPerson = (context: CardListenerContext) => {
+  const { state, player, actionHooks, actionContext, turnScopeProjection } = context
+  const pendingPlacement = turnScopeProjection?.playerId === player.id ||
+    (actionContext?.trueAction === true && actionContext.targetSpaceId === undefined)
+  return peopleLeftToPlace(state, player, actionHooks) > (pendingPlacement ? 1 : 0)
+}
+
 const getOpenRound = (state: GameState, space: ActionSpace) => {
   const roundIndex = state.roundActionOrder.findIndex((spaceId) => spaceId === space.id)
   return roundIndex === -1 ? space.roundAvailable : roundIndex + 1
@@ -37,7 +44,7 @@ const computeReplaceListener: CardListenerRegistration = {
     if (!isOwnersActiveWorkTurn(context)) return
     if (context.actionContext?.checkedReplaceAction === true) return
     if (!isUnconditionalSow(context.actionContext, context.player)) return
-    if (peopleLeftToPlace(context.state, context.player, context.actionHooks) <= 0) return
+    if (!canPlaceAnotherPerson(context)) return
     const constraints = context.state.actionSpaces
       .filter((space) => !isMeetingPlace(space))
       .map((space) => space.id)
@@ -75,7 +82,7 @@ const isDoableListener: CardListenerRegistration = {
     if (context.actionContext?.checkedReplaceAction === true) return
     if (!isUnconditionalSow(context.actionContext, context.player)) return
     if (canSow(context.player)) return
-    if (peopleLeftToPlace(context.state, context.player, context.actionHooks) <= 0) return
+    if (!canPlaceAnotherPerson(context)) return
     return { doable: true }
   },
 }

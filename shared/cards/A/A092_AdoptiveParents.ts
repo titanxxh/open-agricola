@@ -22,6 +22,7 @@ const anytimeGrowListener: CardListenerRegistration = {
   actions: ['anytime'],
   phases: ['anytime'],
   handler: (context: CardListenerContext): ActionHookResult | void => {
+    if (context.state.roundPhase !== 'work') return
     if (context.pendingSourceCard === CARD_ID) return
     if (!adoptiveAvailable(context.player)) return
     if (workersAvailable(context.state, context.player) <= 0) return

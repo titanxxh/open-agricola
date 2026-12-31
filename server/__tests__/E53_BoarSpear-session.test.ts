@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach, onTestFinished } from 'vitest'
 import type { GameSession } from '../game/authoritative-session'
 import { createWorkSession, forkSession } from './_helpers/session-fixtures'
+import { sessionOptions } from './_helpers/card-regression-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import { getPastureCapacity } from '../../shared/domain/pasture'
 import { E053_BoarSpear_impl } from '../../shared/cards/E/E053_BoarSpear'
@@ -423,6 +424,59 @@ describe('E053_BoarSpear session - exchange-based PIG -> 4 FOOD', () => {
     const resp = driveToCompletion(session, initial, true)
     expect(resp.state.players[0]!.resources.boar).toBe(0)
     expect(resp.state.players[0]!.resources.food).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe.each([
+  { card: CARD_ID, source: CARD_ID, food: 4, playerCount: 2 },
+  { card: 'CWM032_Hunter', source: 'CWM032_Hunter:boar', food: 3, playerCount: 4 },
+])('$card after reorganizing the boar', ({ card, source, food, playerCount }) => {
+  const takeBoar = (keep: boolean) => {
+    const session = createWorkSession({ seed: 77, options: {
+      playerCount, enableFarmersOfTheMoor: card === CARD_ID,
+    }, configure(state) {
+      state.round = 9
+      const player = state.players[0]!
+      if (card === CARD_ID) player.minorPlayed.push(card)
+      else player.occupationPlayed.push(card)
+      Object.assign(player.resources, { food: 8, grain: 2, wood: 1, vegetable: 1 })
+      state.actionSpaces.find(space => space.id === 'pig-market')!.resources.boar = 1
+    } })
+    onTestFinished(() => session.dispose())
+    const { interaction } = session.takeAction(0, 'pig-market')
+    assert(interaction.stateId === 'wait' && interaction.request.kind === 'animal-reorg')
+    const zones = interaction.request.zones.map(zone => ({
+      ...zone, animalType: keep ? 'boar' : null, animalCount: keep ? 1 : 0,
+    }))
+    const response = session.resolveChoice(0, 'confirm', { zones })
+    expect(response.ok, response.error).toBe(true)
+    return { session, response }
+  }
+
+  it('skips the offer after releasing the boar even with other exchanges available', () => {
+    const { response } = takeBoar(false)
+    expect(response.state.players[0]!.resources).toMatchObject({ food: 8, boar: 0 })
+    expect(response.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+  })
+
+  it('previews only the offered trade and keeps its menu index through restore', () => {
+    const { session, response } = takeBoar(true)
+    const preview = sessionOptions(response).find(o => o.sourceCard === card && o.value !== '__skip__')?.effectPreview
+    expect(preview).toMatchObject({ kind: 'exchangeCatalog', choices: [
+      { sourceCard: source, resourcesPaid: { boar: 1 }, resourcesGained: { food }, maxTimes: 1 },
+    ] })
+    const menu = resolveNonSkipChoice(session, response)
+    const trades = sessionOptions(menu).filter(o => o.value !== 'cancel')
+    expect(trades).toMatchObject([{ sourceCard: source }])
+    if (card === CARD_ID) {
+      expect(trades[0]!.value).not.toMatch(/^trade:0:/)
+      assertRejectedUnchanged(session, () => session.resolveChoice(0, 'trade:0:1'))
+    }
+    const restored = forkSession(session)
+    onTestFinished(() => restored.dispose())
+    const paid = restored.resolveChoice(0, trades[0]!.value)
+    expect(paid.ok, paid.error).toBe(true)
+    expect(paid.state.players[0]!.resources).toMatchObject({ boar: 0, food: 8 + food, wood: 1, grain: 2, vegetable: 1 })
   })
 })
 

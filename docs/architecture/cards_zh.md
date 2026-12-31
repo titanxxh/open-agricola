@@ -65,7 +65,7 @@ export const CardName = defineOccupationCard({   // the constant shares the file
 - 持续计数、一次性标记和局部状态放在 `player.cardStates[cardId]`，不放 `PlayerState` 顶层。卡牌打出前就需要的历史使用显式的手牌区 listener（[Hook 系统](hooks_zh.md#hook-系统)），不用全局统计。
 - 共享例外是多张卡和农场几何都依赖的事实：`player.farmyardSpaceStates`（封锁格、农场格与田地货物标记、非田作物格；放置锁与已用 / 未用状态分开）与 `player.farmyardExtensions`。
 - 后续玩家选择是显式续行：卡牌返回的 flow 中由 leaf 发出请求，并在 `pending` envelope 中等待，从不使用隐藏的共享槽。
-- 卡上工人使用 `shared/cards/helpers/card-held-workers.ts`；归家时释放。`family-growth` 可通过 `actionContext.holdNewbornOnCard` 把新生儿直接放到卡上。
+- 卡上工人使用 `shared/cards/helpers/card-held-workers.ts`；归家时释放。`family-growth` 可通过 `actionContext.holdNewbornOnCard` 把新生儿直接放到卡上。 `promoteNewborn()` 只释放本次转为成人的新生儿。归家后出生的新生儿也适用。
 - 只读的 UI 标记（`extraData.farmTerrainMarkers`）与跨玩家公开标记（`extraData.publicCardMarkers`，在 `cardBonusVp` 中以独立 `marker` 计分条目展示）由通用逻辑渲染。持有者未打出来源卡时，标记计分身份仍与卡牌奖励分离。
 - `player.farmyardSpaceStates` 里的货物和奖励分直接显示在所在的农场格上，不需要声明。`farmTerrainMarkers` 的 `kind` 是资源时，显示为 1 个该资源。
 - 卡牌放在版图上、但不属于单个行动格的物品写入 `extraData.boardMarkers`，并声明 `presentation: { boardMarkers: true }`。`anchor` 支持两个行动格之间（`betweenSpaces`）和收获标记（`harvest`）。投影会丢弃未知的 `anchor`。单个行动格用 `actionSpaceAttachments`，轮次格用 `futureMeeples`；轮次格上的 `fence` 只是标记，由放它的卡留住这些栅栏并提供建造。
@@ -83,7 +83,8 @@ export const CardName = defineOccupationCard({   // the constant shares the file
 ## `shared/cards/helpers/` 中的 helper
 
 - `round-action-topology.ts` 定义修订版版图的列。`getBoardActionSpaceBoard` 按版图归属区分主版图和对应人数的扩展板，六人专属条归入扩展板。某格的相邻格包括同列的前一格和后一格、它的左邻，以及所有以它为左邻的格。查询只计入当前版图上实际存在的格，轮次格须已翻开。[ADR 0049](../adr/0049-classic-card-edition-behind-a-switch.md)
-- `pay-gain-node.ts`：叶子与 flow 构造：`gainLeaf`、`payLeaf`、`bonusVpLeaf`、可选的 `payGainFlow` / `payGainNode`、强制的 `payGainActionFlow`、`payThenActionFlow` 及退回后获得的模板。
+- `pay-gain-node.ts`：叶子与 flow 构造：`gainLeaf`、`payLeaf`、`bonusVpLeaf`、可选的 `payGainFlow` / `payGainNode`、强制的 `payGainActionFlow`、`payThenActionFlow` 及退回后获得的模板。 `returnToSpaceLeaf` 和 `returnToSpaceThenGainFlow` 必须传入触发格的 `targetSpaceId`。
+- `fence-admission.ts` 用临时预留检查卡上的免费围栏。建造时由玩家选择使用数量。
 - `reserved-resources.ts`：`evaluateWithReservedResources()` 在扣除资源预留后判断行动；`evaluateWithGrantedResources()` 在加入先行奖励后判断行动。两者向 evaluator 传入玩家副本和对应状态视图，不改变已存储资源。
 - `farmyard-events.ts`：`getActionFarmOperations()` 读取成功原始宿主的类型化农场 receipt，包含与实时状态分离的前后版图。占用和地形查询复用这些 receipt；只有未提供 receipt 时才回退事件，空 receipt 仍排除嵌套子流程事实。测试：`shared/cards/helpers/__tests__/farmyard-events.test.ts`。
 - `stage-effects.ts`：阶段效果标记，以及经现有兑换执行器的每卡一次可选收获兑换配方（不是先付后得的阶段 hook，那类见 `pay-gain-node.ts`）。配方提供函数支持动态资格；早期 offer 与后续目录兑换共用该来源的每轮使用次数。

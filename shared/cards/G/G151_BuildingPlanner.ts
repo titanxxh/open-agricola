@@ -2,7 +2,7 @@ import { defineOccupationCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import type { FutureMeepleRequest } from '../../contract/types'
 import { futureMeeplesNode } from '../../actions/effects/internal/future-meeples'
-import { canStartFencing } from '../../actions/effects/fencing'
+import { canStartFencingWithCardSupply } from '../helpers/fence-admission'
 import { getAvailableStableSupplyCount, getOwnOrdinaryFenceReserveCount } from '../../domain/supply-tokens'
 import { createEventQuery } from '../../events/query'
 import { readCardExtraData, writeCardExtraData } from '../helpers/card-state'
@@ -37,7 +37,7 @@ const cardImpl = {
     onRoundStart: (state, player, ctx) => {
       if (state.round !== FENCE_ROUND || !readCardExtraData<number>(player, CARD_ID, 'fences')) return
       writeCardExtraData(player, CARD_ID, 'fences', 0)
-      if (!canStartFencing(ctx?.actionHooks, state, player, fenceContext, { sourceCard: CARD_ID })) return
+      if (!canStartFencingWithCardSupply(ctx?.actionHooks, state, player, fenceContext, CARD_ID)) return
       return { type: 'seq', children: [{ type: 'leaf', actionId: 'fence', sourceCard: CARD_ID, optional: true, actionContext: fenceContext }] }
     },
   },

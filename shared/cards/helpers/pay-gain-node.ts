@@ -32,13 +32,16 @@ type PayThenActionFlowOptions = {
   choiceLabelParams?: Record<string, unknown>
 }
 
-type ReturnToSpaceThenGainFlowOptions = {
+type ReturnToSpaceOptions = {
   cardId: string
-  targetSpaceId?: string
+  targetSpaceId: string
   cost: PaymentResourceMap
+  choiceLabelKey?: string
+}
+
+type ReturnToSpaceThenGainFlowOptions = ReturnToSpaceOptions & {
   gain: CardGain
   promptKey?: PromptKey
-  choiceLabelKey?: string
 }
 
 const buildSequenceNode = (
@@ -249,6 +252,20 @@ export const payThenActionFlow = ({
     }).children, true),
   })
 
+export const returnToSpaceLeaf = ({
+  cardId,
+  targetSpaceId,
+  cost,
+  choiceLabelKey,
+}: ReturnToSpaceOptions): ActionFlow => ({
+  type: 'leaf',
+  actionId: 'return-to-space',
+  sourceCard: cardId,
+  params: cost,
+  actionContext: { targetSpaceId },
+  choiceLabelKey,
+})
+
 const returnToSpaceThenGainActionFlow = ({
   cardId,
   targetSpaceId,
@@ -258,10 +275,7 @@ const returnToSpaceThenGainActionFlow = ({
 }: ReturnToSpaceThenGainFlowOptions): SequenceFlow => {
   const { resources } = splitCardGain(gain)
   return buildSequenceNode(undefined, [
-    {
-      type: 'leaf', actionId: 'return-to-space', params: cost, sourceCard: cardId, choiceLabelKey,
-      ...(targetSpaceId ? { actionContext: { targetSpaceId } } : {}),
-    },
+    returnToSpaceLeaf({ cardId, targetSpaceId, cost, choiceLabelKey }),
     ...bonusVpLeaves(cardId, gain),
     ...(Object.keys(resources).length > 0 ? [gainLeaf(cardId, gain)] : []),
   ])

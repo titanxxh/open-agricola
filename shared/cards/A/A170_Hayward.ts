@@ -1,7 +1,7 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import { canStartFencing } from '../../actions/effects/fencing'
+import { canStartFencingWithCardSupply } from '../helpers/fence-admission'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A170_Hayward'
@@ -13,7 +13,7 @@ const anytimeListener: CardListenerRegistration = {
   actions: ['anytime'],
   phases: ['anytime' as ActionHookPhase],
   handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (!canStartFencing(context.actionHooks, context.state, context.player, FENCE_CONTEXT, { sourceCard: CARD_ID })) return
+    if (!canStartFencingWithCardSupply(context.actionHooks, context.state, context.player, FENCE_CONTEXT, CARD_ID)) return
     return {
       flow: {
         type: 'leaf',

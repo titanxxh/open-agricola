@@ -25,7 +25,7 @@ const listener: CardListenerRegistration = {
         type: 'xor',
         optional: true,
         children: offers.map(({ gain, food }) =>
-          ({ ...returnToSpaceThenGainFlow({ cardId: CARD_ID, cost: { food }, gain }).flow, optional: false })),
+          ({ ...returnToSpaceThenGainFlow({ cardId: CARD_ID, targetSpaceId: space.id, cost: { food }, gain }).flow, optional: false })),
       },
       sourceCard: CARD_ID,
     }

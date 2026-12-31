@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../../card-source'
 import type { CardImpl } from '../../registry'
-import { gainLeaf } from '../../helpers/pay-gain-node'
+import { gainLeaf, returnToSpaceLeaf } from '../../helpers/pay-gain-node'
 import { sumResourceMovedToPlayer } from '../../helpers/event-provenance'
 import { openRoundForSpace } from '../../../actions/helpers/placement-availability'
 
@@ -37,13 +37,7 @@ const cardImpl = {
               type: 'seq',
               choiceLabelKey: target.nameKey,
               children: [
-                {
-                  type: 'leaf',
-                  actionId: 'return-to-space',
-                  sourceCard: CARD_ID,
-                  params: { clay: 1 },
-                  actionContext: { targetSpaceId: target.id },
-                },
+                returnToSpaceLeaf({ cardId: CARD_ID, targetSpaceId: target.id, cost: { clay: 1 } }),
                 gainLeaf(CARD_ID, { food: 2 }),
               ],
             })),

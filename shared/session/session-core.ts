@@ -163,7 +163,7 @@ import {
   isPlayerSkippingCurrentHarvest,
 } from '../cards/helpers/harvest-skip.ts'
 import { recordReturnHomePlacements, resetRoundPlacements } from '../cards/helpers/round-placement.ts'
-import { clearImprovementTypeOverride, familySize, findPlayerById, findPlayerIndexById, smallestAvailableWorker } from '../domain/player.ts'
+import { clearImprovementTypeOverride, familySize, findPlayerById, findPlayerIndexById, promoteNewborn, smallestAvailableWorker } from '../domain/player.ts'
 import { animalKeysForState, type AnimalKey } from '../contract/animals.ts'
 import { getPlacedAnimalsByType } from '../domain/animal-zones.ts'
 import {
@@ -5081,9 +5081,7 @@ export class GameCore {
       this.state.farmersOfTheMoor.soloRetentionPaid = false
     }
     this.state.players.forEach((p) => {
-      for (const w of p.workers) {
-        if (w.isActive) w.isNewborn = false
-      }
+      for (const w of p.workers) promoteNewborn(this.state, p, w)
     })
     if (this.state.round >= 14) {
       return this.continueBeforeEndGameHooks()

@@ -24,8 +24,8 @@ import {
   takeFoodFromEmptiedField,
 } from '../../domain/field'
 import { removeFutureMeeples } from './internal/future-meeples'
-import { clearImprovementTypeOverride, findFirstNewborn, findPlayerById } from '../../domain/player'
-import { findActionSpaceById, releaseWorkerFromBoard } from '../../domain/space'
+import { clearImprovementTypeOverride, findFirstNewborn, findPlayerById, promoteNewborn } from '../../domain/player'
+import { findActionSpaceById } from '../../domain/space'
 import { getNextEmptyTileForPlayer } from '../../domain/farm'
 import { returnCardToBoard } from '../../cards/helpers/return-card'
 import { assertImprovementCanLeave, isImprovementPledged } from '../../domain/pledged-improvement'
@@ -401,8 +401,7 @@ export const specialEffectAction: ActionDefinition = {
         if (!state) return { type: 'fail', errorKey: 'log.specialEffectFail' }
         const newborn = findFirstNewborn(target)
         if (!newborn) return { type: 'ok' }
-        newborn.isNewborn = false
-        releaseWorkerFromBoard(state, target.id, newborn.id)
+        promoteNewborn(state, target, newborn)
         eventSink?.emit<'worker.promoted'>({
           type: 'worker.promoted',
           sourceCardId: sourceCard,

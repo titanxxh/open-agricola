@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GameState, PlayerState, Worker } from '../../contract/types'
-import { holdWorkerOnCard, releaseWorkerFromCard } from '../../cards/helpers/card-held-workers'
+import { getWorkersHeldOnCard, holdWorkerOnCard, holdWorkersOnCard, releaseWorkerFromCard } from '../../cards/helpers/card-held-workers'
 import {
   activateSmallestInactive,
   activeWorkers,
@@ -11,6 +11,7 @@ import {
   hasPlayer,
   isWorkerOnAnySpace,
   newbornCount,
+  promoteNewborn,
   smallestAvailableWorker,
   workersAtHome,
   workersAvailable,
@@ -104,6 +105,19 @@ describe('player helpers', () => {
   it('findFirstNewborn returns lowest-id active newborn', () => {
     const p = makePlayer([makeWorker('1'), makeWorker('2', true, true), makeWorker('3', true, true)])
     expect(findFirstNewborn(p)?.id).toBe('2')
+  })
+
+  it('releases only the promoted newborn when cards hold several workers', () => {
+    const newborn = makeWorker('3', true, true)
+    const player = makePlayer([makeWorker('1'), makeWorker('2'), newborn])
+    const state = emptyState([player])
+    holdWorkerOnCard(player, 'C022_BasketChair', '1')
+    holdWorkersOnCard(player, 'H036_MadonnaStatue', ['2', newborn.id])
+    promoteNewborn(state, player, newborn)
+    expect(getWorkersHeldOnCard(player, 'C022_BasketChair')).toEqual(['1'])
+    expect(getWorkersHeldOnCard(player, 'H036_MadonnaStatue')).toEqual(['2'])
+    expect(smallestAvailableWorker(state, player)).toBe(newborn)
+    expect(workersAvailable(state, player)).toBe(1)
   })
 
   it('activateSmallestInactive flips smallest inactive to active+newborn', () => {

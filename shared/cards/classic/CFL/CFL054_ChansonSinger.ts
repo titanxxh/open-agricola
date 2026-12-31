@@ -23,6 +23,7 @@ const cardImpl = {
           )
           return returnToSpaceThenGainFlow({
             cardId: CARD_ID,
+            targetSpaceId: context.space.id,
             cost: { food: index + 1 },
             gain,
             choiceLabelKey: 'ui.interactionResourceExchange',
