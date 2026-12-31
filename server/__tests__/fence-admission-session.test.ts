@@ -8,8 +8,10 @@ import type { ComplexCost, PlayerState } from '../../shared/contract/types'
 import { getFarmyardTilePositions, positionKey } from '../../shared/domain/farm'
 import { getEnclosingEdges } from '../../shared/domain/farmyard-regions'
 import type { GameSession } from '../game/authoritative-session'
+import { playOccupation } from './_helpers/card-play-lifecycle'
+import { assertRejectedUnchanged } from './_helpers/session-assertions'
 import { createWorkSession, revealRoundSpaces } from './_helpers/session-fixtures'
-import { accept, offersCard, playMinor } from './_helpers/single-card-session'
+import { accept, endRound, offersCard, ok, playMinor, waiting } from './_helpers/single-card-session'
 
 const HEDGE_KEEPER = 'A088_HedgeKeeper'
 const WOOD_PALISADES = 'B030_WoodPalisades'
@@ -82,8 +84,10 @@ describe('starting a fence action', () => {
     const session = setup([BRIAR_HEDGE, 'M039_SpecialPasture', CARPENTERS_APPRENTICE], wood,
       (player) => fencePastures(player, [[0, 1]], [[0, 3]]))
     expect(session.getActionAvailability(0).fencing).toBe(true)
-    expect(session.takeAction(0, 'fencing').ok).toBe(true)
-    const built = session.commitSelectionChoice(0, { edges: BOTH_CORNERS, palisadeEdges: [] })
+    const { requestKey } = waiting(ok(session.takeAction(0, 'fencing')))
+    const selection = { edges: BOTH_CORNERS, palisadeEdges: [] }
+    expect(session.quoteFenceSelection(0, requestKey!, selection)).toMatchObject({ valid: true, affordable: true, woodCost: 0 })
+    const built = session.commitSelectionChoice(0, selection)
     expect(built.ok, built.error).toBe(true)
     expect(built.state.players[0]).toMatchObject({ resources: { wood }, pastures: { length: 4 }, fenceSegments: { length: 14 } })
   })
@@ -266,7 +270,23 @@ describe('starting a fence action', () => {
     })
   })
 
-  it.each([['spring', true], ['summer', false]] as const)('in %s with 0 wood, counts the free 6th fence only for a division that touches the old fences', (season, startable) => {
+  it('requires a divider to cross the entire pasture and lets the player complete it after rejection', () => {
+    const session = setup([], 2, player => fencePastures(player, [[0, 1], [0, 2], [1, 1], [1, 2]]))
+    const { requestKey } = waiting(ok(session.takeAction(0, 'fencing')))
+    const partial = { edges: ['V-0-2'] }
+    expect(session.quoteFenceSelection(0, requestKey!, partial)).toMatchObject({ valid: false, error: 'NO_ENCLOSED_AREA' })
+    assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, partial))
+    const complete = { edges: ['V-0-2', 'V-1-2'] }
+    expect(session.quoteFenceSelection(0, requestKey!, complete)).toMatchObject({ valid: true, woodCost: 2 })
+    const built = ok(session.commitSelectionChoice(0, complete))
+    expect(built.state.players[0]).toMatchObject({ resources: { wood: 0 }, pastures: { length: 2 }, fenceSegments: { length: 10 } })
+  })
+
+  it.each([
+    { season: 'spring', startable: true, edges: ['V-1-2', 'V-1-3'] },
+    { season: 'spring', startable: true, edges: ['V-1-3', 'V-1-4'] },
+    { season: 'summer', startable: false, edges: [] },
+  ] as const)('in $season with 0 wood, prices the free 6th fence for divisions ending at marks or fences $edges', ({ season, startable, edges }) => {
     const session = setup([SAWHORSE, SCORCHED_EARTH, 'G012_EelFarm'], 0, (player) => {
       const strip: Tile[] = [[1, 1], [1, 2], [1, 3], [1, 4]]
       const marked: Tile[] = [[0, 1], [0, 2], [0, 3], [2, 1], [2, 2], [2, 3]]
@@ -280,8 +300,7 @@ describe('starting a fence action', () => {
     expect(session.getActionAvailability(0).fencing).toBe(startable)
     expect(session.takeAction(0, 'fencing').ok).toBe(startable)
     if (!startable) return
-    expect(session.commitSelectionChoice(0, { edges: ['V-1-2', 'V-1-3'], palisadeEdges: [] }).ok).toBe(false)
-    const built = session.commitSelectionChoice(0, { edges: ['V-1-3', 'V-1-4'], palisadeEdges: [] })
+    const built = session.commitSelectionChoice(0, { edges: [...edges], palisadeEdges: [] })
     expect(built.ok, built.error).toBe(true)
     expect(built.state.players[0]).toMatchObject({ resources: { wood: 0, food: 0 }, pastures: { length: 3 }, fenceSegments: { length: 6 } })
   })
@@ -302,15 +321,43 @@ describe('starting a fence action', () => {
     expect(built.state.players[0]).toMatchObject({ resources: { wood: 0, food: 0 }, pastures: { length: 3 }, fenceSegments: { length: 22 } })
   })
 
-  it.each([
-    ['no ordinary fence action', undefined, false],
-    ['up to 3 free fences from a card', { segmentBounds: { total: { min: 1, max: 3 } }, costPolicy: { fence: { wood: 0 } } }, true],
-  ])('without an open space or the food to divide a pasture, offers %s', (_, fencePolicy, startable) => {
+  it.each([0, 2])('without an open space, checks the food to divide a pasture even for free fences (%i food)', food => {
     const session = setup([SCORCHED_EARTH], 5, (player) => {
       fencePastures(player, [[0, 0], [0, 1]])
       plowAllBut(player, [0, 0], [0, 1])
+      player.resources.food = food
     })
-    expect(session.withCtx(() => canStartFencing(session.actionHooks, session.state, session.state.players[0]!, fencePolicy && { fencePolicy }))).toBe(startable)
+    const fencePolicy = { segmentBounds: { total: { min: 1, max: 3 } }, costPolicy: { fence: { wood: 0 } } }
+    expect(session.getActionAvailability(0).fencing).toBe(food === 2)
+    expect(session.withCtx(() => canStartFencing(session.actionHooks, session.state, session.state.players[0]!, { fencePolicy }))).toBe(food === 2)
+  })
+
+  it.each([true, false])('G151 needs both a division and an extension to build four fences (extension available: %s)', canExtend => {
+    const card = 'G151_BuildingPlanner'
+    const session = createWorkSession({ configure(state) {
+      state.round = 7
+      const player = state.players[0]!
+      player.occupationHand = [card]
+      Object.assign(player.resources, { wood: 3, food: 10 })
+      fencePastures(player, [[0, 1], [0, 2]])
+      const open: Tile[] = canExtend ? [[0, 3]] : []
+      plowAllBut(player, [0, 1], [0, 2], ...open)
+    } })
+    sessions.push(session)
+    expect(playOccupation(session, card).state.players[0]!.occupationPlayed).toContain(card)
+    const next = endRound(session, ({ request, playerIndex }) => {
+      if (request.kind === 'farm-select') {
+        expect(canExtend).toBe(true)
+        return session.commitSelectionChoice(playerIndex, { edges: ['V-0-2', 'H-0-3', 'H-1-3', 'V-0-4'] })
+      }
+      if (request.kind !== 'select-trigger' && request.kind !== 'choice') return
+      const offer = request.options.find(option => option.sourceCard === card && !option.disabled)
+      return offer && session.resolveChoice(playerIndex, offer.value)
+    })
+    expect(next.state.round).toBe(8)
+    expect(next.state.players[0]).toMatchObject({
+      resources: { wood: canExtend ? 0 : 3 }, pastures: { length: canExtend ? 3 : 1 }, fenceSegments: { length: canExtend ? 10 : 6 },
+    })
   })
 
   it('refuses a rebuild of at least 12 fences whose new pasture cannot be paid', () => {

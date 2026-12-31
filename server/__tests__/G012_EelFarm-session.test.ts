@@ -10,6 +10,8 @@ import { cardSession, disposeCardSessions, field, ok, settle, stock, waiting } f
 const CARD = 'G012_EelFarm'
 const TILES = [0, 1, 2].flatMap(row => [0, 1, 2, 3, 4].map(col => `${row}-${col}`))
 const ROOMS = ['1-0', '2-0']
+const CORNER_SIDES = ['H-0-4', 'V-0-5', 'H-1-4']
+const FULL_CORNER = [...CORNER_SIDES, 'V-0-4']
 
 afterEach(disposeCardSessions)
 
@@ -125,11 +127,9 @@ it('houses one animal of any type on a marked space and lets nothing be built th
 
 it('closes the side of a pasture next to a marked space without a fence', () => {
   const build = (arrows: string[], wood: number) => farm(player => { player.resources.wood = wood }, arrows)
-  const edges = ['H-0-4', 'V-0-5', 'H-1-4']
-
   const bordered = build(['0-3'], 3)
   expect(bordered.getActionAvailability(0).fencing).toBe(true)
-  const built = ok(fence(bordered, edges)).state.players[0]!
+  const built = ok(fence(bordered, CORNER_SIDES)).state.players[0]!
   expect(pasturesOf(built)).toEqual([['0-4']])
   expect(built.fenceSegments).toHaveLength(3)
   expect(built.resources.wood).toBe(0)
@@ -138,18 +138,46 @@ it('closes the side of a pasture next to a marked space without a fence', () => 
   expect(build([], 3).getActionAvailability(0).fencing).toBe(false)
   const open = build([], 4)
   ok(open.takeAction(0, 'fencing'))
-  assertRejectedUnchanged(open, () => open.commitSelectionChoice(0, { edges, palisadeEdges: [] }))
+  assertRejectedUnchanged(open, () => open.commitSelectionChoice(0, { edges: CORNER_SIDES, palisadeEdges: [] }))
 })
 
-it('is not itself part of a pasture', () => {
+it('allows a first group of physical fences away from a pasture enclosed entirely by marks', () => {
+  const session = farm(player => {
+    player.pastures = [{ id: 'pasture-1', tiles: [{ row: 1, col: 2 }], animalType: null, animalCount: 0 }]
+    player.resources.wood = 4
+  }, ['0-2', '1-3', '2-2', '1-1'])
+  const built = ok(fence(session, FULL_CORNER)).state.players[0]!
+  expect(pasturesOf(built).sort()).toEqual([['0-4'], ['1-2']])
+  expect(built.fenceSegments).toHaveLength(4)
+  expect(built.resources.wood).toBe(0)
+})
+
+it.each([true, false])('allows a fence along a marked border (other sides already built: %s)', alreadyBuilt => {
+  const session = farm(player => {
+    player.resources.wood = alreadyBuilt ? 1 : 4
+    if (alreadyBuilt) {
+      player.pastures = [{ id: 'pasture-1', tiles: [{ row: 0, col: 4 }], animalType: null, animalCount: 0 }]
+      player.fenceSegments = own(player, CORNER_SIDES)
+    }
+  }, ['0-3'])
+  expect(session.getActionAvailability(0).fencing).toBe(true)
+  const built = ok(fence(session, alreadyBuilt ? ['V-0-4'] : FULL_CORNER)).state.players[0]!
+  expect(pasturesOf(built)).toEqual([['0-4']])
+  expect(built.fenceSegments.map(({ edge }) => edge).sort()).toEqual(FULL_CORNER.toSorted())
+  expect(built.resources.wood).toBe(0)
+})
+
+it('rejects fencing around a mark even when a neighbouring pasture would close', () => {
   const session = farm(player => { player.resources.wood = 6 }, ['0-3'])
   ok(session.takeAction(0, 'fencing'))
   assertRejectedUnchanged(session, () =>
     session.commitSelectionChoice(0, { edges: ['H-0-3', 'H-1-3', 'V-0-3', 'V-0-4'], palisadeEdges: [] }))
-  const around = ok(session.commitSelectionChoice(0, {
-    edges: ['H-0-3', 'H-0-4', 'H-1-3', 'H-1-4', 'V-0-3', 'V-0-5'], palisadeEdges: [],
+  assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, {
+    edges: [...CORNER_SIDES, 'H-0-3', 'H-1-3', 'V-0-3'], palisadeEdges: [],
   }))
-  expect(pasturesOf(around.state.players[0]!)).toEqual([['0-4']])
+  const built = ok(session.commitSelectionChoice(0, { edges: CORNER_SIDES })).state.players[0]!
+  expect(pasturesOf(built)).toEqual([['0-4']])
+  expect(built.resources.wood).toBe(3)
 })
 
 it('turns a space that marked spaces and fences close into a pasture at once', () => {

@@ -22,29 +22,19 @@ const B094_ID = 'B094_StockProtector'
 const E108_ID = 'E108_BlackberryFarmer'
 
 const TILE_00 = ['H-0-0', 'H-1-0', 'V-0-0', 'V-0-1']
-const TOP_ROW_15 = [
-  'H-0-1',
-  'H-0-2',
-  'H-0-3',
-  'H-0-4',
-  'H-1-0',
-  'H-1-1',
-  'H-1-2',
-  'H-1-3',
-  'H-1-4',
-  'V-0-1',
-  'V-0-2',
-  'V-0-3',
-  'V-0-4',
-  'V-0-5',
-  'H-2-2',
+const TOP_ROW = [
+  'H-0-0', 'H-0-1', 'H-0-2', 'H-0-3', 'H-0-4',
+  'H-1-0', 'H-1-1', 'H-1-2', 'H-1-3', 'H-1-4',
+  'V-0-0', 'V-0-5',
 ]
-const TOP_ROW_16 = [...TOP_ROW_15, 'H-2-3']
+const TOP_ROW_13 = [...TOP_ROW, 'V-0-1']
+const TOP_ROW_14 = [...TOP_ROW_13, 'V-0-2']
+const MIXED_13 = [...TOP_ROW_14.filter(edge => edge !== 'H-0-0' && edge !== 'V-0-0'), 'V-0-3']
+const MIXED_15 = [...MIXED_13.filter(edge => edge !== 'H-1-4'), 'H-2-4', 'V-1-4', 'V-1-5']
 
 type SetupOptions = {
   wood?: number
   ownFenceEdges?: string[]
-  ownFenceCount?: number
   consumedFences?: number
   palisadeEdges?: string[]
   borrowedFenceEdges?: string[]
@@ -96,13 +86,8 @@ const setup = (opts: SetupOptions = {}) => {
   next.occupationPlayed = []
   player.minorPlayed = opts.withB30 ? [B030_ID] : []
 
-  const generatedOwnEdges = Array.from(
-    { length: opts.ownFenceCount ?? 0 },
-    (_, i) => `__c1_own_${i}`,
-  )
   player.fenceSegments = [
     ...(opts.ownFenceEdges ?? []).map((edge) => ownFence(player, edge)),
-    ...generatedOwnEdges.map((edge) => ownFence(player, edge)),
     ...(opts.palisadeEdges ?? []).map((edge) => ownPalisade(player, edge)),
     ...(opts.borrowedFenceEdges ?? []).map((edge) => borrowedFence(next, edge)),
   ]
@@ -295,7 +280,7 @@ describe('C1 Overhaul session', () => {
   it('returns only own ordinary fences, not palisades or borrowed fences', () => {
     const session = setup({
       wood: 1,
-      ownFenceCount: 2,
+      ownFenceEdges: ['H-1-0', 'V-0-1'],
       palisadeEdges: ['H-0-0'],
       borrowedFenceEdges: ['V-0-0'],
     })
@@ -363,7 +348,7 @@ describe('C1 Overhaul session', () => {
   it('caps n greater than 12 at own ordinary supply after return and ignores borrowed or palisade supply', () => {
     const session = setup({
       wood: 1,
-      ownFenceCount: 13,
+      ownFenceEdges: MIXED_13,
       palisadeEdges: ['H-0-0'],
       borrowedFenceEdges: ['V-0-0'],
     })
@@ -373,7 +358,7 @@ describe('C1 Overhaul session', () => {
     const before = snapshotAfterRaze(session.getState().state)
 
     const tooMany = session.commitSelectionChoice(0, {
-      edges: TOP_ROW_16,
+      edges: [...MIXED_15, 'V-0-4'],
       palisadeEdges: [],
     })
     expect(tooMany.ok).toBe(false)
@@ -382,7 +367,7 @@ describe('C1 Overhaul session', () => {
     expectSnapshotUnchanged(tooMany.state, before)
 
     const maxOk = session.commitSelectionChoice(0, {
-      edges: TOP_ROW_15,
+      edges: MIXED_15,
       palisadeEdges: [],
     })
     expect(maxOk.ok).toBe(true)
@@ -396,7 +381,7 @@ describe('C1 Overhaul session', () => {
   it('caps rebuild at dynamic own ordinary build limit after consumed fence supply', () => {
     const session = setup({
       wood: 1,
-      ownFenceCount: 13,
+      ownFenceEdges: TOP_ROW_13,
       consumedFences: 1,
     })
     const pending = buyC1(session)
@@ -405,7 +390,7 @@ describe('C1 Overhaul session', () => {
     const before = snapshotAfterRaze(session.getState().state)
 
     const tooMany = session.commitSelectionChoice(0, {
-      edges: TOP_ROW_15,
+      edges: [...TOP_ROW_14, 'V-0-3'],
       palisadeEdges: [],
     })
     expect(tooMany.ok).toBe(false)
@@ -414,7 +399,7 @@ describe('C1 Overhaul session', () => {
     expectSnapshotUnchanged(tooMany.state, before)
 
     const maxOk = session.commitSelectionChoice(0, {
-      edges: TOP_ROW_15.slice(0, 14),
+      edges: TOP_ROW_14,
       palisadeEdges: [],
     })
     expect(maxOk.ok).toBe(true)

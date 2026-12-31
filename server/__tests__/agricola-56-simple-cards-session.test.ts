@@ -513,7 +513,7 @@ describe('Agricola 5-6 simple occupation cards', () => {
   it('C179 Bovine Pioneer gives at most one cattle when fencing creates new pastures', () => {
     const session = setupFarmEventSession('C179_BovinePioneer')
     const state = session.getState().state
-    state.players[0]!.resources.wood = 8
+    state.players[0]!.resources.wood = 7
     session.loadState(state)
 
     let resp = session.takeAction(0, 'fencing')
@@ -523,15 +523,12 @@ describe('Agricola 5-6 simple occupation cards', () => {
     expect(resp.interaction.request.farm.farmType).toBe('fence')
 
     resp = session.commitSelectionChoice(0, {
-      edges: [
-        ...fenceEdgesForTile(1, 1),
-        ...fenceEdgesForTile(1, 3),
-      ],
+      edges: [...new Set([...fenceEdgesForTile(1, 1), ...fenceEdgesForTile(1, 2)])],
     })
     expect(resp.ok).toBe(true)
 
     expect(resp.state.players[0]!.pastures).toHaveLength(2)
-    expect(resp.state.players[0]!.resources.cattle).toBe(1)
+    expect(resp.state.players[0]!.resources).toMatchObject({ wood: 0, cattle: 1 })
   })
 
   it('D169 Plowsmith can pay food to plow after an opponent takes 4 wood from accumulation', () => {

@@ -59,8 +59,15 @@ const expectC1RebuildFlow = (
 }
 
 describe('C1 Overhaul onBuy policy flow', () => {
-  it('does not register the removed fence-discount listener', () => {
-    expect(C001_Overhaul_impl.listeners ?? []).toEqual([])
+  it('registers only the hand admission check and no fence discount', () => {
+    expect(C001_Overhaul_impl.listeners).toEqual([{
+      id: 'C001-payable-rebuild',
+      cardIds: ['C001_Overhaul'],
+      zones: ['hand'],
+      actions: ['improvement'],
+      phases: ['isDoable'],
+      handler: expect.any(Function),
+    }])
   })
 
   it('returns undefined when the buyer has no own ordinary fences', () => {

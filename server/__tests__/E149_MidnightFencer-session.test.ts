@@ -212,6 +212,19 @@ describe('E149 Midnight Fencer', () => {
     expect(noLegalCommit.state.players[0]!.cardStates?.[CARD_ID]?.extraData?.offered).toBeUndefined()
   })
 
+  it('leaves all donor reserves intact when one borrowed fence is a loose end', () => {
+    const session = setupHarvest()
+    acceptOptional(session, session.performRoundEnd())
+    const sources = { 'H-0-0': 'p2', 'H-1-0': 'p2', 'V-0-0': 'p3', 'V-0-1': 'p3' }
+    const rejected = assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, {
+      edges: [...TILE_00, 'H-0-1'], fenceSources: { ...sources, 'H-0-1': 'p4' },
+    }))
+    expect(rejected.error).toBe('NO_ENCLOSED_AREA')
+    const retry = buildTile00(session, sources)
+    expect(retry.ok, retry.error).toBe(true)
+    expect(retry.state.players.slice(1).map(player => player.supplyTokensConsumed?.fence ?? 0)).toEqual([2, 2, 0])
+  })
+
   it('enforces donor caps and forbids B30 palisades in the borrowed fence action', () => {
     const session = setupHarvest({ withB30: true, donorConsumed: [0, 0, 13, 15] })
     let resp = session.performRoundEnd()

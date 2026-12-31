@@ -879,6 +879,18 @@ _Avoid_: 房间数量、家庭成员 token supply
 由已打出卡牌持续施加的玩家级规则能力，禁止该玩家执行任何 Renovate House 规则动作；行动格、卡牌授予动作、费用预览和权威执行必须读取同一能力。
 _Avoid_: 只隐藏翻修按钮、只阻止某一个翻修行动格、卡牌 id 特判
 
+**Fenced Region（围区）**:
+由栅栏或规则认可的天然边界围合的一片连通农场格。牧场和仍有森林的自然保护区都属于围区。
+_Avoid_: 把所有围区都算作牧场
+
+**Natural Border（天然边界）**:
+标记格为相邻的牧场格提供的闭合边。标记格本身不属于牧场。玩家可以在这条边上另建实体栅栏。
+_Avoid_: 把标记算作已建栅栏
+
+**Adjacent Pastures（相邻牧场）**:
+至少共用一条格边的两块牧场。只在一个角上相接的牧场互不相邻。
+_Avoid_: 栅栏端点相接
+
 **Farm Fence Segment Count（农场围栏段数）**:
 当前玩家农场边上已经建出的围栏类边段数量，包含 own ordinary fence、borrowed fence 和 palisade。它描述农场版图上的围栏段展示与几何，不代表玩家自己的 ordinary fence supply。
 _Avoid_: own ordinary fence reserve、own ordinary fence build max

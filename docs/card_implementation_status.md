@@ -72,7 +72,8 @@ Unless the product direction changes, the following are not bugs. Cards without 
 | Pastoral Letter also gives an owned upgraded Church +1. Removed Village Church cards no longer contribute. | `M063_PastoralLetter` |
 | The maintainer selected the reference's printed scoring value of 0 despite the official rulebook sample showing 1; see [#1448](https://github.com/titanxxh/open-agricola/issues/1448). | `M090_WinterStorehouse` |
 | Administration uses logical major-improvement identity, including dual-type improvements such as Witches' Dance Floor. | `M074_Administration` |
-| A later pasture may connect only to the fences of a Nature Reserve space that is not yet a pasture; the rule that a new pasture adjoins an existing pasture is not enforced against that enclosure. No publisher ruling covers the case. | `M038_NatureReserve` |
+| A later pasture may share a side solely with the Nature Reserve enclosure before it becomes a pasture. Corner contact fails. This is a project ruling without a publisher ruling. | `M038_NatureReserve` |
+| A pasture enclosed entirely by natural borders leaves the first physical group free to start elsewhere. Dividers may end at natural borders. A player may fence a side already closed by a marker, including on a later turn. See [ADR 0074](adr/0074-fence-boundaries-and-adjacency.md). | `G012_EelFarm` |
 | Live estimates account for available optimal craft conversions before final settlement. | `E124_MayorCandidate` |
 | No rulebook explains the setup of this card. Project reading: its number M000 makes it a Farmers of the Moor card, so every new game with that expansion offers it as a stack of its own. The fuel on it heats the House only; fuel that another card adds to the demand comes from the supply. | `Major_Moor_BiogasPlant` |
 
