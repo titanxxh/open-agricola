@@ -1,9 +1,10 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
-import type { ActionChoiceOption, ActionSpace, GameState } from '../../contract/types'
+import type { ActionChoiceOption, ActionSpace, GameState, GuestWorkerSource, SupplyWorkerSource } from '../../contract/types'
 import { OCCUPIED_SPACE_CHOICE_PREFIX } from '../../actions/helpers/placement-constants'
 import { canSow, isUnconditionalSow } from '../../actions/effects/sow'
+import { findDispatchableGuest, guestMayEnter } from '../../domain/guests'
 import { isSpaceOccupied } from '../../domain/space'
 import { peopleLeftToPlace } from '../../actions/guest-turns'
 import type { CardImpl } from '../registry'
@@ -23,7 +24,16 @@ const canPlaceAnotherPerson = (context: CardListenerContext) => {
   const { state, player, actionHooks, actionContext, turnScopeProjection } = context
   const pendingPlacement = turnScopeProjection?.playerId === player.id ||
     (actionContext?.trueAction === true && actionContext.targetSpaceId === undefined)
-  return peopleLeftToPlace(state, player, actionHooks) > (pendingPlacement ? 1 : 0)
+  const source = actionContext?.workerSource as GuestWorkerSource | SupplyWorkerSource | undefined
+  if (pendingPlacement && source?.kind === 'guest') {
+    const guest = findDispatchableGuest(state, player, source.guestId)
+    if (!guest || !guestMayEnter(guest.where, context.space)) return false
+    const remaining = { ...player, guests: player.guests?.filter(entry => entry.id !== guest.id) }
+    const projected = { ...state, players: state.players.map(p => p.id === player.id ? remaining : p) }
+    return peopleLeftToPlace(projected, remaining, actionHooks) > 0
+  }
+  const reserved = pendingPlacement && source?.kind !== 'supply' ? 1 : 0
+  return peopleLeftToPlace(state, player, actionHooks) > reserved
 }
 
 const getOpenRound = (state: GameState, space: ActionSpace) => {
