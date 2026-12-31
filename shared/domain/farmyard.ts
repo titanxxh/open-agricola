@@ -1138,7 +1138,7 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
   }
 
   if (lockedKeys && lockedKeys.size > 0) {
-    const lockedRegion = fencedRegions.find((region) =>
+    const lockedRegion = changedRegions.find((region) =>
       region.tiles.some((tile) => lockedKeys.has(localPositionKey(tile))),
     )
     if (lockedRegion) {
