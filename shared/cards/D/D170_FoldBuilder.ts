@@ -1,5 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import { canStartFencing } from '../../actions/effects/fencing'
+import { evaluateWithReservedResources } from '../helpers/reserved-resources'
 import { createPlayerActionSpaces, registerPlayerActionSpace, definePlayerActionSpaceFlow } from '../player-action-space'
 import type { CardImpl } from '../registry'
 
@@ -16,10 +17,9 @@ registerPlayerActionSpace({
     nameKey: `cards.${CARD_ID}.name`,
     descriptionKey: `cards.${CARD_ID}.desc`,
     strictCanExecute: true,
-    canBeExecutedByPlayer: (state, player, context) => {
-      if (player.id !== ownerId && (player.resources.food ?? 0) < 1) return false
-      return canStartFencing(context?.actionHooks, state, player, FOLD_BUILDER_FENCE_CONTEXT)
-    },
+    canBeExecutedByPlayer: (state, player, context) =>
+      evaluateWithReservedResources(state, player, player.id === ownerId ? {} : { food: 1 }, (nextState, nextPlayer) =>
+        canStartFencing(context?.actionHooks, nextState, nextPlayer, FOLD_BUILDER_FENCE_CONTEXT)),
     flowFactory: ({ player }) => ({ type: 'seq', children: [
       ...(player.id !== ownerId ? [{ type: 'leaf' as const, actionId: 'gain', sourceCard: CARD_ID,
         params: { food: 1, recipientPlayerId: ownerId, payerId: player.id } }] : []),

@@ -277,6 +277,27 @@ describe('Five-plus action printed-rule audit', () => {
     expect(response.state.actionSpaces.find((space) => space.id === 'D170_FoldBuilder')!.takenBy).toHaveLength(0)
   })
 
+  it.each([
+    [1, 2, false],
+    [1, 3, true],
+    [0, 2, true],
+  ])('D170 Fold Builder keeps the entry fee of player %i with %i food apart from the food for the fences', (actor, food, startable) => {
+    const session = setup('D170_FoldBuilder')
+    session.state.currentPlayerIndex = actor
+    session.state.players[actor]!.minorPlayed = ['G031_ScorchedEarth']
+    Object.assign(session.state.players[actor]!.resources, { wood: 4, food })
+    session.loadState(session.state)
+    expect(session.getActionAvailability(actor).D170_FoldBuilder).toBe(startable)
+    if (!startable) {
+      assertRejectedUnchanged(session, () => session.takeAction(actor, 'D170_FoldBuilder'))
+      return
+    }
+    expect(session.takeAction(actor, 'D170_FoldBuilder').ok).toBe(true)
+    const response = session.commitSelectionChoice(actor, { edges: ['H-1-1', 'H-2-1', 'V-1-1', 'V-1-2'] })
+    expect(response.ok).toBe(true)
+    expect(response.state.players[actor]!.resources).toMatchObject({ wood: 0, food: 0, sheep: 1 })
+  })
+
   it.each([0, 1])('D175 Countryman offers exactly one crop field after player %i renovates', (actor) => {
     const session = setup('D175_Countryman')
     session.state.currentPlayerIndex = actor
