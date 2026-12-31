@@ -5,6 +5,11 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { joinRoomClients, roomDriver, roomSnapshot } from './room-command-driver'
 import { baseHarvestFixture, moorHarvestFixture, startHarvest } from './helpers/harvest-room'
 
+const CARD_FUEL = 'heating-payment-Major_Moor_BiogasPlant:fuel'
+
+const plusButtonEdge = async (row: Locator) =>
+  (await row.getByRole('button', { name: '+', exact: true }).boundingBox())!.x
+
 test('wood conversion and heating share the exchange center in a synchronized room', async ({ browser, request }, testInfo) => {
   const pages: [Page, Page] = [await browser.newPage(), await browser.newPage()]
   try {
@@ -54,6 +59,91 @@ test('wood conversion and heating share the exchange center in a synchronized ro
     await expect(pages[1].locator('.exchange-overlay')).toContainText('2/2 fuel · Newly sick 0')
     await driver.ui(1, () => pages[1].locator('.exchange-overlay .exchange-confirm').click())
     await expect(pages[1].locator('.exchange-overlay')).toHaveCount(0)
+  } finally { await Promise.all(pages.map(page => page.close())) }
+})
+
+test('a player splits the heating between the supply and the fuel stored on the Biogas Plant', async ({ browser, request }, testInfo) => {
+  const pages: [Page, Page] = [await browser.newPage(), await browser.newPage()]
+  try {
+    await joinRoomClients(pages, request)
+    const driver = roomDriver(pages)
+    const page = pages[0]
+    const exchange = page.locator('.exchange-overlay')
+    const initial = moorHarvestFixture({ fuel: 1 })
+    initial.players[0]!.improvements = ['Major_Moor_BiogasPlant']
+    initial.players[0]!.cardStates = { Major_Moor_BiogasPlant: { counters: { fuel: 4 } } }
+    await driver.command(0, { type: 'loadGame', state: initial })
+    await startHarvest(pages, driver, 'heating')
+    await expect(exchange).toContainText('2/2 fuel · Newly sick 0')
+    const cardFuel = page.getByTestId(CARD_FUEL)
+    await expect(cardFuel).toContainText('Fuel to pay from Biogas Plant')
+    await expect(cardFuel.locator('.exchange-count')).toHaveText('1')
+    await cardFuel.getByRole('button', { name: '+', exact: true }).click()
+    const supplyFuel = page.getByTestId('heating-fuel-payment')
+    await expect(supplyFuel.locator('.exchange-count')).toHaveText('0')
+    await expect(cardFuel.getByRole('button', { name: '+', exact: true })).toBeDisabled()
+    expect(await plusButtonEdge(supplyFuel)).toBe(await plusButtonEdge(cardFuel))
+    await page.screenshot({ path: testInfo.outputPath('card-heating-desktop.png') })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(cardFuel).toBeInViewport()
+    expect(await plusButtonEdge(supplyFuel)).toBe(await plusButtonEdge(cardFuel))
+    await page.screenshot({ path: testInfo.outputPath('card-heating-mobile.png') })
+    await cardFuel.getByRole('button', { name: '-', exact: true }).click()
+    await expect(exchange).toContainText('2/2 fuel · Newly sick 0')
+    await driver.ui(0, () => exchange.getByRole('button', { name: 'Confirm', exact: true }).click())
+    for (const roomPage of pages) {
+      const heated = await roomSnapshot(roomPage)
+      expect(heated.state.players[0]!.resources.fuel).toBe(0)
+      expect(heated.state.players[0]!.cardStatePresentation?.Major_Moor_BiogasPlant).toMatchObject({ counters: { fuel: 3 } })
+      expect(heated.state.players[0]!.sickWorkerIds).toEqual([])
+    }
+    await expect(pages[1].getByTestId(CARD_FUEL)).toHaveCount(0)
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    const played = page.locator('.played-card-slot').filter({ has: page.locator('[data-card-anchor="Major_Moor_BiogasPlant"]') })
+    await expect(played.locator('.card-future-item')).toHaveText('3 fuel')
+    await played.scrollIntoViewIfNeeded()
+    await played.screenshot({ path: testInfo.outputPath('played-card-fuel.png') })
+  } finally { await Promise.all(pages.map(page => page.close())) }
+})
+
+test('grain that arrives while feeding still becomes fuel on the Biogas Plant during the heating', async ({ browser, request }, testInfo) => {
+  const pages: [Page, Page] = [await browser.newPage(), await browser.newPage()]
+  try {
+    await joinRoomClients(pages, request)
+    const driver = roomDriver(pages)
+    const page = pages[0]
+    const exchange = page.locator('.exchange-overlay')
+    const initial = moorHarvestFixture({ wood: 2, fuel: 0 })
+    initial.players[0]!.improvements = ['Major_Moor_BiogasPlant']
+    initial.players[0]!.occupationPlayed = ['E142_Smuggler']
+    await driver.command(0, { type: 'loadGame', state: initial })
+    await startHarvest(pages, driver, 'heating', ['seq-exchange-1'])
+    await expect(exchange).toContainText('0/2 fuel · Newly sick 2')
+    await expect(page.getByTestId(CARD_FUEL)).toHaveCount(0)
+    const offered = () => page.locator('[data-anytime-action-id]').evaluateAll(buttons => buttons.map(button => button.getAttribute('data-anytime-action-id')))
+    expect(await offered()).toEqual(['exchange', 'discard-goods', 'Major_Moor_BiogasPlant-exchange'])
+    const store = page.locator('[data-anytime-action-id="Major_Moor_BiogasPlant-exchange"]')
+    await expect(store).toContainText('Biogas Plant')
+    await page.screenshot({ path: testInfo.outputPath('card-exchange-desktop.png') })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.locator('.anytime-compact-trigger').click()
+    await expect(store).toBeInViewport()
+    await page.screenshot({ path: testInfo.outputPath('card-exchange-mobile.png') })
+    await driver.ui(0, () => store.click())
+    await expect(store).toHaveCount(0)
+    await expect(exchange).toContainText('2/2 fuel · Newly sick 0')
+    const cardFuel = page.getByTestId(CARD_FUEL).locator('.exchange-count')
+    await expect(cardFuel).toHaveText('2')
+    await page.getByTestId('heating-option-__basic__-ex2').getByRole('button', { name: '+', exact: true }).click()
+    await expect(cardFuel).toHaveText('1')
+    await expect(exchange).toContainText('2/2 fuel · Newly sick 0')
+    await driver.ui(0, () => exchange.getByRole('button', { name: 'Confirm', exact: true }).click())
+    for (const roomPage of pages) {
+      const heated = await roomSnapshot(roomPage)
+      expect(heated.state.players[0]!.resources).toMatchObject({ grain: 0, wood: 0, fuel: 0 })
+      expect(heated.state.players[0]!.cardStatePresentation?.Major_Moor_BiogasPlant).toMatchObject({ counters: { fuel: 1 } })
+      expect(heated.state.players[0]!.sickWorkerIds).toEqual([])
+    }
   } finally { await Promise.all(pages.map(page => page.close())) }
 })
 

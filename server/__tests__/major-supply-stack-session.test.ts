@@ -54,6 +54,7 @@ const farmersOfTheMoorVisibleMajorIds = [
   'Major_Well',
   'Major_Moor_PeatCharcoalKiln',
   'Major_Moor_ForestersLodge',
+  'Major_Moor_BiogasPlant',
 ]
 
 const prepareSixPlayerMajorSession = () => {
@@ -204,7 +205,7 @@ describe('major improvement supply stacks', () => {
     })
     const supply = readMajorSupply(state)
 
-    expect(supply).toHaveLength(12)
+    expect(supply).toHaveLength(13)
     expect(state.availableMajorImprovements.sort()).toEqual([...farmersOfTheMoorVisibleMajorIds].sort())
     expect(allSixPlayerDuplicateMajorIds.every((id) => !state.availableMajorImprovements.includes(id))).toBe(true)
     expect(allSixPlayerDuplicateMajorIds.every((id) => !supply.flatMap((stack) => stack.cardIds).includes(id))).toBe(true)

@@ -137,7 +137,7 @@ describe('card encyclopedia identity facts', () => {
     expect(entries.slice(0, 2).map((item) => item.key)).toEqual(['card:A001_Shelter', 'card:A002_ShiftingCultivation'])
     expect(entries.filter((item) => item.group === 'M').slice(0, 2).map((item) => item.displayNumber)).toEqual(['M015', 'M016'])
     expect(entries.filter((item) => item.group === 'majorMoor').map((item) => item.displayNumber)).toEqual([
-      'M001', 'M002', 'M003', 'M004', 'M005', 'M006', 'M007', 'M008', 'M009', 'M010', 'M011', 'M012', 'M013', 'M014',
+      'M000', 'M001', 'M002', 'M003', 'M004', 'M005', 'M006', 'M007', 'M008', 'M009', 'M010', 'M011', 'M012', 'M013', 'M014',
     ])
     expect(entries.filter((item) => item.group === 'majorStandard').map((item) => item.sourceId).slice(0, 3))
       .toEqual(['Major_Basket', 'Major_ClayOven', 'Major_CookingHearth1'])

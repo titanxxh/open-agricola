@@ -16,6 +16,7 @@ import { Major_StoneOven2 } from './stone-oven'
 import { Major_Joinery2 } from './joinery'
 import { Major_Pottery2 } from './pottery'
 import { Major_Basket2 } from './basketmaker'
+import { Major_Moor_BiogasPlant } from './moor-biogas-plant'
 import { Major_Moor_HorseSlaughterhouse2 } from './moor-horse-slaughterhouse'
 import { Major_Moor_Cookhouse2 } from './moor-cookhouse'
 import { Major_Moor_PeatCharcoalKiln } from './moor-peat-charcoal-kiln'
@@ -64,6 +65,7 @@ export const majorCardSources = [
   Major_Joinery2,
   Major_Pottery2,
   Major_Basket2,
+  Major_Moor_BiogasPlant,
   Major_Moor_HorseSlaughterhouse2,
   Major_Moor_Cookhouse2,
   Major_Moor_PeatCharcoalKiln,

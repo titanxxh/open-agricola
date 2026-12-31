@@ -40,7 +40,9 @@ export const moorHarvestFixture = (firstPlayerResources: Partial<Resource>) =>
 export const baseHarvestFixture = (configureFirst: (player: PlayerState, state: GameState) => void) =>
   harvestFixture(false, configureFirst)
 
-export const startHarvest = async (pages: [Page, Page], driver: ReturnType<typeof roomDriver>, kind: 'feed' | 'heating') => {
+export const startHarvest = async (
+  pages: [Page, Page], driver: ReturnType<typeof roomDriver>, kind: 'feed' | 'heating', wanted: readonly string[] = [],
+) => {
   await driver.command(0, { type: 'roundEnd' })
   for (let step = 0; step < 8; step++) {
     const current = await roomSnapshot(pages[0])
@@ -52,7 +54,8 @@ export const startHarvest = async (pages: [Page, Page], driver: ReturnType<typeo
       expect(actor).toBe(0)
       return
     }
-    await driver.command(actor, { type: 'choice', value: '__skip__' })
+    const options = own.interaction.request.kind === 'choice' ? own.interaction.request.options : []
+    await driver.command(actor, { type: 'choice', value: options.find(({ value }) => wanted.includes(value))?.value ?? '__skip__' })
   }
   throw new Error(`Expected the first player's ${kind} interaction`)
 }

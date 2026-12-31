@@ -1,3 +1,4 @@
+import { REAL_RESOURCE_KEYS } from '../../contract/resource-keys'
 import type { Resource, PlayerState } from '../../contract/types'
 import { initCardState } from './card-state'
 
@@ -29,4 +30,9 @@ export const takeStoredResource = (
   const counters = initCardState(player, cardId)
   counters[resource] = stored - taken
   return taken
+}
+
+export const discardStoredResources = (player: PlayerState, cardId: string): void => {
+  const counters = player.cardStates?.[cardId]?.counters
+  if (counters) for (const resource of REAL_RESOURCE_KEYS) delete counters[resource]
 }

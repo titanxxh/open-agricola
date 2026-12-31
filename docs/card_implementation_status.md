@@ -74,6 +74,7 @@ Unless the product direction changes, the following are not bugs. Cards without 
 | Administration uses logical major-improvement identity, including dual-type improvements such as Witches' Dance Floor. | `M074_Administration` |
 | A later pasture may connect only to the fences of a Nature Reserve space that is not yet a pasture; the rule that a new pasture adjoins an existing pasture is not enforced against that enclosure. No publisher ruling covers the case. | `M038_NatureReserve` |
 | Live estimates account for available optimal craft conversions before final settlement. | `E124_MayorCandidate` |
+| No rulebook explains the setup of this card. Project reading: its number M000 makes it a Farmers of the Moor card, so every new game with that expansion offers it as a stack of its own. The fuel on it heats the House only; fuel that another card adds to the demand comes from the supply. | `Major_Moor_BiogasPlant` |
 
 ## 3. Infrastructure backlog
 
