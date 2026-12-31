@@ -14,12 +14,14 @@
 - **Local state（局部状态）。** 计数器、标记和 flag 持久化在 `player.cardStates[cardId]`，在 `presentation` 声明公开之前都是内部状态。公开的计数器 key 不是资源时，语言源里要有 `ui.cardCounters.<key>` 标签。见 [cards：局部状态](architecture/cards_zh.md#cardstates-中的局部状态)。卡上的文字不存玩家名字，用 infobox parts 存玩家 id（§4）。门禁：`client/components/board/__tests__/card-counter-label.test.ts`。
 - **Purity（纯度）。** listener handler 读取状态，返回 flow、成本或选项。每一次修改，包括写卡自己的状态，都是一个返回的 leaf。见 [hooks：listener 纯度](architecture/hooks_zh.md#listener-纯度)。门禁：每个测试 project 里的 listener 纯度守卫。
 - **Timing（时机）。** 订阅和 phase 按卡面文字，照 §3 的表格选择（[ADR 0033](adr/0033-card-listener-timing-follows-project-semantics.md)）。阶段效果按 §4.3 选卡面时机对应的 hook，写法相同的卡挂同一个 hook（[ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)）。门禁：`shared/cards/__tests__/printed-timing-hooks.test.ts`。
-- **Admission（准入）。** 提供选项之前，卡检查自己能控制的东西：卡面前提，以及现在必须可用的目标，例如已翻开的行动格或能够开始的授予行动（`CWM061_BackDoor`），还有卡自己的费用，用 `reserve` 传入，让目标按付费之后的资源判断（`CWM023_ForestFarmer`、`C150_ParrotBreeder`）。打出即生效的必选效果在 `prerequisiteCheck` 里检查目标，因为到 `onBuy` 时卡已提交并传走；`prerequisiteCheck` 拿不到 `actionHooks`，所以用不依赖 hook 的 domain 校验器判断几何与库存，例如用 `helpers/one-space-fence.ts` 的 `canFenceOneNewSpace` 判断能否圈出一格新的单格牧场（`CWM099_PigWallow`、`B002_MiniPasture`）。卡上存放的栅栏只有在该卡以 `fallbackFenceSupply` 提供给主人圈地时才计入（`E074_AshTrees`）；卡扣下（`CWM021_FenceDealer`）或已送出（`CFL060_VirtuousHero`）的栅栏不计入。校验器判断不了的来源，例如围篱的木头，一律放行：若实际没有可行方案，授予的步骤会阻塞，直到撤销。后续的宿主步骤归引擎管，引擎只检查当前一步：玩家已接受的选择让后面某个必选步骤付不起时，Session 显示 `engine-blocked`，直到 `undoStep` / `undoAction`（`D014_HammerCrusher`、`CWM042_Remodeler`）。见 [hooks：当前步骤准入](architecture/hooks_zh.md#当前步骤准入与-blocked-恢复)、[ADR 0015](adr/0015-provisional-cross-player-continuation-resolution.md)，以及 [cards：helper](architecture/cards_zh.md#sharedcardshelpers-中的-helper) 里的 `reserved-resources.ts`。
+- **Admission（准入）。** 检查卡面前提和各分支自己的目标与费用。行动格必须已翻开（`CWM061_BackDoor`）。先预留费用，再检查授予的行动能否开始。沿用执行时的限制和行动上下文。有费用 hook 时一并检查（§4.15）。打出时的必选效果要在购买前检查目标。到 `onBuy` 时，卡已提交，还可能已经传走（§4.2）。引擎在后续宿主步骤开始时逐步检查。若玩家接受的选择导致后续必选步骤付不起，Session 会显示 `engine-blocked`。玩家可用 `undoStep` 或 `undoAction` 撤销（`D014_HammerCrusher`、`CWM042_Remodeler`）。见[当前步骤准入](architecture/hooks_zh.md#当前步骤准入与-blocked-恢复)和 [ADR 0015](adr/0015-provisional-cross-player-continuation-resolution.md)。
+- **Named actions（具名行动）。** 授予方和监听方都要按卡面区分行动与结果。若只产生同样的结果，授予方设 `actionContext.trueAction: false`（§4.15）。奖励执行该行动的监听器设 `requiresTrueAction: true`（§3）。统计结果的监听器读取对应事件（§4.18）。见 `shared/cards/card-listeners.ts`。
 - **Random picks（随机抽取）。** 卡从不写 `state.pendingUndoBoundary`。它通过标准 helper 上报自己抽出或揭示的内容，由 Session 封住撤回：`rollAndCacheCardPick` 传入 handler 收到的观察上报函数（`M104_WildHarvest`），从牌库抽牌用 `draw-ordinary-cards` leaf（`C171_YoungArtist`）。只有候选 ID 在抽取前已为行动者所知，才可通过结果演练放行；从隐藏牌库抽取永远不适用。见 [ADR 0059](adr/0059-publish-known-candidate-random-after-outcome-rehearsal.md)。门禁：lint 拒绝 `shared/session/` 之外对该 flag 的写入。
-- **Standard leaves（标准 leaf）。** 资源通过标准 leaf 移动：新资源用 `gain`，行动格上的资源用 `collect`，卡上的资源用 `take-from-card` 和 `receive`，兑换用 `exchange`，费用用 `pay`。其他卡的反应订阅这些 leaf，统计也读取它们，所以两者都能看到这次移动（`CWM055_WoodWorker`、`CWM066_Brazier`）。对"获得资源"的反应，要订阅每一个可能入账该资源的 leaf（§4.1）。见 [actions：effect 与内部行动](architecture/actions_zh.md#effect-与内部行动)。
+- **Standard leaves（标准 leaf）。** 按卡面动词选择 leaf。新资源用 `gain`，从行动格拿取用 `collect`。存入卡牌用 `store-on-card`，取回用 `take-from-card` 和 `receive`。兑换用 `exchange`，支付用 `pay`，弃置用 `discard-goods`（§4.14）。归还到触发格用 `returnToSpaceLeaf`（§4.19）。其他卡和统计会区分这些移动（`CWM055_WoodWorker`、`CWM066_Brazier`）。对获得资源作出反应时，订阅所有可能入账的 leaf（§4.1）。见 [effect 与内部行动](architecture/actions_zh.md#effect-与内部行动)。
 - **Action parameters（行动参数）。** `params` 和 `actionContext` 的键名从该行动的 effect 文件或一张用过它的卡照抄，因为未知的键会被忽略而不报错：`shared/actions/effects/construct.ts` 用 `maxRooms` 限制房间数，`shared/actions/effects/stables.ts` 用 `max` 限制马厩数（`C149_ResourceRecycler`、`CWM037_MasterStableman`）。Session 测试提交比上限多一个的数量，预期被拒绝。
 - **Optionality（可选性）。** 卡面写的 "may"、"can" 和 "up to" 把选择权交给玩家：节点是 `optional`，或者菜单里带一个停止选项（`CWM069_ChangingPlans`、`CWM045_StableDeliveryman`）。hook 返回的非 optional leaf 会不经询问直接执行。见 [engine：节点类型](architecture/engine_zh.md#节点类型)和 §4.4。
 - **Minimal prompts（最少询问）。** 只在仍有真实选择时询问玩家：动态过滤后只剩一个分支时直接返回该子节点而非单分支 `xor`，不可放弃的反应设 `mandatory: true`（`CWM018_ExpertBuilder`），已接受的 `sow` 锁定唯一田地与唯一作物，或已接受的 `construct`、`stables` 只剩一格时，设 `autoResolveSingleSelection: true`（`E070_CropRotationField`、`CWM014_CropRotator`、`H002_HouseExtension`、`G089_BarnMaster`），除实时兑换可能改变单选项外不设 `requiresExplicitChoice`。见 [engine：节点类型](architecture/engine_zh.md#节点类型)和 §4.16。
+- **Dynamic choices（动态选项）。** 随时行动或其他玩家的回答可能改变目标。此时按当前状态重算已打开的卡牌菜单。展示新增选项，禁用失效选项。拒绝失效答案时保持状态不变（§4.16）。见 `shared/actions/helpers/refresh-choice-options.ts`。
 - **Scope（范围）。** 卡按卡面写的生命周期读取数据。"本次行动"是 handler 的 `actionEvents` / `eventQuery`；"本回合（Turn）"是 Turn Scope，通过 `helpers/turn-token.ts` 读取（`A074_StableTree`）；"本轮"是 `state.round`。`state.events` 是整局游戏已提交的日志，仍在执行的行动的事件可能还不在里面。卡不从中查找自己打出之前发生的事：这类事实来自状态，或来自卡在手牌中自己的记录；进入手牌之前的事不计入（§4.20）。见 [session：Turn Scope](architecture/session_zh.md#turn-scope-与行动执行作用域)和 [hooks：事件](architecture/hooks_zh.md#hook-系统)。
 - **Identity（身份）。** 卡用坐标记住农场上的东西：一个格子或一段围栏。`pasture.id` 按位置生成，围栏变化时会重新编号；数组下标也会移动（`CWM074_Donkey`）。读取自己的标记时，卡要确认被标记的东西仍然在（`CWM005_BeeKeeper`）。见 [domain](architecture/domain_zh.md) 的"农场"段。
 - **Pasture animals（牧场动物）。** 卡通过 `getPastureAnimalCounts()` 读取牧场里的动物种类，不读 `pasture.animalType`；多种动物共处时它为 null（`B168_PastureMaster`）。见 [ADR 0056](adr/0056-pastures-retain-counts-per-species.md)。
@@ -80,7 +82,7 @@
 |---|---|
 | "Each time you use action space X" | `actionSpaces: ['x']`，或 `'all'` 加分类 helper |
 | "Each time you place a person"（不含移动） | `actions: ['place-farmer']` 加 `requiresNewPlacement: true` |
-| "Each time you take the X action"（犁地、播种、烤面包、建造……） | `actions: ['x']` |
+| "Each time you take the X action"（犁地、播种、烤面包、建造……） | `actions: ['x']` 加 `requiresTrueAction: true`。`H127_MotherOfTwins` 让玩家多生一个孩子，`E113_Godmother` 仍只奖励一次。 |
 | "Each time you get goods from an action space" | 一次获取：`actions: ['collect', 'gain']`、`phases: ['after']`，用 `hasActionSpaceAcquisition` 过滤 |
 
 然后选择 phase。下面是 ADR 0033 的默认值：
@@ -141,6 +143,10 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 `effect.onBuy(state, player, paymentInfo?, ctx?)` 在支付和卡牌提交之后、尾随反应之前运行。刚打出的卡不会匹配自己的 `occupation` / `improvement` 反应。范例是 `A016_RammedClay` 和 `C143_StoneBuyer`，后者提供一次可选购买。它的测试 `server/__tests__/C143_StoneBuyer-session.test.ts` 通过 `lessons` 从手牌打出这张卡。
 
+若打出时必须执行行动，先在副本上模拟必然发生的变化。再检查行动目标。`prerequisiteCheck` 没有 `actionHooks`，用领域校验器检查布局与库存。若此处无法判断围篱所需的木材，留给行动计价。若行动找不到可行方案，该步骤会阻塞到玩家撤销。若其他卡能改变价格，给改良卡注册手牌监听器（`zones: ['hand']`）。在 `improvement` 的 `isDoable` 阶段匹配 `choice === CARD_ID`。用当前 hook 检查方案。若没有能启动的方案，返回 `{ doable: false }`。购买计价时用 `reserveResources` 留出必需的资源（`G002_BorrowedPlow`）。
+
+`C001_Overhaul` 在副本上只移除自己的普通栅栏。保留借来的栅栏和围篱。按卡面数量限制寻找能安置全部动物的合法围法。同价围法的容量可能不同。若无解，拒绝购买，不扣费、不传牌、不拆栏。见 [ADR 0074](adr/0074-fence-boundaries-and-adjacency.md)。
+
 | `meta` 字段 | 作用 |
 |---|---|
 | `cost` / `altCosts` | 费用或替代费用（`shared/contract/cards.ts`） |
@@ -181,7 +187,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 返回 `payGainNode({ cardId, cost, gain })` 或 `payGainFlow(...)`，即一个可选的 `seq`：先 `pay` 再 `gain`。玩家会看到这个选项和 `__skip__`。
 
-- 第一步无法开始时，引擎会跳过这个可选的根节点，所以是否付得起的守卫可写可不写。
+- 若只是可选的付费换资源，付不起时引擎会跳过整个可选节点。若付费后要执行行动，先预留费用。确认行动能开始后再提供选项（§4.15）。
 - 卡面条件不满足时返回 `undefined`。
 - 卡牌层的 `seq[pay, gain]` 是认可的形状；[hooks](architecture/hooks_zh.md#pay-child-不变量) 里的"禁止形状"说的是宿主行动自己的 `pay` 子节点。
 - 范例：`D101_SugarBaker`（带 `followUp`）和 `E110_Dentist`。
@@ -250,6 +256,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 - `helpers/partial-take.ts` 里的 `createPartialTakeFromSpaceLeaf({ sourceCard, targetSpaceId, resource, amount })`（`B081_Handcart`、`E005_NightLoot`）。
 - `collect` 从 `actionContext.targetSpaceId` 指定的格子取物，省略时取当前格。省略取量参数时拿走整堆。要取指定种类的全部货物，可写 `actionContext: { targetSpaceId, resourceTypes: ['wood', 'clay'] }`。单独取物不会放人或触发用格效果。
+- 若重复用格时只收取指定数量，把本次应收的货物传给 `createRepeatedCollectionLeaf`。保留用格反应，把刚归还的货物留在格上（`CWM048_SundayWorker`）。若 `collect` 监听器只响应实际用格，用 `helpers/partial-take.ts` 的 `isSpaceUseCollection(actionContext)` 判断。
 - 同一次从一格拿取多种货物时，用 `resources: { reed: 2, stone: 2 }` 替换 `resource, amount`，每项填写正整数。收取前检查各项库存，只要有一项不足，整次收取就会失败。成功时只产生一笔包含所有所取货物的 `resource.moved`。
 - 卡牌放到非累积格上的货物归下一个使用者，卡面没写也一样。注册 `helpers/next-user-goods.ts` 的 `nextUserCollects(CARD_ID, resource)`（`G119_TimberWorker`）。放货后这张卡自己还要用该格时，先付货，用完再放（`H028_DaycareCenter`）。
 - 空的累积格只拦放人。用格开始时格上有货、随后被某个效果移走最后一件时，使用者自己的 `collect` 照常执行，但拿不到货物；对这次用格的反应照常结算。由谁移走不影响结果：可以是其他玩家的拿取（`H074_Spinney`），也可以是使用者自己的卡（`E166_Roastmaster`）。这样移走货物的卡，要分别测试格上只剩一件和仍有余量的情况。
@@ -269,6 +276,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 - **还剩几个人、最后一个人、所有人都已放置：** 读取 `actions/guest-turns.ts` 里的 `peopleLeftToPlace()`，不能只看 `workersAvailable()`：待放置的 Guest 也是还没放置的人（`E131_MarketMaster`、`M057_Taps`）。
 - **"Place another person"：** 以 `peopleLeftToPlace() > 0` 为条件，返回一个 `place-farmer` leaf，`sourceCard` 是这张卡；卡上的人则用 `spend-worker`。放置本身会让玩家选家庭成员或待放置的 Guest（`C042_RavenousHunger`、`D103_CanalBoatman`）。没有家庭成员可用时，用 `computePersonPlacements` 计算约束要传 `ignoreWorkerAvailability`；它包含 Irrigation 对局中可用苹果酒进入的格。
+- 预览时计算**这次放置后**还剩几个人。普通放置先预留一名家庭成员。若放置 Guest，先确认该 Guest 能进目标格，再从预计人数中排除该 Guest。供应区的人不占用家庭成员。放置完成后直接计数（`A094_LazySowman`、`A94_LazySowman-session.test.ts`）。
 - 测试：`guest-mixed-edition-session.test.ts`。
 
 ### 4.14 费用与支付
@@ -291,6 +299,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 以放弃某物换取减费，例如退还房间换免费栅栏 | `computeCosts` 返回一个 `bonuses` 项，其 `choices` 包含表示放弃的 `{ discount: {} }`，并设 `trackChoiceIndex` 与 `choiceAffectsState`；单纯的 `optional` 减免会被当作更贵的付款剪掉。`pay` 的 `after` 监听读取 `bonusChoiceIndex` 后再放弃该物 | `CWM075_Downsizing` |
 | 以退回一张已打出的卡代替全部费用 | `computeCosts` 返回 `returnInstead: { sourceCard, cardIds }`；管线为每张卡给出一种支付方式，退回与建造属于同一次购买。`pay` 监听读取 `returnedCardId` 和 `bonusSources`，记录一次性使用 | `G027_Negotiation` |
 | 存在卡上、圈地时「不花费用」的栅栏 | `getRuleContributions` 返回 `reservedSupply.fence` 和带计数器键的 `fallbackFenceSupply`；圈地在普通库存用完后免费取用它们，打出时授予的圈地也一样。可选的 `before` xor（`reserve-fence-supply` 叶子）让玩家先取卡上的（[payment](architecture/payment_zh.md)） | `E074_AshTrees` |
+| 弃置货物 | 数量已知时，通过 `params` 把货物传给 `discard-goods`。用 `canStartGrantedAction` 检查同一行动。若禁止弃置，不提供该选项。若只需弃置多余货物，没有多余货物时跳过该步骤。弃置不触发支付奖励。 | `D107_Bellfounder`、`D129_LumberVirtuoso`、`E086_PenBuilder` |
 | "Each time you pay …"、"each time another player pays …" | `actions: ['pay'], phases: ['after']`；上下文里的 `costType` 表示支付目的，`helpers/event-provenance.ts` 里的 `sumActualPaidResource` / `sumResourcePaid` 读取数量，前者包含卡牌等其他来源代付的货物。建房也通过这个 `pay` 付款，不要再用 `construct` 监听重复奖励同一笔费用。弃置不是支付：监听 `events: ['resource.moved']`，核对 `reason: 'discard'` 和 `from` 里的玩家 | `E122_Cottar`、`D171_SeniorTeacher` |
 | 计分时按持有的资源给分，且每个资源只能为一张卡计分 | `effect.computeCostedBonus` 返回 `{ cost, score }` 档位 | `Major_Pottery`、`CWM086_GlassblowersShop` |
 
@@ -299,6 +308,18 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 ### 4.15 授予一个行动
 
 卡通过返回某个规则行动的 leaf 来授予它：`plow`、`sow`、`construct`、`stables`、`fence`、`renovate-house`、`family-growth`、`bake-bread`、`improvement` 或 `occupation`，Irrigation 对局中还有 `build-canals`、`plant-fruit-trees`、`cut-fruit-trees` 和 `press-fruit`。这个 leaf 只执行该行动，不会使用平时提供它的行动格（[actions：effect 与内部行动](architecture/actions_zh.md#effect-与内部行动)）。
+
+逐个检查分支。预检与执行使用相同的卡牌 ID、`actionId`、`params` 和 `actionContext`。预检的 `cardId` 对应 leaf 的 `sourceCard`。见[卡牌 helper](architecture/cards_zh.md#sharedcardshelpers-中的-helper)。
+
+| 卡牌授予的内容 | 检查方式 |
+|---|---|
+| 一个行动 | 给 `helpers/granted-action.ts` 的 `canStartGrantedAction` 传入当前 hook。 |
+| 付费后执行行动 | 给 `canStartAfterFee` 传入 `fee`（`D017_DrillHarrow`）。若目标查询接收 `reserve`，就在该处预留费用（`CWM023_ForestFarmer`、`C150_ParrotBreeder`）。只预留一次。 |
+| 收进场费的自定义行动格 | 用 `helpers/reserved-resources.ts` 的 `evaluateWithReservedResources`。检查时使用回调传入的对局和玩家。假设玩家有 `G031_ScorchedEarth` 和 4 木材。用 `D170_FoldBuilder` 围一个新牧场时，卡主需要 2 食物。其他玩家还要付进场费，共需 3 食物。 |
+| 新建单格牧场 | 给 `helpers/one-space-fence.ts` 的 `canFenceOneNewSpace` 传入本卡限制（`CWM099_PigWallow`、`B002_MiniPasture`）。 |
+| 围建时可选卡上的免费栅栏 | 用 `helpers/fence-admission.ts` 的 `canStartFencingWithCardSupply` 试算预留数量。实际建造时由玩家选数量（`A170_Hayward`）。计入 `fallbackFenceSupply`（`E074_AshTrees`）。排除扣下的栅栏（`CWM021_FenceDealer`）和已送出的栅栏（`CFL060_VirtuousHero`）。 |
+
+预检和建造传入同一份 `fencePolicy`。由领域校验器判断封闭和共边。天然边界能围成牧场，不消耗栅栏（`G012_EelFarm`）。玩家可以当次或以后在天然边界上补栏。补栏照常消耗栅栏并付费，单独补栏不会新增牧场。分别统计新牧场数和新建栅栏数（§4.18、[ADR 0074](adr/0074-fence-boundaries-and-adjacency.md)）。
 
 - **价格：** `exactCost: {}` 表示免费，`exactCost: { food: 1 }` 固定价格。农场类行动从 `actionContext` 读取（`C149_ResourceRecycler`、`A001_Shelter`）；`occupation` 从 `params` 读取（`C028_TeachersDesk`）。`build-canals` 的 `exactCost` 还包含上限：`{ wood: 1, max: 3 }`；免费建 1 段水渠是 `{ max: 1 }`。`improvement` 的 `params.returnOnlyPurchases` 让列出的购买必须交出费用里退卡方案的一张卡，并去掉其他卡提供的「改为退卡」方案；配合 `exactCost: {}` 时退卡就是全部费用，例如 `F027_Heatwave` 把 Fireplace 升级为 Cooking Hearth。
 - **限制：** `plow`、`construct` 和 `stables` 用 `allowedTiles` 把本 leaf 限制在列出的格子（`G002_BorrowedPlow`、`H002_HouseExtension`、`G089_BarnMaster`），`construct` 用 `maxRooms`，`stables` 用 `max`（它的 `zoneFilter` 只接受 `pasture-1`，即 `A001_Shelter` 的 1 格牧场），卡面写明 `<FIELD>` 的 `sow` 用 `fieldsOnly: true`，排除不是田地的种植格（`D003_Furrows`、`D115_FodderPlanter`），`improvement` 用 `types` 和 `params.allowedPurchases`（`A027_OvenSite`），`fence` 用 `fencePolicy`（`B002_MiniPasture`；[actions：围栏策略](architecture/actions_zh.md#围栏段与-policy)），不需要房间的 `family-growth` 用 `skipRoomCheck`（`B127_Seducer`），`renovate-house` 用 `params.selectedOption`（`clay` 或 `stone`）指定目标，此时即使其他卡追加目标也不再让玩家选择（`D013_Trowel`）。`computeLockedFarmTiles` 对所有农场行动锁定格子，锁定期间也会挡住其他卡在建造前给予的犁地（`B038_FutureBuildingSite`）；只限制本卡自己的 leaf 时用 `allowedTiles`。
@@ -310,7 +331,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 - **多个效果选一个：** `xor` flow；给每个子节点设置 `choiceLabelKey`，让各选项的文字不同（`B026_AgrarianFences`）。动态过滤后只剩一个子节点时直接返回它（`CWM018_ExpertBuilder`）。
 - **一组值的菜单：** `emit-choice` leaf，`params.options: [{ value, labelKey, labelParams }]`；`requiresExplicitChoice: true` 表示只剩一个选项时也要询问。答案交给 `effect.resolveChoice(state, player, choice)`，它可以返回下一个 flow，包括再一个 `emit-choice`（`B003_Moonshine`、`CWM114_WineCloset`、`CWM045_StableDeliveryman`）。
-- **货物变多会清空的菜单：** 随时行动得到的货物，或其他座位作答后才结算的出售，可能让已打开的菜单失去全部选项。在 `afterAnytime` 为真时用 `projectInteractionRequest` 刷新选项。没有选项时提供「继续」，让效果按没有目标结束（`CFL047_FarmLawyer`）。
+- **动态菜单。** 打开卡牌菜单和执行 `projectInteractionRequest` 时共用候选函数。对 `emit-choice`，把原选项和当前选项传给 `refreshChoiceOptions`。它保留原顺序，禁用失效选项，追加新选项。随时行动可能用完最后一个马厩。此时 `CWM045_StableDeliveryman` 只允许「停止」。分割牧场后，`CWM074_Donkey` 会增加候选牧场。随时行动或其他玩家完成的出售也可能增加货物。若因此失去最后一个目标，`CFL047_FarmLawyer` 检查 `afterAnytime` 并提供「继续」，让效果在没有目标时结束。
 - **农场格子：** `selection` leaf，`actionContext: { selectionKind: 'farm-position', selectionEffect, minSelections, maxSelections, selectableTiles }`，再用 `shared/actions/helpers/selection-effect-registry.ts` 里的 `registerSelectionEffect` / `registerSelectionValidator` 定义选中后做什么、哪些选法合法（`A070_LiftingMachine`、`CWM103_Raspberries`）。选的是未使用格时，再加 `registerSelectionCandidates`，让尚未接受的效果和打开的提示都跟上随时行动空出或占用的格子（`M064_FamilyBurialPlot`）。测试里用 `commitSelectionChoice(i, { positions: ['row-col'] })` 作答。已接受的 optional `sow` 已锁定唯一田地和唯一作物（`minSelections: 1, maxSelections: 1`）时，设置 `actionContext.autoResolveSingleSelection: true`，确认后直接落种而不再弹二次选田（`E070_CropRotationField`、`CWM014_CropRotator`）。
 
 ### 4.17 让一个行动可以执行或不能执行
@@ -363,7 +384,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 由共享规则汇总的只读事实，例如预留的棋子或分数调整 | `effect.getRuleContributions` | `E159_OldMiser`、`CWM021_FenceDealer` |
 | 改写由卡自己的行动发起的请求 | `effect.projectInteractionRequest` | `C127_Lover` |
 | 卡上的一摞资源 | `push-to-card-stack` / `pop-card-stack` leaf，配合 `presentation: { stack: true }` | `CWM022_FoodConnoisseur` |
-| 把资源放回行动格 | `helpers/pay-gain-node.ts` 里的 `returnToSpaceThenGainFlow`，跨格部分收取时用 `targetSpaceId` 指定移动记录里的来源格 | `A164_WoodWorker` |
+| 把货物放回行动格 | 给 `helpers/pay-gain-node.ts` 的 `returnToSpaceLeaf` 或 `returnToSpaceThenGainFlow` 显式传入触发格的 `targetSpaceId`。额外放人时，触发格可能与起始格不同。跨格部分拿取时，使用移动记录里的来源格。 | `A164_WoodWorker` |
 | 退回一个已建的马厩 | `helpers/stable-removal.ts` | `CWM069_ChangingPlans` |
 | 典当一张改良：印刷分记 0，之后不能再离场 | `kind: 'pledge-improvement'` 的 `special-effect` leaf | `CWM039_Pawnbroker` |
 | 退还一块空田或本局建的房间 | `helpers/field-removal.ts`、`helpers/room-removal.ts`；在该格做过标记的卡订阅 `farm.tilesRemoved` | `CWM099_PigWallow`、`CWM075_Downsizing`、`CWM060_Attic` |
@@ -400,6 +421,8 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 ## 5. Session 测试
 
 每张卡的测试至少覆盖一个**正例（positive）**场景，即效果触发并改变状态，以及一个**反例（negative）**场景，即效果不得触发：卡不在场上、由其他玩家触发、玩家拒绝，或费用付不起。[CARD_TEST_TEMPLATE](CARD_TEST_TEMPLATE_zh.md) 列出要记录和断言的内容。工坊的浏览器测试把每个用例命名为 `positive: …` 或 `negative: …`；一次运行里两类各至少有一个通过，才算通过。
+
+按卡牌能力选用 [Session 用例](CARD_TEST_TEMPLATE_zh.md#45-按卡牌能力选择-session-用例)。若行动不可用，检查入口和直接提交的命令。断言拒绝后状态不变。对动态菜单，打开菜单后执行随时行动。若有失效答案，先提交该答案。再提交有效选项或结束（`anytime-stale-resource.test.ts`）。
 
 **仓库里的 Session 测试**（`server/__tests__/*-session.test.ts`）：
 
