@@ -1,11 +1,12 @@
+import { isDeepStrictEqual } from 'node:util'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
-import type { FarmTilePosition, FruitTree, GameState, InteractionSelection, PlayerState, ScoreCategoryKey } from '../../shared/contract/types'
+import type { FarmTilePosition, FruitTree, GameState, InteractionSelection, PlayerState, Resource, ScoreCategoryKey } from '../../shared/contract/types'
 import { getFarmyardTilePositions, positionKey } from '../../shared/domain/farm'
 import type { InitialStateOptions } from '../../shared/session/state-bootstrap'
 import { eventsToLogEntries } from '../../shared/events/log-mapper'
 import { computeScores } from '../../shared/domain/scoring'
-import { answerHarvest, createIrrigationGame, enterHarvestRound, irrigationVariants, moorOptions } from './_helpers/irrigation-fixtures'
+import { answerHarvest, createIrrigationGame, enterHarvestRound, irrigationVariants, moorOptions, riverTile } from './_helpers/irrigation-fixtures'
 import { createWorkSession, forkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 
 const sessions: GameSession[] = []
@@ -463,32 +464,83 @@ describe.each(irrigationVariants)('fruit, trees and cider: %s', (_name, options)
   })
 })
 
+describe.each(irrigationVariants)('wood of a tree cut right after growth: %s', (_name, options) => {
+  const cutAfterGrowth = (configure: (player: PlayerState) => void) => {
+    const session = game((state, player) => {
+      enterHarvestRound(state)
+      player.fruitTrees = [{ ...riverTile, wood: 2 }]
+      configure(player)
+    }, options)
+    expect(session.performRoundEnd().interaction).toMatchObject({ stateId: 'wait', playerIndex: 0 })
+    expect(session.state.roundPhase).toBe('harvest')
+    tileSelection(session.takeAnytimeAction(0, 'cut-fruit-trees'))
+    expect(session.commitSelectionChoice(0, { positions: [riverTile] })).toMatchObject({ ok: true })
+    expect(first(session).resources.wood).toBe(3)
+    return session
+  }
+  const startFeeding = (session: GameSession) =>
+    session.state.roundPhase === 'harvest' ? session.resolveChoice(0, '__skip__') : session.getState()
+  const exchange = (session: GameSession, paid: Partial<Resource>, gained: Partial<Resource>) => {
+    const options = choices(session.takeAnytimeAction(0, 'exchange'))
+    const trade = options.find(({ effectPreview }) => effectPreview?.kind === 'resourceExchange'
+      && isDeepStrictEqual([effectPreview.resourcesPaid, effectPreview.resourcesGained], [paid, gained]))!
+    return session.resolveChoice(0, trade.value)
+  }
+
+  it.each([
+    ['C055_Studio', 2, 0, 'wood'],
+    ['F026_Baguette', 0, 1, 'action-pay'],
+  ] as const)('pays for %s when the feeding phase starts', (card, food, grain, option) => {
+    const session = cutAfterGrowth(player => {
+      player.minorPlayed = [card]
+      player.improvements = ['Major_ClayOven']
+      Object.assign(player.resources, { food, grain })
+    })
+    answerHarvest(session, pick(session, startFeeding(session), option))
+    expect(first(session).resources).toMatchObject({ wood: 2, begging: 0 })
+  })
+
+  it('becomes food through several conversions', () => {
+    const session = cutAfterGrowth(player => {
+      player.occupationPlayed = ['H125_Dockworker']
+      player.resources.food = 3
+    })
+    exchange(session, { wood: 3 }, { grain: 1 })
+    expect(startFeeding(session).interaction).toMatchObject({ playerIndex: 0, request: { kind: 'feed', remaining: 1 } })
+    answerHarvest(session, session.resolveChoice(0, 'confirm', { selections: [{ sourceId: '__basic__', exchangeIndex: 0, count: 1 }] }))
+    expect(first(session).resources).toMatchObject({ wood: 0, grain: 0, begging: 0 })
+  })
+})
+
 describe('fruit trees and heating with Farmers of the Moor', () => {
-  const cold = (configure: (player: PlayerState) => void) => {
+  const cold = (fruitTrees: FruitTree[]) => {
     const session = game((state, player) => {
       enterHarvestRound(state)
       player.resources.fuel = 0
-      player.fruitTrees = [tree(0, 2, 3)]
-      configure(player)
+      player.fruitTrees = fruitTrees
     }, moorOptions)
     return { session, response: session.performRoundEnd() }
   }
+  const heating = { stateId: 'wait', playerIndex: 0, request: { kind: 'heating', required: 2 } }
 
-  it('lets a player cut a tree for firewood before heating', () => {
-    const { session, response } = cold(() => {})
-    expect(response.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'choice' } })
+  it('lets a player who kept the tree after growth cut it for firewood while the heating is open', () => {
+    const { session, response: grown } = cold([tree(0, 2, 3)])
+    expect(choices(grown).map(({ value }) => value)).toContain('__skip__')
+    const response = session.resolveChoice(0, '__skip__')
+    expect(response.interaction).toMatchObject(heating)
     expect(anytimeIds(response)).toContain('cut-fruit-trees')
     tileSelection(session.takeAnytimeAction(0, 'cut-fruit-trees'))
-    let next = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 2 }] })
-    expect(next.ok, next.error).toBe(true)
-    if (next.interaction.stateId === 'wait' && next.interaction.request.kind === 'choice') next = session.resolveChoice(0, '__skip__')
-    expect(next.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'heating', required: 2 } })
-    expect(first(session).resources.wood).toBe(3)
+    const cut = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 2 }] })
+    expect(cut.ok, cut.error).toBe(true)
+    expect(cut.interaction).toMatchObject(heating)
+    expect(first(session).resources).toMatchObject({ wood: 3, fuel: 0 })
+    const heated = session.resolveChoice(0, 'confirm', { fuelUsed: 2, selections: [{ sourceId: '__basic__', exchangeIndex: 2, count: 2 }] })
+    expect(heated.ok, heated.error).toBe(true)
+    expect(first(session)).toMatchObject({ resources: { wood: 1, fuel: 0 }, sickWorkerIds: [] })
   })
 
-  it('goes straight to heating when there is enough fuel', () => {
-    const { response } = cold(player => { player.resources.fuel = 5 })
-    expect(response.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'heating' } })
+  it('goes straight to heating for a player without trees', () => {
+    expect(cold([]).response.interaction).toMatchObject(heating)
   })
 })
 

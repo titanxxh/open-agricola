@@ -166,11 +166,11 @@ Heating previews use `computeHeatingRequirement()` with `discountTiming: 'upcomi
 
 If feeding reopens, the player can use reaction rewards or card actions. Another batch adds conversion costs to the same payment. An empty submission ends it.
 
-A listener's `blockedAnytimeInteractionKinds` covers the payer's entire `feed` or `heating` frame, including nested reactions and animal placement. Other players and earlier windows remain unaffected.
+An ability's `blockedAnytimeInteractionKinds` covers the payer's entire `feed` or `heating` frame, including nested reactions and animal placement. Other players and earlier windows remain unaffected.
 
 Tests: `server/__tests__/{exchange-batch-session,harvest-session,harvest-feed-conversion-listener-session,moor-harvest-payment-and-animals-session}.test.ts`.
 
-`handleHeatingResolved()` uses the same validation of offered and live catalogs and Exchange batch executor as feeding. The typed `harvestSettlementResume` retains the selected fuel payment and converted wood through reactions and animal reorganization; `finishHeatingSettlement()` then applies payment and sickness once. `shared/domain/heating-payment.ts` projects server-quoted requirements and payment bounds for both settlement and the Exchange Center. Wood conversion credits fuel through an ordinary exchange before heating spends it. Tests: `server/__tests__/heating-exchange-session.test.ts`.
+`handleHeatingResolved()` uses the same validation of offered and live catalogs and Exchange batch executor as feeding. The typed `harvestSettlementResume` retains the selected fuel payment and converted wood through reactions and animal reorganization; `finishHeatingSettlement()` then applies payment and sickness once. `shared/domain/heating-payment.ts` projects server-quoted requirements and payment bounds for both settlement and the Exchange Center. Wood conversion credits fuel through an ordinary exchange before heating spends it. Anytime actions: [Game Variants](shared-other.md#game-variants). Tests: `server/__tests__/heating-exchange-session.test.ts`.
 
 ## Card Edition and the deal
 

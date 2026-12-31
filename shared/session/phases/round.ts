@@ -11,7 +11,7 @@ import {
 } from '../../moor/special-actions.ts'
 import { buildMoorSpecialActionFlow, MOOR_SPECIAL_ACTION_CHOICE_ACTION_ID } from '../../moor/special-action-flow.ts'
 import type { MoorSpecialActionId } from '../../moor/types.ts'
-import { computeHeatingRequirement, hasHealthyWorkerAtHome, selectWorkerForMoorAction } from '../../moor/heating.ts'
+import { hasHealthyWorkerAtHome, quoteHeating, selectWorkerForMoorAction } from '../../moor/heating.ts'
 import { findCiderPlacement } from '../../actions/helpers/placement-availability.ts'
 import { applyActionPlacement, canEnterActionSpace } from '../action-entry-query.ts'
 import { endTurnScope, recordActionSnapshot, readActionSnapshotExtraData, setTurnWindow } from '../../cards/helpers/action-snapshot.ts'
@@ -310,10 +310,17 @@ export const startFeedSubFlow = (
   } satisfies PendingEnvelope, playerIndex, 'feed')
 }
 
+export const describeHeating = (core: GameCore, player: PlayerState) => ({
+  ...quoteHeating(core.state, player),
+  maxNewSickWorkers: workersAtHome(core.state, player).filter(worker => !player.sickWorkerIds?.includes(worker.id)).length,
+  exchangeCatalog: getExchangeCatalog({ player, state: core.state, actionHooks: core.actionHooks, windows: ['anytime'] })
+    .map(({ trade: _trade, window: _window, ...entry }) => entry),
+  placedAnimals: getPlacedAnimalsByType(player, core.state),
+})
+
 export const startHeatingSubFlow = (
   core: GameCore,
   playerIndex: number,
-  required: number,
   feedQueue?: FeedQueueEntry[],
 ): void => {
   const player = core.state.players[playerIndex]
@@ -321,17 +328,7 @@ export const startHeatingSubFlow = (
   const options = [{ value: 'confirm', labelKey: 'ui.interactionConfirm' }]
   core.pushSyntheticPendingFrame({
     hostNodeId: core.mintSyntheticNodeId('interaction:heating'),
-    request: {
-      kind: 'heating',
-      playerId: player.id,
-      required,
-      maxNewSickWorkers: workersAtHome(core.state, player).filter(worker => !player.sickWorkerIds?.includes(worker.id)).length,
-      requiredWithWoodConversion: computeHeatingRequirement(core.state, player, { woodToFuel: 1 }),
-      exchangeCatalog: getExchangeCatalog({ player, state: core.state, actionHooks: core.actionHooks, windows: ['anytime'] })
-        .map(({ trade: _trade, window: _window, ...entry }) => entry),
-      placedAnimals: getPlacedAnimalsByType(player, core.state),
-      feedQueue,
-    },
+    request: { kind: 'heating', playerId: player.id, ...describeHeating(core, player), feedQueue },
     choices: options,
     promptKey: 'ui.harvestHeating',
     ownerNodeId: null,

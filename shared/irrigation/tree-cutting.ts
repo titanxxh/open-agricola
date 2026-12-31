@@ -4,10 +4,6 @@ import { BASIC_CONVERSION_SOURCE_ID } from '../cards/basic-conversion'
 import type { GameState, PlayerState } from '../contract/types'
 import { cutFruitTrees } from '../domain/fruit-trees'
 import { computeScores } from '../domain/scoring'
-import { computeHeatingRequirement } from '../moor/heating'
-
-export const lacksHeatingMaterial = (state: GameState, player: PlayerState): boolean =>
-  computeHeatingRequirement(state, player) > (player.resources.fuel ?? 0) + player.resources.wood
 
 export const turnsWoodIntoFood = (state: GameState, player: PlayerState, actionHooks?: ActionHookRegistry): boolean =>
   getFeedExchangeCatalog(player, state, actionHooks).some(({ sourceId, from, to }) =>

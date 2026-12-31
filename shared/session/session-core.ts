@@ -58,7 +58,7 @@ import { irrigationActionDefinitions } from '../irrigation/action-spaces.ts'
 import { seasonActionDefinitions } from '../seasons/action-spaces.ts'
 import { registerThroughTheSeasonsCardListeners } from '../seasons/card-listeners.ts'
 import { registerThroughTheSeasonsHooks } from '../seasons/hooks.ts'
-import { lacksHeatingMaterial, turnsWoodIntoFood } from '../irrigation/tree-cutting.ts'
+import { turnsWoodIntoFood } from '../irrigation/tree-cutting.ts'
 import { isThroughTheSeasonsSeason } from '../seasons/rules.ts'
 import {
   advanceThroughTheSeasons,
@@ -2081,13 +2081,6 @@ export class GameCore {
       syntheticKind: 'post-reap-anytime',
     }, playerIndex, 'post-reap-anytime')
   }
-  private startHeatingSubFlow(
-    playerIndex: number,
-    required: number,
-    feedQueue?: FeedQueueEntry[],
-  ): void {
-    roundPhase.startHeatingSubFlow(this, playerIndex, required, feedQueue)
-  }
 
   private createEngine(
     actionId: string,
@@ -2499,15 +2492,13 @@ export class GameCore {
     const pendingSourceCard = this.peekPendingSourceCard()
     const pendingActionContext = pendingSnapshot?.actionContext
     const interactionKind = options.nestedWindow ? 'choice' : this.engineStack.peekPendingView()?.request.kind
-    const isActiveInteraction = (kind: InteractionRequest['kind']) => {
-      if (kind === interactionKind) return true
-      if (kind !== 'feed' && kind !== 'heating') return false
-      return this.engineStack.allFrames().some(frame =>
-        frame.reason === kind && this.state.players[frame.ownerPlayerIndex]?.id === player.id,
-      )
-    }
+    const openHarvestPayment = this.engineStack.allFrames().find(({ reason, ownerPlayerIndex }) =>
+      (reason === 'feed' || reason === 'heating') && this.state.players[ownerPlayerIndex]?.id === player.id)?.reason
+    const isActiveInteraction = (kind: InteractionRequest['kind']) => kind === interactionKind || kind === openHarvestPayment
     const preparationWindow = this.stageResume?.extra?.roundPreparation !== undefined
-    const actionContext = interactionKind ? { anytimeInteractionKind: interactionKind } : undefined
+    const actionContext = interactionKind ? {
+      anytimeInteractionKind: interactionKind, ...(openHarvestPayment ? { openHarvestPayment } : {}),
+    } : undefined
     for (const action of this.registry.values()) {
       if (preScoringWindow && !action.canBeOfferedBeforeScoring?.(this.state, player)) continue
       if (options.reserveCooking && action.id !== 'exchange') continue
@@ -2606,10 +2597,7 @@ export class GameCore {
   }
 
   private cuttingTreesOpensWindow(player: PlayerState): boolean {
-    const reason = this.engineStack.current()?.reason
-    if (reason === 'post-reap-anytime') return lacksHeatingMaterial(this.state, player)
-    if (reason === 'feed') return turnsWoodIntoFood(this.state, player, this.actionHooks)
-    return true
+    return this.engineStack.current()?.reason !== 'feed' || turnsWoodIntoFood(this.state, player, this.actionHooks)
   }
 
   private hasNewFeedingOpportunity(player: PlayerState, baseline: FeedOpportunityBaseline | undefined): boolean {
@@ -2634,6 +2622,7 @@ export class GameCore {
         placedAnimals: getPlacedAnimalsByType(player, this.state),
       }
     }
+    if (request.kind === 'heating' && player) return { ...request, ...roundPhase.describeHeating(this, player) }
     if (request.kind === 'animal-reorg') {
       return {
         ...request,
@@ -3641,7 +3630,7 @@ export class GameCore {
       }
       return this.continueHarvestFeedingQueue(feedQueue)
     }
-    this.startHeatingSubFlow(playerIndex, required, feedQueue)
+    roundPhase.startHeatingSubFlow(this, playerIndex, feedQueue)
     return this.respond()
   }
 
@@ -4838,7 +4827,8 @@ export class GameCore {
     selections: FeedSelections,
     fuelUsed: number,
   ): SessionResponse {
-    const request = this.engineStack.peekPendingView()?.request
+    const { interaction } = this.currentDecision()
+    const request = interaction.stateId === 'wait' ? interaction.request : undefined
     const frame = this.engineStack.current()
     const player = this.state.players[playerIndex]
     if (request?.kind !== 'heating' || frame?.ownerPlayerIndex !== playerIndex || !player) {

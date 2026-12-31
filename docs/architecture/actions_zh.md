@@ -143,7 +143,7 @@ type ActionDefinition = {
 
 - flow 或请求可声明 `{ allowed: true, blockedIds? }` 或 `{ allowed: false }`。声明只属于当前等待节点；父节点、兄弟节点和续行都不授予权限。
 - 请求可用 `blockedAnytimeIds` 收窄已开放的窗口；Session 合并所有引擎帧中未完成 pending 请求的限制，嵌套 anytime 行动不能绕过挂起的支付或烤面包选择。它不会开放已关闭的阶段窗口或显式窗口。支付选择请求封锁 `discard-goods`，建房、畜栏、围栏和犁田包装保留完整请求。
-- 优先级：无上下文；供暖；engine-blocked；下一玩家确认（禁用 exchange）；玩家切换确认；动物整理；当前节点的显式窗口；默认的阶段 hook 链封锁；普通允许。metadata 不能覆盖前面的硬封锁；格式错误的窗口关闭。
+- 优先级：无上下文；engine-blocked；下一玩家确认（禁用 exchange）；玩家切换确认；动物整理；当前节点的显式窗口；默认的阶段 hook 链封锁；普通允许。metadata 不能覆盖前面的硬封锁；格式错误的窗口关闭。
 - 三个消费者共享同一快照：`buildAnytimeEntries()` 过滤条目；`buildInteraction()` 只在允许且非空时暴露 `takeAnytimeAction`；`takeAnytimeAction()` 在注入前执行该策略。
 - 卡牌条目共用当前步骤准入（[当前步骤准入与 blocked 恢复](hooks_zh.md#当前步骤准入与-blocked-恢复)）；根 `optional` 不能绕过，新行动使用自身的来源、参数、费用与执行者。
 - 嵌套 anytime flow 插在当前 pending 树之前；父级以同一个 `PendingEnvelope` 返回。

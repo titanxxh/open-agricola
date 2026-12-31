@@ -88,13 +88,13 @@ describe('anytime reentry', () => {
       expect(request(response).kind).toBe(window)
     }
     expect(response.ok, response.error).toBe(true)
-    if (window === 'feed') {
+    if (window === 'feed' || window === 'heating') {
       expect(offered(response, 'exchange')).toBe(true)
       const nested = session.takeAnytimeAction(0, 'exchange')
       expect(nested.ok, nested.error).toBe(true)
       const resumed = session.resolveChoice(0, 'cancel')
       expect(resumed.ok).toBe(true)
-      expect(request(resumed).kind).toBe('feed')
+      expect(request(resumed).kind).toBe(window)
       return
     }
     expect(offered(response, 'exchange')).toBe(false)
