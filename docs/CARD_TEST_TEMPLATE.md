@@ -138,6 +138,27 @@ If the card is an action-reaction listener, harvest field-stage card effect, bef
 - Cover deriving the same `trigger-select` again after `undoStep` or `undoAction`.
 - Same-timing sources follow the seat's auto-resolve setting ([ADR 0055](adr/0055-same-timing-sources-resolve-by-a-seat-setting.md)). To choose every order, turn it off with `orderReactionsManually(state)` or `withManualReactionOrder(options)` from `server/__tests__/_helpers/trigger-select.ts`; also cover the default, where an independent source settles first and a sole remaining mandatory source runs without asking.
 
+### 4.5 Session Cases by Card Ability
+
+Use only the rows that apply to the card. Check the available options, then submit the command. Use `assertRejectedUnchanged` from `server/__tests__/_helpers/session-assertions.ts` to check that a rejection preserves state, interaction and scores.
+
+| Ability | Scenario | Expected result |
+|---|---|---|
+| Fee before an action | Use D170 with G031 and 4 wood to enclose one pasture. | The owner of D170 needs 2 food. Another player needs 3 and cannot enter with 2. |
+| Named action | Trigger E113 with Family Growth. Accept or decline the extra child from H127. | Both paths give exactly 1 vegetable. |
+| Discard | Allow or forbid D107 to discard clay. | Discarding triggers no payment reward. A ban removes the offer. |
+| Dynamic menu | With the menu open, split a pasture for CWM074 or build the last stable for CWM045 using an anytime action. | CWM074 accepts the new pasture. CWM045 offers only stop and rejects stale answers without changing state. |
+| Extra placement | Preview placing the last family member, a Guest or a Supply Person. | Exclude the person being placed. A Supply Person leaves the family members at home available. |
+| Space use and returns | Return goods after using a second space. Compare repeated collection with taking goods alone. | The preview and return event point to the second space. The repeat triggers use reactions and leaves returned goods in place. Taking goods alone triggers no use reaction. |
+| Farm construction | Lock the last legal tile, then unlock it. Exhaust the supply of pieces in another run. | Block construction with no legal tile or no pieces. Restore the offer when both are available. |
+| Free fences | Use A170 for a first pasture requiring 4 fences. Give the player no wood and 3 or 5 fences on E074. | Reject the build with 3. With 5, choose to spend 4 fences and no wood. One fence remains on E074. |
+| Mandatory effect on play | Start C001 with 5 ordinary fences. Compare a maximum rebuild of 4 with a legal rebuild of 6 that houses all animals. | Reject the first play without charging, passing the card or removing fences. Allow the second. |
+| Field restriction | Offer D115 an empty Card Field and a planting space that is not a field. | Only the Card Field and its permitted crops qualify. |
+| Optional effect with one target | Accept or decline D115 with one field and one crop. | Accepting sows without another prompt. Declining leaves the seed in supply. |
+| Action limit | Submit the maximum allowed by the card, then one more in a separate run. | Accept the maximum. Reject the excess even if resources suffice. |
+| Discount per action | Build several fences with a discount that applies once per action. | Apply the discount once. Check availability, quoted price and actual payment agree. |
+| Mixed pasture | House two permitted species at shared capacity, then try one extra animal. | Check each species count and reject the excess. |
+
 ## 5. Recommended Backend Entry Points
 
 Drive Session card tests through a backend boundary. Room gameplay uses WebSocket as its primary rule path; HTTP `game-router` is only for development, sandbox, and test support. Session tests call `GameSession` directly.
