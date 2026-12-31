@@ -28,7 +28,8 @@ import {
   type Pasture as PastureView,
 } from './pasture.ts'
 import { isOwnOrdinaryFenceSegment } from './fence-segments.ts'
-import { computeFencedRegions, regionKey } from './farmyard-regions.ts'
+import { keepConnectedPositions } from './farmyard-geometry.ts'
+import { computeFencedRegions, getPhysicalEnclosingEdges, needsPhysicalFence, regionKey } from './farmyard-regions.ts'
 import { hasCanalBetween, hasWaterForSowing } from './canals.ts'
 import { BASE_SOW_AMOUNT } from './sow-amount.ts'
 
@@ -254,22 +255,6 @@ const MAX_FENCES = 15
 const MAX_STABLE_COUNT = 4
 
 const localPositionKey = (pos: FarmTilePosition) => `${pos.row}-${pos.col}`
-
-export const getEdgeVertices = (edgeId: string): FarmTilePosition[] => {
-  const parsed = parseEdgeId(edgeId)
-  if (!parsed) return []
-  const { type, row, col } = parsed
-  if (type === 'H') {
-    return [
-      { row, col },
-      { row, col: col + 1 },
-    ]
-  }
-  return [
-    { row, col },
-    { row: row + 1, col },
-  ]
-}
 
 export const getAllEdgeIds = (player?: Pick<PlayerFarmState, 'farmyardExtensions'>) =>
   getFarmyardEdgeIds(player)
@@ -1009,37 +994,11 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
     }
   }
 
-  const existingEdges = new Set(existingEdgeIds)
   const allNewEdges = [...newFenceEdges, ...newPalisadeEdges]
-  if (existingEdges.size > 0 && options.connectionPolicy !== 'allowDisconnected') {
-    const existingVertices = new Set(
-      Array.from(existingEdges).flatMap((edge) =>
-        getEdgeVertices(edge).map(localPositionKey),
-      ),
-    )
-    const connects = allNewEdges.some((edge) =>
-      getEdgeVertices(edge).some((vertex) =>
-        existingVertices.has(localPositionKey(vertex)),
-      ),
-    )
-    if (!connects) {
-      return {
-        ok: false,
-        error: {
-          code: 'FENCE_NOT_CONNECTED',
-          edges,
-          palisadeEdges,
-          newFenceEdges,
-          newPalisadeEdges,
-        },
-      }
-    }
-  }
-
-  const edgeSet = new Set([...existingEdges, ...allNewEdges])
-  const regions = computeFencedRegions(edgeSet, normalized)
-  const fencedRegions = regions.filter((region) => region.fenced)
-  if (fencedRegions.length === 0) {
+  const edgeSet = new Set([...existingEdgeIds, ...allNewEdges])
+  const fencedRegions = computeFencedRegions(edgeSet, normalized).filter((region) => region.fenced)
+  const boundaryEdges = new Set(fencedRegions.flatMap(({ tiles }) => getPhysicalEnclosingEdges(tiles)))
+  if (allNewEdges.some((edge) => !boundaryEdges.has(edge))) {
     return {
       ok: false,
       error: {
@@ -1055,23 +1014,18 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
   const previousPastureKeys = new Set(
     normalized.pastures.map((pasture) => regionKey(pasture.tiles)),
   )
-  const previouslyFencedKeys = new Set(
-    computeFencedRegions(existingEdges, normalized)
-      .filter((region) => region.fenced)
-      .map((region) => regionKey(region.tiles)),
-  )
+  const previouslyFenced = computeFencedRegions(existingEdgeIds, normalized).filter((region) => region.fenced)
+  const previouslyFencedKeys = new Set(previouslyFenced.map((region) => regionKey(region.tiles)))
   const changedRegions = fencedRegions.filter((region) =>
     !previouslyFencedKeys.has(regionKey(region.tiles)),
   )
   const allowedRegionKeys = options.allowedNewRegionTiles
     ? new Set(options.allowedNewRegionTiles.map(localPositionKey))
     : undefined
-  if (
-    allowedRegionKeys &&
-    changedRegions.some((region) =>
-      region.tiles.some((tile) => !allowedRegionKeys.has(localPositionKey(tile))),
-    )
-  ) {
+  if (allowedRegionKeys && (
+    changedRegions.some(({ tiles }) => tiles.some((tile) => !allowedRegionKeys.has(localPositionKey(tile)))) ||
+    previouslyFenced.some(({ tiles }) => getPhysicalEnclosingEdges(tiles).some((edge) => allNewEdges.includes(edge)))
+  )) {
     return {
       ok: false,
       error: {
@@ -1224,6 +1178,26 @@ export const validateFenceSelection = <T extends PlayerFarmState>(
         ok: false,
         error: {
           code: 'PASTURE_BOUNDS_NOT_MET',
+          edges,
+          palisadeEdges,
+          newFenceEdges,
+          newPalisadeEdges,
+        },
+      }
+    }
+  }
+
+  if (options.connectionPolicy !== 'allowDisconnected') {
+    const oldTiles = new Set(previouslyFenced.flatMap(({ tiles }) => tiles.map(localPositionKey)))
+    const additions = changedRegions.flatMap(({ tiles }) => tiles).filter((tile) => !oldTiles.has(localPositionKey(tile)))
+    const anchors = previouslyFenced
+      .filter(({ tiles }) => needsPhysicalFence(tiles, normalized))
+      .flatMap(({ tiles }) => tiles)
+    if (keepConnectedPositions(additions, anchors).length !== additions.length) {
+      return {
+        ok: false,
+        error: {
+          code: 'FENCE_NOT_CONNECTED',
           edges,
           palisadeEdges,
           newFenceEdges,

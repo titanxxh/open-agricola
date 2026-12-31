@@ -1,7 +1,7 @@
 import type { GameState, PlayerState } from '../../contract/types'
 import type { FenceValidationOptions } from '../../domain/farmyard'
 import { getFarmyardTilePositions, isFarmyardBorderEdge } from '../../domain/farmyard-geometry'
-import { getEnclosingEdges } from '../../domain/farmyard-regions'
+import { getEnclosingEdges, getPhysicalEnclosingEdges } from '../../domain/farmyard-regions'
 import { playerBoard } from '../../domain/player-board'
 import { getOwnOrdinaryFenceReserveCount } from '../../domain/supply-tokens'
 import { getCardFallbackFenceSupplies } from '../card-rule-contributions'
@@ -28,8 +28,13 @@ export const canFenceOneNewSpace = (
   const palisades = (!policy.allowedSegmentTypes || policy.allowedSegmentTypes.includes('palisade'))
     && playerCanBuildPalisades(player)
   const candidates = policy.allowedNewRegionTiles ?? getFarmyardTilePositions(player)
+  const minimum = Math.max(policy.segmentBounds?.total?.min ?? 1, policy.segmentBounds?.fence?.min ?? 0)
   return candidates.some((tile) => {
     const edges = getEnclosingEdges([tile], player).filter((edge) => !existing.has(edge))
+    if (edges.length < minimum) {
+      const optional = getPhysicalEnclosingEdges([tile]).filter((edge) => !existing.has(edge) && !edges.includes(edge))
+      edges.push(...optional.slice(0, minimum - edges.length))
+    }
     if (edges.length === 0) return false
     const needed = palisades ? edges.filter((edge) => !isFarmyardBorderEdge(player, edge)).length : edges.length
     return needed <= fences && farmyard.canBuildFence({ edges, freeFences: edges.length, options: geometry, lockedKeys }).ok

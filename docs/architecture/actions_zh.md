@@ -131,7 +131,7 @@ type ActionDefinition = {
 - 围栏主路径从不按卡牌 ID 或单卡开关分支。卡牌行为使用 `fencePolicy`：`allowedSegmentTypes`、`sourcePolicy`、`segmentBounds`、`newPastureBounds`、`newRegionBounds`、`pastureBounds`、`connectionPolicy`、`allowedNewRegionTiles`、`allowTerrainInNewRegions`、`suppressTerrainRegions`、`costPolicy`、`paymentBudget`、`cancelPolicy`、`preserveAnimalTotals`、`promptHintKey`。
 - `sourcePolicy: { kind: 'borrowed', donorCaps }` 要求 `fenceSources` 覆盖每条新普通边；服务端按出借方实时库存重新 clamp 上限，并消耗出借方供应。
 - `newPastureBounds` / `newRegionBounds` 限制新牧场或新区域的数量与总面积。`pastureBounds` 是另一项检查：`newPastures` 限制牧场数的净增量，`changedPastures` 限制新建或改形的牧场数，`newPastureSize` 限制其中每个牧场的面积。
-- `preserveAnimalTotals` 拒绝这样的围栏：建成后，整个农场（含卡牌增加的容量）放不下全部动物（[ADR 0057](../adr/0057-fencing-never-removes-animals.md)）。`canStartFencing` 不做这项检查：重建前的布局已经放得下它们。
+- 开启 `preserveAnimalTotals` 时，整个农场必须能安置全部动物。容量包括卡牌提供的空位。见 [ADR 0057](../adr/0057-fencing-never-removes-animals.md)。`canStartFencing` 和提交时都检查容量。重建先试原牧场边界，再试根数范围内的其他分法。
 - `segmentBounds.total` 合并限制普通围栏与 palisade。`canStartFencing` 用 `validateFenceSelection()` 预检至少一个合法提交，后者仍是最终原子校验。
 - `costPolicy` 只设置本次行动的基础单价，`computeCosts.fence` 折扣仍生效。`paymentBudget` 只过滤最终支付，不限制几何。`promptHintKey` 只是文案。
 

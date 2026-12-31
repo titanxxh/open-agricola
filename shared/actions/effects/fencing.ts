@@ -3,7 +3,7 @@ import type { FenceSelectionPayload, FenceSelectionQuote } from '../../contract/
 import { commitFarmOperation } from '../../domain/farm-operations'
 import { getPastureTileKeys, getNewlyEnclosedPastureTiles } from '../../domain/farmyard-usage'
 import { getPastureBorderKeys } from '../../domain/farmyard-space-states'
-import { createPastureLayouts, type PastureLayout, type PastureLayoutFilter } from '../../domain/pasture-layouts'
+import { createPastureLayouts, previousPastureEdges, type PastureLayout, type PastureLayoutFilter } from '../../domain/pasture-layouts'
 import type {
   ActionCostAttribution,
   ActionDefinition,
@@ -57,7 +57,6 @@ import {
 } from '../../domain/supply-tokens'
 import { findPlayerById } from '../../domain/player'
 import { collectLockedFarmTileKeys } from '../../cards/card-effects'
-import { computeFencedRegions } from '../../domain/farmyard-regions'
 import { requireActionHookRegistry, type ActionHookRegistry } from '../hooks'
 import { getMatchingListeners, collectFarmChoiceCostAdjustments } from '../../cards/card-listeners'
 import { playerCanBuildPalisades } from '../../cards/helpers/card-type'
@@ -699,25 +698,6 @@ const finalizeFence = (
   }
 }
 
-const fencedRegionPattern = (player: PlayerState, edges: Set<string>): string =>
-  computeFencedRegions(edges, player).map((region) => region.fenced).join()
-
-const edgesEnclosingNothingFirst = (
-  player: PlayerState,
-  builtEdges: Iterable<string>,
-  edges: readonly string[],
-): string[] => {
-  const built = new Set(builtEdges)
-  const pattern = fencedRegionPattern(player, built)
-  const enclosingNothing = new Set(edges.filter((edge) => {
-    built.add(edge)
-    if (fencedRegionPattern(player, built) === pattern) return true
-    built.delete(edge)
-    return false
-  }))
-  return [...enclosingNothing, ...edges.filter((edge) => !enclosingNothing.has(edge))]
-}
-
 const isWithin = (count: number, bounds?: { min?: number; max?: number }): boolean =>
   count >= (bounds?.min ?? 0) && count <= (bounds?.max ?? Infinity)
 
@@ -795,54 +775,56 @@ const hasAffordableFencePlan = (context: ActionExecutionContext): boolean => {
     ? Object.entries(policy.sourcePolicy.donorCaps).flatMap(([donorId, cap]) => Array.from({ length: cap }, () => donorId)) : undefined
   const { farmyard } = boardForPlayer(state, player)
   const options = fenceValidationOptions(player, playerCanBuildPalisades(player), policy, undefined, actionContext)
-  const cheapestPlan = (edges: string[], segmentBounds = policy.segmentBounds): Plan | undefined => {
+  const cheapestPlan = (edges: string[]): Plan | undefined => {
     const onBorder = border.filter((edge) => edges.includes(edge))
-    const palisades = fewestPalisades(edges.length, onBorder.length, segmentBounds)
+    const palisades = fewestPalisades(edges.length, onBorder.length)
     return palisades === undefined ? undefined
       : [edges.filter((edge) => !onBorder.includes(edge)).concat(onBorder.slice(palisades)), onBorder.slice(0, palisades)]
   }
-  const canBuildWithin = (edges: string[], segmentBounds = policy.segmentBounds): boolean => {
-    const plan = cheapestPlan(edges, segmentBounds)
-    return plan !== undefined && canAfford(priceOf(plan)) && farmyard.canBuildFence({ edges: plan[0], palisadeEdges: plan[1], lockedKeys,
-      options: { ...options, segmentBounds, preserveAnimalTotals: false,
-        fenceSources: lenders && Object.fromEntries(plan[0].map((edge, index) => [edge, lenders[index]!])) } }).ok
-  }
-
-  const canBuild = (edges: string[]): boolean => {
-    if (canBuildWithin(edges)) return true
-    const missing = fewestSegments - edges.length
-    if (missing <= 0 || !canBuildWithin(edges, {})) return false
-    const extras = edgesEnclosingNothingFirst(player, [...existing, ...edges], cheapestFirst.filter((edge) => !edges.includes(edge)))
-    return canBuildWithin([...edges, ...extras.slice(0, missing)])
-  }
+  const canBuild = ([edges, palisadeEdges]: Plan): boolean =>
+    farmyard.canBuildFence({ edges, palisadeEdges, lockedKeys, options: {
+      ...options,
+      fenceSources: lenders && Object.fromEntries(edges.map((edge, index) => [edge, lenders[index]!])),
+    } }).ok
 
   const used = new Set([...player.roomTiles, ...player.fields, ...policy.allowTerrainInNewRegions ? [] : player.farmTerrain ?? []].map(positionKey))
-  const layouts = createPastureLayouts(player, (tile) => !used.has(positionKey(tile)) && !lockedKeys.has(positionKey(tile)),
-    (edge) => `${border.includes(edge)}|${edgeCost(edge)}`, policy.connectionPolicy !== 'allowDisconnected')
+  const isOpen = (tile: FarmTilePosition) => !used.has(positionKey(tile)) && !lockedKeys.has(positionKey(tile))
+  if (policy.preserveAnimalTotals) {
+    const previous = cheapestPlan(previousPastureEdges(player))
+    if (previous && canAfford(priceOf(previous)) && canBuild(previous)) return true
+  }
+  const layouts = createPastureLayouts(player, isOpen,
+    (edge) => `${border.includes(edge)}|${edgeCost(edge)}`, policy)
   const unpayableKinds = new Set<string>()
   let fewestUnpayablePastures = Infinity
   const isWanted: PastureLayoutFilter = ({ kind, newPastures, edgeCount }) =>
-    newPastures < fewestUnpayablePastures && isTotalPossible(edgeCount) && !unpayableKinds.has(kind)
-  const canBuildAny = (layouts: Iterable<PastureLayout>, hasOnePricePerKind: boolean): boolean => {
-    for (const { kind, newPastures, edges } of layouts) {
-      const plan = cheapestPlan(edges, {})
-      const price = plan && priceOf(plan)
-      if (price && canAfford(price)) {
-        if (canBuild(edges)) return true
-      } else if (hasOnePricePerKind) {
+    newPastures < fewestUnpayablePastures && edgeCount >= fewestSegments && isTotalPossible(edgeCount) && !unpayableKinds.has(kind)
+  const pricedByKind = !factors.has(undefined)
+  const canBuildAny = (candidates: Iterable<PastureLayout>): boolean => {
+    for (const { kind, newPastures, edges } of candidates) {
+      const plan = cheapestPlan(edges)
+      if (!plan) continue
+      const price = priceOf(plan)
+      if (canAfford(price)) {
+        if (canBuild(plan)) return true
+      } else if (pricedByKind) {
         unpayableKinds.add(kind)
-        if (price && factors.has('pasture') && !canAfford(price, 0)) fewestUnpayablePastures = newPastures
+        if (factors.has('pasture') && !canAfford(price, 0)) fewestUnpayablePastures = newPastures
       }
     }
     return false
   }
 
-  return existing.size > 0 && hasCanStartPolicy(policy) && edgesEnclosingNothingFirst(player, existing, cheapestFirst).some((edge) => canBuild([edge]))
-    || canBuildAny(layouts.withOneNewPasture(isWanted), !factors.has(undefined))
-    || (factors.has('count') || factors.has(undefined))
-      && [policy.newPastureBounds?.count, policy.newRegionBounds?.count, policy.pastureBounds?.newPastures].every((bounds) => (bounds?.max ?? Infinity) > 1)
-      && fewestUnpayablePastures > 2
-      && canBuildAny(layouts.withSeveralNewPastures(Math.min(maxFence, mostSegments), isWanted), true)
+  if (canBuildAny(layouts.withOnlyBorderFences(isWanted)) || canBuildAny(layouts.withOneNewPasture(isWanted))) return true
+  const counts = [policy.newPastureBounds?.count, policy.newRegionBounds?.count, policy.pastureBounds?.newPastures]
+  if (fewestUnpayablePastures <= 2 || counts.some((bounds) => (bounds?.max ?? Infinity) <= 1)) return false
+  if (policy.preserveAnimalTotals || policy.newPastureBounds?.totalSize || policy.newRegionBounds?.totalSize
+    || policy.pastureBounds?.newPastureSize || (policy.pastureBounds?.changedPastures?.min ?? 0) > 1
+    || counts.some((bounds) => (bounds?.min ?? 0) > 1)) {
+    return canBuildAny(layouts.withAllPartitions(fewestSegments, mostSegments, (layout) => layout.newPastures > 1 && isWanted(layout)))
+  }
+  return (factors.has('count') || !pricedByKind || (policy.segmentBounds?.fence?.min ?? 0) > 1 || (policy.segmentBounds?.total?.min ?? 0) > 1)
+    && canBuildAny(layouts.withSeveralNewPastures(Math.min(maxFence, mostSegments), isWanted))
 }
 
 export const fenceAction: ActionDefinition = {

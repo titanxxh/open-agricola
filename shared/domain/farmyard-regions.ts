@@ -51,15 +51,24 @@ const getKeysWithoutPasture = (player: FencedRegionSource): Set<string> => new S
   ...getPlacementBlockedFarmyardSpaceKeys(player),
 ])
 
-export const getEnclosingEdges = (tiles: readonly FarmTilePosition[], player: FencedRegionSource): string[] => {
-  const keys = tiles.map(positionKey)
-  const borderKeys = getPastureBorderKeys(player)
-  const withoutPasture = borderKeys.size > 0 ? getKeysWithoutPasture(player) : borderKeys
-  const closed = new Set(keys.some((key) => withoutPasture.has(key)) ? keys : [...keys, ...borderKeys])
-  return tiles.flatMap(({ row, col }) => directions
+const boundaryEdges = (tiles: readonly FarmTilePosition[], closed: ReadonlySet<string>): string[] =>
+  tiles.flatMap(({ row, col }) => directions
     .filter(({ dr, dc }) => !closed.has(positionKey({ row: row + dr, col: col + dc })))
     .map(({ edge }) => edge(row, col)))
+
+export const getPhysicalEnclosingEdges = (tiles: readonly FarmTilePosition[]): string[] =>
+  boundaryEdges(tiles, new Set(tiles.map(positionKey)))
+
+export const getEnclosingEdges = (tiles: readonly FarmTilePosition[], player: FencedRegionSource): string[] => {
+  const borderKeys = getPastureBorderKeys(player)
+  if (borderKeys.size === 0) return getPhysicalEnclosingEdges(tiles)
+  const keys = tiles.map(positionKey)
+  const withoutPasture = getKeysWithoutPasture(player)
+  return boundaryEdges(tiles, new Set(keys.some((key) => withoutPasture.has(key)) ? keys : [...keys, ...borderKeys]))
 }
+
+export const needsPhysicalFence = (tiles: readonly FarmTilePosition[], player: FencedRegionSource): boolean =>
+  getEnclosingEdges(tiles, player).length > 0
 
 export const computeFencedRegions = (
   edgeSet: Set<string>,

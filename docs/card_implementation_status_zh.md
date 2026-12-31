@@ -72,7 +72,8 @@ Irrigation 的 W 牌组（`W015`–`W134`，120 张次要发展卡）已按印�
 | 教牧信函也为当前拥有的升级 Church 加 1 分，已移除的 Village Church 不再计入。 | `M063_PastoralLetter` |
 | 维护者选择参考实现的卡牌计分值 0，即使官方规则示例牌图为 1；见 [#1448](https://github.com/titanxxh/open-agricola/issues/1448)。 | `M090_WinterStorehouse` |
 | 行政管理使用逻辑大设施身份，包括女巫舞池这类双重身份设施。 | `M074_Administration` |
-| 后续牧场可以只与尚未成为牧场的自然保护区围栏相连，不对该围区强制“新牧场须与既有牧场相邻”；出版方无相关裁定。 | `M038_NatureReserve` |
+| 自然保护区尚未成为牧场时，后续牧场可以只与保护区共边。仅碰角仍拒绝。这是项目裁定。出版方未给出裁定。 | `M038_NatureReserve` |
+| 只有纯天然边界牧场时，首组实体栅栏可另选位置。完整隔栏的两端可以接天然边界。玩家可在天然边界上同时建或以后补建实体栅栏。见 [ADR 0074](adr/0074-fence-boundaries-and-adjacency.md)。 | `G012_EelFarm` |
 | 实时预估在最终结算前已考虑可用的最优工坊兑换。 | `E124_MayorCandidate` |
 | 没有规则书说明这张卡如何进入游戏。本项目的理解：编号 M000 表明它属于 Farmers of the Moor，因此使用该扩展的每个新对局都把它单独列为一堆。卡上燃料只用于为房屋供暖；其他卡在需求之外增加的燃料仍从个人供应支付。 | `Major_Moor_BiogasPlant` |
 

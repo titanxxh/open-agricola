@@ -115,14 +115,10 @@ describe('fence validation', () => {
     }
   })
 
-  it('requires connection to existing fences', () => {
+  it('does not use an old loose fence as the start of a pasture', () => {
     const player = createPlayer()
     player.fenceSegments = [{ edge: 'H-0-0', type: 'fence' }]
-    const result = validateFenceSelection(player, edgesForTile(1, 3))
-    expect(result.ok).toBe(false)
-    if (!result.ok) {
-      expect(result.error.code).toBe('FENCE_NOT_CONNECTED')
-    }
+    expect(validateFenceSelection(player, edgesForTile(1, 3)).ok).toBe(true)
   })
 
   it('rejects palisades without allowPalisades option', () => {
@@ -149,6 +145,114 @@ describe('fence validation', () => {
       expect(result.newPalisadeEdges).toEqual(['H-0-0'])
       expect(result.newFenceEdges.sort()).toEqual(['H-1-0', 'V-0-0', 'V-0-1'])
     }
+  })
+})
+
+describe('validateFenceSelection — enclosure boundaries and adjacency', () => {
+  const first = edgesForTile(0, 1)
+  const next = edgesForTile(0, 2)
+  const last = edgesForTile(0, 3)
+  const withFences = (edges: string[]) => {
+    const player = createPlayer()
+    player.fenceSegments = edges.map(edge => ({ edge, type: 'fence' }))
+    return player
+  }
+  const arrows = (...keys: string[]): PlayerState['farmyardSpaceStates'] =>
+    keys.map(spaceKey => ({
+      spaceKey, sourceCardId: 'G012_EelFarm', kind: 'blocked-farmyard-space', blocksPlacement: true, pastureBorder: true,
+    }))
+
+  it.each<[string, string[], string[]]>([
+    ['a tail on a new enclosure', [], [...first, 'H-0-2']],
+    ['a tail on an old enclosure', first, ['H-0-2']],
+    ['a loose bridge between two enclosures', first, [...last, 'H-0-2']],
+  ])('rejects %s', (_, existing, edges) => {
+    expect(validateFenceSelection(withFences(existing), edges)).toMatchObject({
+      ok: false, error: { code: 'NO_ENCLOSED_AREA' },
+    })
+  })
+
+  it.each<[string, string[], string[]]>([
+    ['two detached first enclosures', [], [...first, ...last]],
+    ['a detached expansion', first, last],
+    ['an expansion touching only a corner', first, edgesForTile(1, 2)],
+    ['an attached expansion plus a detached enclosure', first, [...next, ...edgesForTile(2, 4)]],
+  ])('rejects %s', (_, existing, edges) => {
+    expect(validateFenceSelection(withFences(existing), edges)).toMatchObject({
+      ok: false, error: { code: 'FENCE_NOT_CONNECTED' },
+    })
+  })
+
+  it('allows a chain through a new enclosure and expansions from separate existing groups', () => {
+    expect(validateFenceSelection(withFences(first), [...last, ...next]).ok).toBe(true)
+    expect(validateFenceSelection(withFences([...first, ...last]), [
+      ...edgesForTile(1, 1), ...edgesForTile(1, 3),
+    ]).ok).toBe(true)
+  })
+
+  it('allows only a complete divider inside a two-by-two enclosure', () => {
+    const player = withFences(['H-0-1', 'H-0-2', 'H-2-1', 'H-2-2', 'V-0-1', 'V-1-1', 'V-0-3', 'V-1-3'])
+    expect(validateFenceSelection(player, ['V-0-2'])).toMatchObject({
+      ok: false, error: { code: 'NO_ENCLOSED_AREA' },
+    })
+    const split = validateFenceSelection(player, ['V-0-2', 'V-1-2'])
+    expect(split.ok).toBe(true)
+    if (split.ok) expect(split.newPastures.map(pasture => pasture.tiles.length)).toEqual([2, 2])
+  })
+
+  it('still rejects a loose palisade when disconnected enclosures are permitted', () => {
+    const options = { connectionPolicy: 'allowDisconnected', allowPalisades: true } as const
+    expect(validateFenceSelection(withFences(first), last, [], 0, 0, options).ok).toBe(true)
+    expect(validateFenceSelection(withFences(first), last, ['H-0-2'], 0, 0, options)).toMatchObject({
+      ok: false, error: { code: 'NO_ENCLOSED_AREA' },
+    })
+  })
+
+  it('leaves the first group free when only natural borders enclose the old pasture, even after an optional fence', () => {
+    const player = createPlayer()
+    player.farmyardSpaceStates = arrows('0-2', '1-1', '1-3', '2-2')
+    player.pastures = [{
+      id: 'pasture-1', tiles: [{ row: 1, col: 2 }], animalType: null, animalCount: 0,
+    }]
+    expect(validateFenceSelection(player, edgesForTile(0, 4)).ok).toBe(true)
+    const extra = validateFenceSelection(player, ['H-1-2'])
+    expect(extra.ok).toBe(true)
+    if (!extra.ok) return
+    expect(validateFenceSelection(extra.player, edgesForTile(0, 4)).ok).toBe(true)
+    expect(validateFenceSelection(extra.player, [...first, ...edgesForTile(0, 4)])).toMatchObject({
+      ok: false, error: { code: 'FENCE_NOT_CONNECTED' },
+    })
+  })
+
+  it('permits a complete divider between two natural borders without touching an old fence', () => {
+    const player = withFences(['V-1-2', 'V-1-4'])
+    player.farmyardSpaceStates = arrows('0-2', '0-3', '2-2', '2-3')
+    player.pastures = [{
+      id: 'pasture-1', tiles: [{ row: 1, col: 2 }, { row: 1, col: 3 }], animalType: null, animalCount: 0,
+    }]
+    expect(validateFenceSelection(player, ['V-1-3'])).toMatchObject({
+      ok: true, newPastures: [{ tiles: [{ row: 1, col: 2 }] }, { tiles: [{ row: 1, col: 3 }] }],
+    })
+  })
+
+  it('allows a physical fence along a natural boundary during or after enclosure, only on the enclosed side', () => {
+    const player = createPlayer()
+    player.farmyardSpaceStates = arrows('0-3')
+    expect(validateFenceSelection(player, next)).toMatchObject({ ok: true, payableWoodCost: 4 })
+    const built = validateFenceSelection(player, next.slice(0, 3))
+    expect(built.ok).toBe(true)
+    if (!built.ok) return
+    const extra = validateFenceSelection(built.player, ['V-0-3'])
+    expect(extra).toMatchObject({
+      ok: true, newPastures: [], newFenceEdges: ['V-0-3'], payableWoodCost: 1,
+    })
+    if (!extra.ok) return
+    expect(validateFenceSelection(extra.player, edgesForTile(0, 4))).toMatchObject({
+      ok: false, error: { code: 'FENCE_NOT_CONNECTED' },
+    })
+    expect(validateFenceSelection(built.player, ['H-0-3'])).toMatchObject({
+      ok: false, error: { code: 'NO_ENCLOSED_AREA' },
+    })
   })
 })
 
@@ -987,6 +1091,12 @@ describe('validateFenceSelection — enclosures that existed before the selectio
     expect(result.payableWoodCost).toBe(3)
     expect(pastureTiles(result.player.pastures)).toEqual(['0-0', '0-2'])
     expect(pastureTiles(result.newPastures)).toEqual(['0-2'])
+  })
+
+  it('does not connect to a protected forest by a corner alone', () => {
+    expect(validateFenceSelection(playerWithEnclosure('forest'), edgesForTile(1, 2))).toMatchObject({
+      ok: false, error: { code: 'FENCE_NOT_CONNECTED' },
+    })
   })
 
   it('keeps the animals of an existing pasture when a new pasture is fenced beside the enclosure', () => {

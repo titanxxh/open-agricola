@@ -25,15 +25,6 @@ async function selectFirstTile(page: Page) {
   return tile;
 }
 
-async function selectFenceEdges(page: Page, edgeIndexes: number[]) {
-  const edges = page.locator('.farm-fence-h.selectable, .farm-fence-v.selectable');
-  for (const edgeIndex of edgeIndexes) {
-    const edge = edges.nth(edgeIndex);
-    await expect(edge).toBeVisible();
-    await edge.click();
-  }
-}
-
 async function confirm(page: Page, name: string | RegExp = 'Confirm') {
   const button = page.getByRole('button', { name }).last();
   await expect(button).toBeEnabled();
@@ -154,16 +145,29 @@ test.describe('FarmSelect Interactions End-to-End Tests', () => {
     expect(after.scores[0].categories.find((category: { key: string }) => category.key === 'stables').total).toBe(1);
   });
 
-  test('fence: build fence requires wood', async ({ page }) => {
+  test('fence: reject a loose edge, then charge only for the corrected pasture', async ({ page }) => {
     await advanceRound(page, 4);
     await giveResource(page, 'wood', 5);
     const fencingCard = actionCard(page, 'Fencing');
     await expect(fencingCard).toBeEnabled();
     await fencingCard.click();
     await expectInteraction(page, 'Select fences on the farm and confirm');
-    await selectFenceEdges(page, [0, 5, 6, 11]);
-    await confirm(page, 'Confirm fences');
-    await expect(page.locator('.farm-fence-h.active, .farm-fence-v.active').first()).toBeVisible();
+    const edge = (id: string) => page.locator(`[data-fence-player="p1"][data-fence-edge="${id}"] .farm-fence-hit`);
+    for (const id of ['H-0-1', 'H-1-1', 'V-0-1', 'V-0-2', 'H-0-2']) await edge(id).click();
+    const commit = async () => {
+      const reply = page.waitForResponse(response => response.url().endsWith('/api/game/commit-selection'));
+      await confirm(page, 'Confirm fences');
+      return (await reply).json();
+    };
+    const rejected = await commit();
+    expect(rejected).toMatchObject({ ok: false, error: 'NO_ENCLOSED_AREA' });
+    expect(rejected.state.players[0].fenceSegments).toHaveLength(0);
+    await expect(edge('H-0-2')).toHaveAttribute('aria-pressed', 'true');
+    await edge('H-0-2').click();
+    const accepted = await commit();
+    expect(accepted.ok).toBe(true);
+    expect(accepted.state.players[0].resources.wood).toBe(rejected.state.players[0].resources.wood - 4);
+    await expect(page.locator('[data-fence-player="p1"].active')).toHaveCount(4);
   });
 
   test('plow: cannot plow without available tiles', async ({ page }) => {

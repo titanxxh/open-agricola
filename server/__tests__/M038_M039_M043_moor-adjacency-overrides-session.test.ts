@@ -6,6 +6,7 @@ import { assertRejectedUnchanged } from './_helpers/session-assertions'
 import { revealRoundSpaces } from './_helpers/session-fixtures'
 import { playMoorAuditMinor } from './_helpers/moor-rules-audit'
 import { playerBoard } from '../../shared/domain'
+import { getFarmyardTilePositions, positionKey } from '../../shared/domain/farm'
 import { setActiveWorkerCount, setWorkersAtHome } from '../../shared/domain/player'
 import { resetMoorSpecialActionCards } from '../../shared/moor/special-actions'
 import type { FarmTilePosition, GameState, PlayerState, Resource } from '../../shared/contract/types'
@@ -213,6 +214,30 @@ describe('M038/M039/M043 one-shot adjacency overrides', () => {
     })).ok).toBe(false)
   })
 
+  it.each([false, true])('M039 builds all four fences beside G012 (old pasture also borders a mark: %s)', oldBorder => {
+    const session = setup('M039_SpecialPasture', (player) => {
+      addPasture00(player)
+      player.minorPlayed = ['G012_EelFarm']
+      if (oldBorder) player.fenceSegments = player.fenceSegments.filter(segment => segment.edge !== 'V-0-1')
+      const marks = oldBorder ? ['0-1', '2-3'] : ['2-3']
+      player.farmyardSpaceStates = marks.map(spaceKey => ({
+        spaceKey, sourceCardId: 'G012_EelFarm', kind: 'blocked-farmyard-space', blocksPlacement: true, pastureBorder: true,
+      }))
+      const unplowed = new Set([...player.roomTiles.map(positionKey), '0-0', ...marks, '2-4'])
+      player.fields = getFarmyardTilePositions(player).filter(tile => !unplowed.has(positionKey(tile))).map(tile => ({ ...tile, stacks: [] }))
+    })
+    const pending = playMinor(session, 'M039_SpecialPasture')
+    if (oldBorder) {
+      const rejected = assertRejectedUnchanged(session, () =>
+        commitFence(session, pending, ['H-2-4', 'H-3-4', 'V-2-5', 'V-0-1']))
+      expect(rejected.error).toBe('PASTURE_BOUNDS_NOT_MET')
+    }
+    const built = commitFence(session, pending, edgesForTile(2, 4))
+    expect(built.ok, built.error).toBe(true)
+    expect(built.state.players[0]).toMatchObject({ resources: { wood: 8 }, fenceSegments: { length: oldBorder ? 7 : 8 } })
+    expect(pastureKeys(built)).toEqual(['0-0', '2-4'])
+  })
+
   it('M039 rejects extra free fence segments outside the one-space special pasture', () => {
     const session = setup('M039_SpecialPasture', addPasture00)
 
@@ -365,9 +390,10 @@ describe('M038/M039/M043 one-shot adjacency overrides', () => {
     expect(scoreQuantity(resp, 'pastures')).toBe(3)
   })
 
-  it('M038 does not let later ordinary fencing enclose another forest', () => {
+  it('M038 rejects enclosing another forest or touching the reserve only at a corner', () => {
     const session = setup('M038_NatureReserve', (player, state) => {
       withForestReserve(player)
+      player.roomTiles = [{ row: 2, col: 0 }, { row: 2, col: 1 }]
       player.farmTerrain = [...player.farmTerrain!, { row: 0, col: 2, kind: 'forest' }]
       revealRoundSpaces(state, 'fencing')
     })
@@ -382,10 +408,14 @@ describe('M038/M039/M043 one-shot adjacency overrides', () => {
     assertRejectedUnchanged(session, () =>
       session.commitSelectionChoice(0, { edges: pastureEastOfReserveEdges }))
 
-    resp = session.commitSelectionChoice(0, { edges: edgesForTile(1, 2) })
+    const corner = assertRejectedUnchanged(session, () =>
+      session.commitSelectionChoice(0, { edges: edgesForTile(1, 2) }))
+    expect(corner.error).toBe('FENCE_NOT_CONNECTED')
+
+    resp = session.commitSelectionChoice(0, { edges: ['H-2-0', 'V-1-0', 'V-1-1'] })
     expect(resp.ok, resp.error).toBe(true)
-    expect(resp.state.players[0]!.resources.wood).toBe(6)
-    expect(pastureKeys(resp)).toEqual(['0-0', '1-2'])
+    expect(resp.state.players[0]!.resources.wood).toBe(7)
+    expect(pastureKeys(resp)).toEqual(['0-0', '1-0'])
     expect(resp.state.players[0]!.farmTerrain).toEqual([
       { row: 0, col: 1, kind: 'forest' },
       { row: 0, col: 2, kind: 'forest' },
