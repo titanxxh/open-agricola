@@ -9,6 +9,7 @@ import type {
   InteractionRequest,
   InteractionSelection,
   InteractionState,
+  PaymentResourceMap,
   Resource,
   ResourceBatchExchangePayload,
 } from '../../shared/contract/types'
@@ -104,6 +105,8 @@ export type InteractionPresentationPlan =
       playerId: string
       required: number
       requiredWithWoodConversion: number
+      separateFuel?: number
+      paymentResourceProviders?: Extract<InteractionRequest, { kind: 'heating' }>['paymentResourceProviders']
       maxNewSickWorkers: number
       exchangeCatalog: Extract<InteractionRequest, { kind: 'heating' }>['exchangeCatalog']
       placedAnimals: Extract<InteractionRequest, { kind: 'heating' }>['placedAnimals']
@@ -169,6 +172,7 @@ export type InteractionFeedSelection = {
 
 export type HeatingPayment = {
   fuelUsed: number
+  providerPayments: PaymentResourceMap
   selections: readonly InteractionFeedSelection[]
 }
 
@@ -342,6 +346,8 @@ export const buildInteractionPresentationPlan = (
       playerId: interaction.request.playerId,
       required: interaction.request.required,
       requiredWithWoodConversion: interaction.request.requiredWithWoodConversion,
+      separateFuel: interaction.request.separateFuel,
+      paymentResourceProviders: interaction.request.paymentResourceProviders,
       maxNewSickWorkers: interaction.request.maxNewSickWorkers,
       exchangeCatalog: interaction.request.exchangeCatalog,
       placedAnimals: interaction.request.placedAnimals,

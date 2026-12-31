@@ -1171,6 +1171,8 @@ export type InteractionRequest = (
       playerId: string
       required: number
       requiredWithWoodConversion: number
+      separateFuel?: number
+      paymentResourceProviders?: CardProvidedPaymentResourceProvider[]
       maxNewSickWorkers: number
       exchangeCatalog: FeedExchangeCatalogEntry[]
       placedAnimals: Partial<Pick<Resource, AnimalKey>>

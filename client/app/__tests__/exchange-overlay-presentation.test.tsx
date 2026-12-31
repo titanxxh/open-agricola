@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { emptyResources } from '../../../shared/contract/state-constants'
@@ -74,7 +74,10 @@ describe('ExchangeOverlayPresentation', () => {
   it('renders heating inside the exchange center with payment and sickness preview', () => {
     const draft = baseDraft()
     draft.harvest.isActive = true
-    draft.harvest.heating = { required: 2, fuelUsed: 1, minimum: 0, maximum: 2, sickWorkers: 1, updatePayment: vi.fn() }
+    draft.harvest.heating = {
+      required: 2, fuelUsed: 1, minimum: 0, maximum: 2, cardPayments: [], cardFuelUsed: 0, sickWorkers: 1,
+      updatePayment: vi.fn(), updateCardPayment: vi.fn(),
+    }
     const confirmHeating = vi.fn()
     const { container } = renderOverlay(draft, { confirmHeating }, { heatingPending: { playerName: 'P1', required: 2 } })
     expect(screen.getByText('Exchange Center')).toBeTruthy()
@@ -84,6 +87,31 @@ describe('ExchangeOverlayPresentation', () => {
     expect(screen.queryByRole('spinbutton')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
     expect(confirmHeating).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers each card source as its own part of the heating payment, up to its maximum', () => {
+    const draft = baseDraft()
+    const updateCardPayment = vi.fn()
+    draft.harvest.isActive = true
+    draft.harvest.heating = {
+      required: 5, fuelUsed: 1, minimum: 0, maximum: 1, cardFuelUsed: 3, sickWorkers: 1, updatePayment: vi.fn(), updateCardPayment,
+      cardPayments: [
+        { key: 'Depot:peat', resource: 'fuel', source: 'Peat Cellar', paid: 1, maximum: 2 },
+        { key: 'Depot:trees', resource: 'wood', source: 'Forest', paid: 2, maximum: 2 },
+      ],
+    }
+    renderOverlay(draft, {}, { heatingPending: { playerName: 'P1', required: 5 } })
+    expect(screen.getByText('4/5 fuel · Newly sick 1')).toBeTruthy()
+    for (const [key, label, amount] of [
+      ['Depot:peat', 'Fuel to pay from Peat Cellar', '1 Fuel'], ['Depot:trees', 'Wood to pay from Forest', '2 Wood'],
+    ] as const) {
+      const row = within(screen.getByTestId(`heating-payment-${key}`))
+      expect(row.getByText(label)).toBeTruthy()
+      expect(row.getByRole('img', { name: amount })).toBeTruthy()
+      fireEvent.click(row.getByRole('button', { name: '+' }))
+      fireEvent.click(row.getByRole('button', { name: '-' }))
+    }
+    expect(updateCardPayment.mock.calls).toEqual([['Depot:peat', 1], ['Depot:peat', -1], ['Depot:trees', -1]])
   })
 
   it('renders bake-bread overlay rows and actions', () => {

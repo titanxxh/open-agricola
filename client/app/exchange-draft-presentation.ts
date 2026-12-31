@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { PlayerState, Resource } from '../../shared/contract/types'
+import type { ActionSpace, CardProvidedPaymentResourceProvider, PaymentResourceMap, PlayerState, Resource } from '../../shared/contract/types'
 import { emptyResources } from '../../shared/contract/state-constants'
 import type { Locale } from '../../shared/i18n'
 import type { CardMeta } from '../services/card-meta'
@@ -26,10 +26,12 @@ import {
 import type { InteractionFeedSelection, InteractionPresentationPlan } from './interaction-presentation'
 import { projectHeatingPayment } from '../../shared/domain/heating-payment'
 import { BASIC_CONVERSION_SOURCE_ID, WOOD_TO_FUEL_EXCHANGE_INDEX } from '../../shared/cards/basic-conversion'
+import { translateCardText } from '../components/common/cardText'
 import type { PendingChoice } from '../types/ui'
 
 type ExchangeDraftState = {
   players: PlayerState[]
+  actionSpaces?: readonly Pick<ActionSpace, 'id' | 'nameKey'>[]
 } | null | undefined
 
 type ExchangeDraftInput = {
@@ -107,7 +109,7 @@ export const useExchangeDraftPresentation = ({
   const [bakeExchangeCounts, setBakeExchangeCounts] = useState<Record<string, number>>({})
   const [harvestExchangeCounts, setHarvestExchangeCounts] = useState<Record<string, number>>({})
   const [harvestExchangeSelectionOrder, setHarvestExchangeSelectionOrder] = useState<string[]>([])
-  const [heatingFuelUsed, setHeatingFuelUsed] = useState<number | undefined>()
+  const [heatingChoice, setHeatingChoice] = useState<{ fuelUsed?: number; providerPayments?: PaymentResourceMap }>({})
   const [anytimeExchangeCounts, setAnytimeExchangeCounts] = useState<Record<string, number>>({})
 
   const isBakeExchange = pendingChoice?.promptKey === 'ui.interactionBakeBreadChoice'
@@ -353,7 +355,7 @@ export const useExchangeDraftPresentation = ({
       harvestFeedPlacedAnimals,
     )) return
     setHarvestExchangeCounts(nextCounts)
-    setHeatingFuelUsed(undefined)
+    setHeatingChoice({})
     setHarvestExchangeSelectionOrder((prev) => current === 0
       ? [...prev, id]
       : nextValue === 0
@@ -366,7 +368,7 @@ export const useExchangeDraftPresentation = ({
       nextCounts[id] = 0
     })
     setHarvestExchangeCounts(nextCounts)
-    setHeatingFuelUsed(undefined)
+    setHeatingChoice({})
     setHarvestExchangeSelectionOrder([])
   }, [harvestFeedOptionIds])
   const harvestFeedSelections = useMemo(
@@ -415,13 +417,30 @@ export const useExchangeDraftPresentation = ({
   const availableFuel = Math.max(0, (harvestFeedPlayer?.resources.fuel ?? 0) + harvestFeedSelections.reduce(
     (sum, entry) => sum + entry.count * ((entry.to.fuel ?? 0) - (entry.from.fuel ?? 0)), 0,
   ))
+  const paymentSourceName = (consume: CardProvidedPaymentResourceProvider['consume']) => consume.type === 'cardCounter'
+    ? cardLabel(consume.cardId)
+    : translateCardText(locale, state?.actionSpaces?.find(({ id }) => id === consume.spaceId)?.nameKey ?? consume.spaceId)
+  const projectHeating = (plan: NonNullable<typeof heatingPlan>, choice: typeof heatingChoice) => {
+    const { required, requiredWithWoodConversion, separateFuel, paymentResourceProviders } = plan
+    const projected = projectHeatingPayment({ required, requiredWithWoodConversion, separateFuel, paymentResourceProviders,
+      convertedWood, availableFuel, ...choice })
+    return {
+      ...projected,
+      cardPayments: projected.cardPayments.map(({ key, consume, paid, maximum }) =>
+        ({ key, resource: consume.resource, source: paymentSourceName(consume), paid, maximum })),
+      sickWorkers: Math.min(plan.maxNewSickWorkers, projected.missing),
+      payment: { fuelUsed: projected.fuelUsed, providerPayments: Object.fromEntries(projected.cardPayments.map(({ key, paid }) => [key, paid])) },
+    }
+  }
   const heating = heatingPlan ? {
-    ...projectHeatingPayment({ required: heatingPlan.required, requiredWithWoodConversion: heatingPlan.requiredWithWoodConversion,
-      convertedWood, availableFuel, fuelUsed: heatingFuelUsed }),
-    updatePayment: (delta: number) => setHeatingFuelUsed(previous => {
-      const current = projectHeatingPayment({ required: heatingPlan.required, requiredWithWoodConversion: heatingPlan.requiredWithWoodConversion,
-        convertedWood, availableFuel, fuelUsed: previous })
-      return Math.max(current.minimum, Math.min(current.maximum, current.fuelUsed + delta))
+    ...projectHeating(heatingPlan, heatingChoice),
+    updatePayment: (delta: number) => setHeatingChoice(previous => {
+      const { minimum, maximum, fuelUsed } = projectHeating(heatingPlan, previous)
+      return { ...previous, fuelUsed: Math.max(minimum, Math.min(maximum, fuelUsed + delta)) }
+    }),
+    updateCardPayment: (key: string, delta: number) => setHeatingChoice(previous => {
+      const { paid, maximum } = projectHeating(heatingPlan, previous).cardPayments.find(payment => payment.key === key)!
+      return { ...previous, providerPayments: { ...previous.providerPayments, [key]: Math.max(0, Math.min(maximum, paid + delta)) } }
     }),
   } : null
   const settlementSummary = heating ? projectResourcesAfterExchanges(harvestFeedPlayer?.resources, harvestFeedSelections) : harvestFeedSummary
@@ -430,7 +449,7 @@ export const useExchangeDraftPresentation = ({
     setBakeExchangeCounts({})
     setAnytimeExchangeCounts({})
     setHarvestExchangeCounts({})
-    setHeatingFuelUsed(undefined)
+    setHeatingChoice({})
     setHarvestExchangeSelectionOrder([])
   }, [])
 
@@ -470,7 +489,7 @@ export const useExchangeDraftPresentation = ({
       counts: activeHarvestFeedCounts,
       limitById: harvestFeedLimitById,
       selections: harvestFeedSelections as InteractionFeedSelection[],
-      heating: heating ? { ...heating, sickWorkers: Math.min(heatingPlan?.maxNewSickWorkers ?? 0, Math.max(0, heating.required - heating.fuelUsed)) } : null,
+      heating,
       convertedFood: harvestFeedConvertedFood,
       begging: harvestFeedBegging,
       summary: settlementSummary,

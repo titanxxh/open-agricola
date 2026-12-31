@@ -311,7 +311,7 @@ export const startFeedSubFlow = (
 }
 
 export const describeHeating = (core: GameCore, player: PlayerState) => ({
-  ...quoteHeating(core.state, player),
+  ...quoteHeating(core.state, player, core.actionHooks),
   maxNewSickWorkers: workersAtHome(core.state, player).filter(worker => !player.sickWorkerIds?.includes(worker.id)).length,
   exchangeCatalog: getExchangeCatalog({ player, state: core.state, actionHooks: core.actionHooks, windows: ['anytime'] })
     .map(({ trade: _trade, window: _window, ...entry }) => entry),

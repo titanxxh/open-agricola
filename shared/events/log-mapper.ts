@@ -451,19 +451,24 @@ const mapHarvestPhaseStarted = (event: HarvestPhaseStartedEvent): LogEntry => {
   return { key: 'log.harvestPhaseBreed' }
 }
 
-const mapHarvestHeated = (event: HarvestHeatedEvent, ctx: EventLogMapperContext): LogEntry => ({
-  key: event.seasonalWaiver ? 'log.harvestHeatingWaived' : 'log.harvestHeatingDetail',
-  playerId: event.playerId,
-  params: {
-    player: playerName(ctx, event.playerId),
-    required: event.required,
-    fuelUsed: event.fuelUsed,
-    woodToFuel: event.woodToFuel,
-    sickWorkers: event.sickWorkerIds.length,
-    sickWorkerIds: event.sickWorkerIds,
-    ...(event.seasonalWaiver ?? {}),
-  },
-})
+const mapHarvestHeated = (event: HarvestHeatedEvent, ctx: EventLogMapperContext): LogEntry => {
+  const supplySource = event.paymentSources?.find(({ from }) => from.kind === 'player')
+  return {
+    key: event.seasonalWaiver ? 'log.harvestHeatingWaived'
+      : event.paymentSources ? 'log.harvestHeatingWithCardFuel' : 'log.harvestHeatingDetail',
+    playerId: event.playerId,
+    params: {
+      player: playerName(ctx, event.playerId),
+      required: event.required,
+      fuelUsed: event.fuelUsed,
+      ...(event.paymentSources ? { cardFuelUsed: event.fuelUsed - (supplySource?.resources.fuel ?? 0) } : {}),
+      woodToFuel: event.woodToFuel,
+      sickWorkers: event.sickWorkerIds.length,
+      sickWorkerIds: event.sickWorkerIds,
+      ...(event.seasonalWaiver ?? {}),
+    },
+  }
+}
 
 const mapFutureMeepleQueued = (
   event: FutureMeepleQueuedEvent,

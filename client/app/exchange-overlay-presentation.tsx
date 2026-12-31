@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import type { ActionChoiceOption, Resource } from '../../shared/contract/types'
+import type { ActionChoiceOption, Resource, ResourceKey } from '../../shared/contract/types'
 import { emptyResources } from '../../shared/contract/state-constants'
 import type { Locale } from '../../shared/i18n'
 import { t } from '../../shared/i18n'
@@ -40,7 +40,17 @@ export type ExchangeOverlayDraft = {
     options: readonly HarvestFeedOption[]
     counts: Record<string, number>
     limitById: Record<string, number>
-    heating: { required: number; minimum: number; maximum: number; fuelUsed: number; sickWorkers: number; updatePayment: (delta: number) => void } | null
+    heating: {
+      required: number
+      minimum: number
+      maximum: number
+      fuelUsed: number
+      cardPayments: readonly { key: string; resource: ResourceKey; source: string; paid: number; maximum: number }[]
+      cardFuelUsed: number
+      sickWorkers: number
+      updatePayment: (delta: number) => void
+      updateCardPayment: (key: string, delta: number) => void
+    } | null
     convertedFood: number
     begging: number
     summary: Resource
@@ -275,11 +285,19 @@ export const ExchangeOverlayPresentation = ({
           <ExchangeStepControl current={heating.fuelUsed} canAdd={heating.fuelUsed < heating.maximum}
             canSubtract={heating.fuelUsed > heating.minimum} onChange={heating.updatePayment} />
         </div> : null}
+        {heating?.cardPayments.map(({ key, resource, source, paid, maximum }) => (
+          <div key={key} className="exchange-row" data-testid={`heating-payment-${key}`}>
+            <div className="exchange-name">{t(locale, 'ui.harvestHeatingSourcePayment', { resource: t(locale, `resources.${resource}`), source })}</div>
+            <ResourceLine locale={locale} resources={{ [resource]: paid }} hideZero />
+            <ExchangeStepControl current={paid} canAdd={paid < maximum} canSubtract={paid > 0}
+              onChange={(delta) => heating.updateCardPayment(key, delta)} />
+          </div>
+        ))}
         <div className="exchange-footer">
           <div className="exchange-summary">
             <div className="exchange-progress">
               {heating ? t(locale, 'ui.harvestHeatingProgress', {
-                paid: heating.fuelUsed, required: heating.required, sick: heating.sickWorkers,
+                paid: heating.fuelUsed + heating.cardFuelUsed, required: heating.required, sick: heating.sickWorkers,
               }) : t(locale, 'ui.harvestFeedProgress', {
                 fed: (harvestPending?.foodUsed ?? 0) + draft.harvest.convertedFood,
                 required: (harvestPending?.foodUsed ?? 0) + (harvestPending?.remaining ?? 0),

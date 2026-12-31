@@ -122,7 +122,7 @@ const positiveResources = (resources: PaymentResourceMap): PaymentResourceMap =>
 
 type PaymentSources = NonNullable<ResourcePaidEvent['paymentSources']>
 
-const buildPaymentSources = (
+export const buildPaymentSources = (
   player: PlayerState,
   resources: PaymentResourceMap,
   providers: CardProvidedPaymentResourceProvider[] | undefined,

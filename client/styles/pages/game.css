@@ -6030,6 +6030,7 @@
   flex-wrap: nowrap;
 }
 .exchange-steps {
+  grid-column: 3;
   display: flex;
   align-items: center;
   gap: 8px;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type {
   ActionChoiceOption,
+  CardProvidedPaymentResourceProvider,
   InteractionAnimalReorgZone,
   InteractionFarmSelection,
   InteractionState,
@@ -117,6 +118,12 @@ const waitFeed = (): InteractionState => ({
   anytimeActions: [],
 })
 
+const cardFuel: CardProvidedPaymentResourceProvider = {
+  key: 'Peat:fuel', sourceCard: 'Peat', available: 2,
+  covers: [{ resource: 'fuel', costAmount: 1, paymentAmount: 1 }],
+  consume: { type: 'cardCounter', playerId: 'p1', cardId: 'Peat', resource: 'fuel' },
+}
+
 const waitHeating = (): InteractionState => ({
   stateId: 'wait',
   playerIndex: 0,
@@ -126,6 +133,8 @@ const waitHeating = (): InteractionState => ({
     playerId: 'p1',
     required: 2,
     requiredWithWoodConversion: 2,
+    separateFuel: 1,
+    paymentResourceProviders: [cardFuel],
     maxNewSickWorkers: 2,
     exchangeCatalog: [],
     placedAnimals: {},
@@ -356,7 +365,7 @@ describe('Interaction Presentation', () => {
     expect(buildInteractionPresentationPlan(waitConfirmNextPlayer()).kind).toBe('confirm-next-player')
     expect(buildInteractionPresentationPlan(waitConfirmPlayerSwitch()).kind).toBe('confirm-player-switch')
     expect(buildInteractionPresentationPlan(waitFeed()).kind).toBe('harvest-feed')
-    expect(buildInteractionPresentationPlan(waitHeating()).kind).toBe('heating')
+    expect(buildInteractionPresentationPlan(waitHeating())).toMatchObject({ kind: 'heating', required: 2, separateFuel: 1, paymentResourceProviders: [cardFuel] })
     expect(buildInteractionPresentationPlan(waitOccupationHandSelection()).kind).toBe('occupation-hand-selection')
     expect(buildInteractionPresentationPlan(waitEngineBlocked()).kind).toBe('engine-blocked')
     expect(buildInteractionPresentationPlan(waitResourceQuantity()).kind).toBe('resource-quantity-select')
@@ -530,12 +539,12 @@ describe('Interaction Presentation', () => {
 
     expect(buildInteractionSubmitCommand(waitHeating(), {
       value: 'confirm',
-      heatingPayment: { fuelUsed: 2, selections: [{ sourceId: '__basic__', exchangeIndex: 2, count: 1 }] },
+      heatingPayment: { fuelUsed: 1, providerPayments: { [cardFuel.key]: 1 }, selections: [{ sourceId: '__basic__', exchangeIndex: 2, count: 1 }] },
     })).toEqual({
       kind: 'resolveChoice',
       playerIndex: 0,
       value: 'confirm',
-      payload: { fuelUsed: 2, selections: [{ sourceId: '__basic__', exchangeIndex: 2, count: 1 }] },
+      payload: { fuelUsed: 1, providerPayments: { [cardFuel.key]: 1 }, selections: [{ sourceId: '__basic__', exchangeIndex: 2, count: 1 }] },
     })
   })
 

@@ -62,6 +62,17 @@ describe('event guards', () => {
       woodToFuel: 0, sickWorkerIds: [], seasonalWaiver })).toThrow()
   })
 
+  it.each([
+    [[{ from: { kind: 'card', playerId: 'p1', cardId: 'Test_Card' }, resources: { fuel: 1 } }], true],
+    [[{ from: { kind: 'card', playerId: 'p1' }, resources: { fuel: 1 } }], false],
+    [{ fuel: 1 }, false],
+  ])('checks the payment sources of a heating settlement: %j', (paymentSources, valid) => {
+    const check = expect(() => assertKnownGameEventShape({ ...baseEvent, type: 'harvest.heated', playerId: 'p1', required: 1, fuelUsed: 1,
+      paymentSources, woodToFuel: 0, sickWorkerIds: [] }))
+    if (valid) check.not.toThrow()
+    else check.toThrow()
+  })
+
   it('accepts seasonal accumulation facts with signed actual adjustments', () => {
     expect(() => assertKnownGameEventShape({ ...baseEvent, type: 'action.accumulated', spaceId: 'reed-bank', resources: {}, normalResources: { reed: 1 }, seasonalAdjustments: [{ season: 'winter', resources: { reed: -1 } }] })).not.toThrow()
   })
