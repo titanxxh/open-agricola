@@ -60,11 +60,11 @@ const triggered = (response: SessionResponse, cards: string[]) => response.state
   .map(event => event.sourceCardId)
 
 describe('L1–L2: one owner’s after reactions', () => {
-  it('offers the sole applicable effect once and rechecks dormant siblings after accepting', () => {
+  it.each(['immediatelyAfter', 'after'] as const)('offers the sole applicable %s effect once and rechecks dormant siblings after accepting', phase => {
     const session = work(orderReactionsManually)
     register(session, [
-      forestAfter(OPTIONAL, { type: 'leaf', actionId: 'gain', optional: true, params: { clay: 1 } }),
-      { id: GAIN, cardIds: [GAIN], actionSpaces: ['forest'], phases: ['after'], handler: ({ player }) => {
+      { ...forestAfter(OPTIONAL, { type: 'leaf', actionId: 'gain', optional: true, params: { clay: 1 } }), phases: [phase] },
+      { id: GAIN, cardIds: [GAIN], actionSpaces: ['forest'], phases: [phase], handler: ({ player }) => {
         if (!player.resources.clay) return
         return { sourceCard: GAIN, flow: { type: 'leaf', actionId: 'gain', params: { food: 1 } } }
       } },
@@ -81,6 +81,54 @@ describe('L1–L2: one owner’s after reactions', () => {
     const skipped = choose(session, repeated, '__skip__')
     expect(skipped.state.players[0]!.resources).toMatchObject({ food: 5, clay: 0 })
     expect(triggered(skipped, [OPTIONAL, GAIN])).toEqual([])
+  })
+
+  it.each(['immediatelyAfter', 'after'] as const)('asks for the order once an anytime action wakes a second %s effect', phase => {
+    const session = work(() => {})
+    register(session, [
+      { ...forestAfter(OPTIONAL, { type: 'leaf', actionId: 'gain', optional: true, params: { clay: 1 } }), phases: [phase] },
+      { id: PAY, cardIds: [PAY], actionSpaces: ['forest'], phases: [phase], handler: ({ player }) => player.resources.reed
+        ? { sourceCard: PAY, flow: { type: 'leaf', actionId: 'gain', optional: true, params: { food: 1 } } } : undefined },
+      { id: `${GAIN}-reed`, cardIds: [GAIN], actions: ['anytime'], phases: ['anytime'], handler: () => ({
+        sourceCard: GAIN, flow: { type: 'leaf', actionId: 'gain', sourceCard: GAIN, params: { reed: 1 } },
+      }) },
+    ])
+    const offer = session.takeAction(0, 'forest')
+    expect(waiting(offer)).toMatchObject({ sourceCard: OPTIONAL, request: { kind: 'choice' } })
+    const woken = session.takeAnytimeAction(0, `${GAIN}-reed`)
+    expect(waiting(woken).request.kind).toBe('select-trigger')
+    expect(values(woken)).toEqual([OPTIONAL, PAY, '__pass__'])
+    const passed = choose(session, woken, '__pass__')
+    expect(waiting(passed).request.kind).toBe('confirm-next-player')
+    expect(passed.state.players[0]!.resources).toMatchObject({ clay: 0, reed: 1, food: 5 })
+  })
+
+  it.each(['immediatelyAfter', 'after'] as const)('answers a saved %s ordering menu that holds one effect', phase => {
+    const dormant: CardListenerRegistration = { id: GAIN, cardIds: [GAIN], actionSpaces: ['forest'], phases: [phase], handler: () => undefined }
+    const optional = (requiresExplicitChoice?: true): CardListenerRegistration => ({
+      ...forestAfter(OPTIONAL, { type: 'seq', optional: true, requiresExplicitChoice, children: [{ type: 'leaf', actionId: 'gain', params: { clay: 1 } }] }),
+      phases: [phase],
+    })
+    const session = work(() => {})
+    register(session, [optional(true), dormant])
+    const menu = session.takeAction(0, 'forest')
+    expect(waiting(menu).request.kind).toBe('select-trigger')
+    expect(values(menu)).toEqual([OPTIONAL, '__pass__'])
+    const restore = () => {
+      const restored = forkSession(session, fork => register(fork, [optional(), dormant]))
+      sessions.push(restored)
+      return restored
+    }
+    const accepting = restore()
+    const offer = choose(accepting, accepting.getState(), OPTIONAL)
+    expect(waiting(offer)).toMatchObject({ sourceCard: OPTIONAL, request: { kind: 'choice' } })
+    const accepted = choose(accepting, offer, values(offer).find(value => value !== '__skip__')!)
+    expect(waiting(accepted).request.kind).toBe('confirm-next-player')
+    expect(accepted.state.players[0]!.resources.clay).toBe(1)
+    const passing = restore()
+    const passed = choose(passing, passing.getState(), '__pass__')
+    expect(waiting(passed).request.kind).toBe('confirm-next-player')
+    expect(passed.state.players[0]!.resources.clay).toBe(0)
   })
 
   it('keeps a temporarily unaffordable source visible alongside the enabled one', () => {
