@@ -3,7 +3,7 @@ import { actionSpaceQueryContext } from './space-use-nodes'
 import { inheritPrimaryBody } from './primary-body-nodes'
 import { inheritSpaceEffectSource } from './effect-source'
 import { captureSpaceUseEvents } from './space-use-runtime'
-import { evaluateFlowDoable, isActionDoableInFlowContext } from '../actions/flow'
+import { evaluateFlowDoable, isActionDoableInFlowContext, startableTargets } from '../actions/flow'
 import type {
   ActionExecutionContext,
   ActionExecutionResult,
@@ -566,6 +566,10 @@ export function engineResolveChoice(
         int.pendingNodeIdRef.value = null
         return rollbackAndReturn(int, { type: 'fail', errorKey: 'log.buildRoomFail' })
       }
+      if (action.chooseBeforeTriggers) {
+        int.pendingNodeIdRef.value = null
+        return { type: 'ok' }
+      }
       const beforeEventReadContext = currentEventReadContext(int)
       const beforePhase = int.hooks.before({ ...executionContext, ...beforeEventReadContext, actionId })
       const beforeBaseEvent = buildListenerEvent(executionContext, {})
@@ -866,6 +870,21 @@ export function engineResolveChoice(
       return rollbackAndReturn(int, { type: 'fail', errorKey: 'log.buildRoomFail' })
     }
     committedAction = replacementAction
+    if (committedAction.chooseBeforeTriggers && pendingActionNode && !pendingActionNode.beforePhaseResolved) {
+      const options = startableTargets(int.hooks,
+        { ...executionContext, ...pendingEventReadContext(), params: contextSnapshot?.params },
+        committedAction, id => int.registry.get(id))
+      if (!options.some(option => option.value === choice)) {
+        return rollbackAndReturn(int, { type: 'fail', errorKey: committedAction.noChoiceLogKey ?? 'log.action', recoverable: true })
+      }
+      pendingActionNode.bodyStarted = false
+      pendingActionNode.params = executionContext.params
+      pendingActionNode.selectedBranchChoice = choice
+      pendingActionNode.clearPending()
+      pendingActionNode.emittedRequest = undefined
+      int.pendingNodeIdRef.value = null
+      return { type: 'ok' }
+    }
     const skipBefore = pendingActionNode?.beforePhaseResolved === true
     const beforeEventReadContext = pendingEventReadContext()
     const beforePhase = skipBefore

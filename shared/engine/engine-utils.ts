@@ -2,7 +2,7 @@ import { inheritContinuationHost } from './continuation-host'
 import type { MoorActionContext } from '../moor/completion-types'
 import { requireActionHookRegistry } from '../actions/hooks'
 import { resolveActionTargetPlayer } from '../actions/helpers/target-player'
-import { evaluateFlowDoable, isActionDoableInFlowContext, type FlowDoableContext } from '../actions/flow'
+import { choiceCandidates, evaluateFlowDoable, isActionDoableInFlowContext, type FlowDoableContext } from '../actions/flow'
 import { previewActivateCardEffectChild } from './trigger-select'
 import type {
   ActionDefinition,
@@ -1161,23 +1161,7 @@ export function affordableChoiceCandidates(
   action: ActionDefinition,
   actionId: string,
 ): ActionChoiceOption[] {
-  const baseOpts = action.getBaseChoiceOptions?.(executionContext) ?? []
-  const candidateResults = hooks.computeChoiceCandidates({
-    ...executionContext,
-    actionId,
-  })
-  const extraOpts = candidateResults
-    .flatMap((entry) => entry.extraOptions ?? [])
-    .filter((opt): opt is ActionChoiceOption => Boolean(opt))
-  const preset = executionContext.params?.selectedOption
-  const seen = new Set<string>()
-  const merged: ActionChoiceOption[] = []
-  for (const opt of [...baseOpts, ...extraOpts]) {
-    if (seen.has(opt.value)) continue
-    if (typeof preset === 'string' && opt.value !== preset) continue
-    seen.add(opt.value)
-    merged.push(opt)
-  }
+  const merged = choiceCandidates(hooks, executionContext, action, actionId)
   return merged.filter((opt) => {
     const probeCtx = {
       ...executionContext,

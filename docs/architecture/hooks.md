@@ -57,14 +57,14 @@ Tests: `shared/engine/__tests__/{event-transaction,trigger-snapshot,hook-dispatc
 
 ### Public `ActionNode` execution order
 
-`computeReplace → before → strict isDoable → computeCosts → execute → immediatelyAfter → after`
+`computeReplace → [chooseBeforeTriggers] → before → strict isDoable → computeCosts → execute → immediatelyAfter → after`
 
 1. `computeReplace` runs first, after `actionContext.targetSpaceId` resolves `context.space`. Changing only `actionId` carries through every later phase.
 2. Every matching `decline + alternativeFlow` contributes one complete subtree. `buildReplacementChoiceNode()` inserts an ordinary XOR before the original's optional prompt with `requiresExplicitChoice=true`, so even a single replacement waits for the player; the original branch keeps its optionality and no branch's `before` runs while offered. A chosen branch re-enters this pipeline skipping its own producer and every producer guard inherited from enclosing replacements; the original carries `checkedReplaceAction`, which only the dispatcher interprets. `resolvedReplacement` freezes the decision across restore; producer guards reset when placement or movement grants a new opportunity.
-3. `before` listeners compile to `activate-card` leaves before the original leaf, in trigger-select per owner. Before-use eligibility is collected once at the actual space use (`collectBeforeActionSpaceUseFlows`); `requiresNewPlacement` excludes worker moves.
+3. `renovate-house` binds the sole or chosen target to `params.selectedOption` first. Owner groups run `before` via `activate-card` and trigger-select. `collectBeforeActionSpaceUseFlows` checks eligibility once per use. `requiresNewPlacement` excludes moves.
 4. Strict `isDoable` reads the state after real `before` mutations: base `canBeExecutedByPlayer`, cost preview, hook and listener `isDoable`. If it fails, only an already accepted mandatory continuation may resolve through `isAlreadySatisfied` against facts emitted earlier in the same transaction; the body and trailing listeners then do not run. [Card choice admission](actions.md#effects-and-internal-actions) also dispatches `isDoable` for each candidate.
 5. `computeCosts` fills `executionContext.costs`, `costTrades`, `costBonuses`, `paymentResourceProviders` and `costAttribution`.
-6. The body runs (`getBaseChoiceOptions` or `execute()`); `resolveChoice` revalidates doability and costs before continuing.
+6. Run `getBaseChoiceOptions` or `execute()`. `resolveChoice` rechecks doability and costs.
 7. `immediatelyAfter` and `after` run from the frozen trigger frame ([Hook system](#hook-system)). Internal `activate-card` bypasses this pipeline and hands any returned flow back to the engine.
 
 Composite actions select replacement before expansion and keep a deferred-expansion marker; children then make their own replacement decisions ([ADR 0027](../adr/0027-composite-actions-use-existing-replacement-selection.md)). `EngineTree.insertBefore()` / `insertAfter()` preserve the parent OR/XOR selection. Direct `cancel` of a protected atomic action (`plow`, `sow`, `construct`, `stables`, `fence`, `reorganize`, `selection`) is rejected recoverably; optionality comes from `optional` metadata and `__skip__`, reversal from history.

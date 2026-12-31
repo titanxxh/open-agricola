@@ -265,6 +265,7 @@ export const renovateHouseAction: ActionDefinition = {
       { actionHooks: opts?.actionHooks, state, player, actionContext: opts?.actionContext },
     ),
   costPreview: renovateHouseCostPreview,
+  chooseBeforeTriggers: true,
   getBaseChoiceOptions: ({ player, params }) => baseRenovationOptions(player, params),
   choicePromptKey: 'ui.interactionChooseRenovationTarget',
   noChoiceLogKey: 'log.renovationFail',

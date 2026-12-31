@@ -5,7 +5,7 @@ import { inheritPrimaryBody } from './primary-body-nodes'
 import { inheritSpaceEffectSource } from './effect-source'
 import { captureSpaceUseEvents } from './space-use-runtime'
 import { preparePrimaryCompletions, executeCompletionPhase } from './completion-runtime'
-import { evaluateFlowDoable, isActionDoableInFlowContext, isActionVetoedInFlowContext } from '../actions/flow'
+import { evaluateFlowDoable, isActionDoableInFlowContext, isActionVetoedInFlowContext, startableTargets } from '../actions/flow'
 import type {
   ActionExecutionContext,
   ActionExecutionResult,
@@ -980,7 +980,10 @@ export const refreshPendingOptions = (
   if (!action.getBaseChoiceOptions) return requotePendingPayment(int, context, host, pending) ? undefined : []
   const executionContext = buildChoiceExecutionContext(context, pending.contextSnapshot as InteractionContextSnapshot | undefined)
   executionContext.space = resolveExecutionSpace(context.state, context.space, executionContext.actionContext)
-  return affordableChoiceCandidates(int.hooks, { ...executionContext, ...currentEventReadContext(int) }, action, action.id)
+  const current = { ...executionContext, actionHooks: int.hooks.actionHooks, ...currentEventReadContext(int) }
+  return action.chooseBeforeTriggers && !host.beforePhaseResolved
+    ? startableTargets(int.hooks, current, action, id => int.registry.get(id))
+    : affordableChoiceCandidates(int.hooks, current, action, action.id)
 }
 
 const canChooseBranch = (int: EngineInternals, context: EngineContext, menu: OrNode | XorNode, branch: EngineNode): boolean =>
@@ -1344,6 +1347,28 @@ export function engineProceed(
       actionContext,
       emitPrivateEvent: context.emitPrivateEvent,
       reportProtectedObservation: context.reportProtectedObservation,
+    }
+    if (action.chooseBeforeTriggers && node.params?.selectedOption === undefined) {
+      const options = startableTargets(int.hooks, { ...executionContext, ...currentEventReadContext(int) },
+        action, id => int.registry.get(id))
+      if (!options.length) {
+        return { type: 'blocked', nodeId: node.id, actionId: replacedActionId, mandatory: node.mandatory }
+      }
+      if (options.length > 1) {
+        const request: InteractionRequest = { kind: 'choice', options, anytimeWindow: node.anytimeWindow }
+        applyInteractionRequest(int, {
+          targetNode: node, hostNodeId: node.id, ownerNodeId: null,
+          request, choiceOptions: options, promptKey: action.choicePromptKey,
+          actionId: replacedActionId, params: node.params, costs: undefined,
+          sourceCard: replaceSourceCard, actionContext,
+        })
+        copyInternalMetadataToPending(node)
+        node.bodyStarted = true
+        node.emittedRequest = request
+        return { type: 'choice', nodeId: node.id, choice: { promptKey: action.choicePromptKey, options } }
+      }
+      node.params = { ...node.params, selectedOption: options[0]!.value }
+      executionContext.params = node.params
     }
     const beforePhase = int.hooks.before({
       ...executionContext,
