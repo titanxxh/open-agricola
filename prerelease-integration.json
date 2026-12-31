@@ -47,6 +47,14 @@
       ],
       "sourceSha": "917dd84dbb51182374e63ee9d81f35db40ca2e2b",
       "integratedSha": "9e5cc0c1d2801b0c860121403a0fd1f691253cf9"
+    },
+    {
+      "id": "irrigation",
+      "dependsOn": [
+        "team-cooperation"
+      ],
+      "sourceSha": "b955d438499e93c7b5ba441e662082b84c9470d8",
+      "integratedSha": "b955d438499e93c7b5ba441e662082b84c9470d8"
     }
   ]
 }
