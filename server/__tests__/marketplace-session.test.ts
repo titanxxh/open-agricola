@@ -11,8 +11,8 @@ import { createWorkSession } from './_helpers/session-fixtures'
 const sessions: GameSession[] = []
 afterEach(() => { sessions.splice(0).forEach(session => session.dispose()) })
 const team = { mode: 'team', seatsPerTeam: 2, seating: 'separated', scoring: 'sum', teammateVisibility: 'private', cooperationRules: true } satisfies TeamConfiguration
-function table(configure: (state: GameState) => void = () => {}, teamConfig: TeamConfiguration = team, playerCount = 4) {
-  const session = createWorkSession({ seed: 1624, options: { playerCount, teamConfig }, configure(state) {
+function table(configure: (state: GameState) => void = () => {}, teamConfig: TeamConfiguration = team, playerCount = 4, enableIrrigation = false) {
+  const session = createWorkSession({ seed: 1624, options: { playerCount, teamConfig, enableIrrigation }, configure(state) {
     state.currentPlayerIndex = 0
     for (const player of state.players) {
       player.minorHand = ['__test_placeholder__']
@@ -70,6 +70,36 @@ describe('Marketplace goods transfers', () => {
       expect.objectContaining({ playerId: 'p1', playerRefs: { giver: 'p1', receiver: 'p3' }, params: expect.objectContaining({ goods: { wood: 3 }, tax: { wood: 1 } }) }),
       expect.objectContaining({ playerId: 'p3', playerRefs: { giver: 'p3', receiver: 'p1' }, params: expect.objectContaining({ goods: { food: 2 }, tax: { food: 1 } }) }),
     ]))
+  })
+
+  it('moves fruit and cider between teammates in an Irrigation game, with one tax of the same good each', () => {
+    const session = table(state => {
+      Object.assign(state.players[0]!.resources, { fruit: 4, cider: 0 })
+      Object.assign(state.players[2]!.resources, { fruit: 0, cider: 3 })
+    }, team, 4, true)
+    expect(session.takeAction(0, 'marketplace').interaction).toMatchObject({ request: {
+      availableByResource: { fruit: 4, cider: 0 }, teammates: [{ playerId: 'p3', availableByResource: { fruit: 0, cider: 3 } }],
+    } })
+    const result = session.commitSelectionChoice(0, { marketplaceTransfers: [
+      { resource: 'fruit', direction: 'give', teammatePlayerId: 'p3', amount: 3 },
+      { resource: 'cider', direction: 'take', teammatePlayerId: 'p3', amount: 1 },
+    ] })
+    expect(result.ok, result.error).toBe(true)
+    expect(result.state.players[0]!.resources).toMatchObject({ fruit: 0, cider: 1 })
+    expect(result.state.players[2]!.resources).toMatchObject({ fruit: 3, cider: 1 })
+    expect(result.state.log).toContainEqual(expect.objectContaining({ key: 'log.marketplaceTransfer', playerId: 'p1',
+      params: expect.objectContaining({ goods: { fruit: 3 }, tax: { fruit: 1 } }) }))
+  })
+
+  it('offers no fruit or cider without Irrigation', () => {
+    const session = table(state => { state.players[0]!.resources.wood = 6 })
+    const started = session.takeAction(0, 'marketplace')
+    if (started.interaction.stateId !== 'wait' || started.interaction.request.kind !== 'marketplace-select') throw new Error('expected the marketplace')
+    expect(started.interaction.request.goods).not.toEqual(expect.arrayContaining(['fruit']))
+    expect(started.interaction.request.goods).not.toEqual(expect.arrayContaining(['cider']))
+    assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { marketplaceTransfers: [
+      { resource: 'fruit', direction: 'give', teammatePlayerId: 'p3', amount: 1 },
+    ] }))
   })
 
   it('rejects the complete batch without consuming goods or the waiting step, then accepts a corrected retry', () => {

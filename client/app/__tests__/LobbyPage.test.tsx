@@ -705,6 +705,19 @@ describe('LobbyPage revised decks', () => {
     fireEvent.click(start)
     expect(setPage).toHaveBeenLastCalledWith('game', expect.not.objectContaining({ deckIds: expect.anything() }))
   })
+  it.each(['team.entry', 'team.multihandEntry'])('sends Irrigation with Farmers of the Moor when creating a game from %s', async entry => {
+    await loadCardsManifest(revisedManifest())
+    prereleaseClient.enabled = true
+    render(<LobbyPage />)
+    fireEvent.click(screen.getByRole('button', { name: t('en', entry) }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Enable Farmers of the Moor expansion' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Enable Irrigation expansion' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create Game' }))
+    await waitFor(() => expect(startRoomCreation).toHaveBeenLastCalledWith(expect.objectContaining({
+      teamConfig: expect.anything(), enableFarmersOfTheMoor: true, enableIrrigation: true,
+    })))
+  })
+
   it('sends the checked decks when creating a Team game', async () => {
     await loadCardsManifest(revisedManifest())
     prereleaseClient.enabled = true

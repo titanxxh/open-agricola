@@ -151,6 +151,7 @@ export function LobbyPage({
             ...(deckIds ? { deckIds } : {}),
             enableCommunityDeck, enableParentCards, enableThroughTheSeasons,
             enableFarmersOfTheMoor, enableMoorBalanceRules, allowIncompleteFarmersOfTheMoorMinorDeal,
+            enableIrrigation,
           }
       if (roomAccess === 'invited' && invitedPlayers.length !== invitedCount) {
         setError(t('platform.invitedPlayerCountError', { count: String(invitedCount) })); return

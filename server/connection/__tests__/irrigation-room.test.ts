@@ -26,7 +26,7 @@ const irrigationRoom = (extra: Partial<CreateRoom> = {}): CreateRoom =>
 
 describe('Irrigation rooms', () => {
   it('rejects a new Irrigation room while the switch is off and still creates a base game', async () => {
-    const actor = createActor()
+    const actor = createActor(false)
     await dispatch(actor.ctx, irrigationRoom())
     expect(actor.ctx.currentRoom).toBeNull()
     expect(lastOutcome(actor)).toMatchObject({ ok: false, error: 'Irrigation games are not available' })

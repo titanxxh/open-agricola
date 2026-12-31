@@ -1,6 +1,6 @@
 import type { Resource } from './types'
 
-export const MARKETPLACE_GOODS = ['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable', 'food', 'fuel', 'sheep', 'boar', 'cattle', 'horse'] as const satisfies readonly (keyof Resource)[]
+export const MARKETPLACE_GOODS = ['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable', 'food', 'fuel', 'fruit', 'cider', 'sheep', 'boar', 'cattle', 'horse'] as const satisfies readonly (keyof Resource)[]
 export type MarketplaceGood = typeof MARKETPLACE_GOODS[number]
 export type MarketplaceTransfer = {
   resource: MarketplaceGood

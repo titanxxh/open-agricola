@@ -4,7 +4,8 @@ import { readMarketplaceTransfers, type MarketplaceGood, type MarketplaceRequest
 
 const SUPPLY_GOODS = ['wood', 'clay', 'reed', 'stone', 'grain', 'vegetable', 'food'] as const
 export const marketplaceGoods = (state: GameState): MarketplaceGood[] => [
-  ...SUPPLY_GOODS, ...(state.enableFarmersOfTheMoor ? ['fuel' as const] : []), ...animalKeysForState(state),
+  ...SUPPLY_GOODS, ...(state.enableFarmersOfTheMoor ? ['fuel' as const] : []),
+  ...(state.enableIrrigation ? ['fruit' as const, 'cider' as const] : []), ...animalKeysForState(state),
 ]
 
 export function marketplaceTeammates(state: GameState, player: PlayerState): PlayerState[] {
