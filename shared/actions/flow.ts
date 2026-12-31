@@ -1,4 +1,5 @@
 import type {
+  ActionChoiceOption,
   ActionDefinition,
   ActionExecutionContext,
   ActionFlow,
@@ -89,6 +90,55 @@ const asActionSpace = (
   }
 }
 
+export function choiceCandidates(
+  hooks: HookDispatcher,
+  executionContext: ActionExecutionContext,
+  action: ActionDefinition,
+  actionId: string,
+): ActionChoiceOption[] {
+  const baseOpts = action.getBaseChoiceOptions?.(executionContext) ?? []
+  const candidateResults = hooks.computeChoiceCandidates({
+    ...executionContext,
+    actionId,
+  })
+  const extraOpts = candidateResults
+    .flatMap((entry) => entry.extraOptions ?? [])
+    .filter((opt): opt is ActionChoiceOption => Boolean(opt))
+  const preset = executionContext.params?.selectedOption
+  const seen = new Set<string>()
+  const merged: ActionChoiceOption[] = []
+  for (const opt of [...baseOpts, ...extraOpts]) {
+    if (seen.has(opt.value)) continue
+    if (typeof preset === 'string' && opt.value !== preset) continue
+    seen.add(opt.value)
+    merged.push(opt)
+  }
+  return merged
+}
+
+export function startableTargets(
+  hooks: HookDispatcher,
+  context: FlowDoableContext,
+  action: ActionDefinition,
+  resolveAction: FlowActionResolver,
+  seenActionIds = new Set<string>(),
+): ActionChoiceOption[] {
+  if (action.costPreview?.isStructurallyPossible?.(context) === false) return []
+  const actionId = action.id
+  return choiceCandidates(hooks, context, action, actionId).filter(({ value }) => {
+    const selected = {
+      ...context, actionId,
+      params: { ...context.params, selectedOption: value },
+      actionContext: { ...context.actionContext, checkedReplaceAction: true },
+    }
+    if (isActionVetoedInFlowContext(selected)) return false
+    return hooks.isOptionAffordable(selected, action) || canStartBefore(
+      actionId, selected, resolveAction, seenActionIds,
+      next => applyChildActionDoable(actionId, action, next, resolveAction, seenActionIds),
+    )
+  })
+}
+
 const applyChildActionDoable = (
   actionId: string,
   action: ActionDefinition,
@@ -131,6 +181,10 @@ const applyChildActionDoable = (
   }
 
   const originalCondition = action.originalActionCondition?.(context) ?? true
+  if (action.chooseBeforeTriggers && context.params?.selectedOption === undefined) {
+    return (originalCondition && startableTargets(hooks, context, action, resolveAction, nextSeenActionIds).length > 0)
+      || (canStartAlternative() && !isActionVetoedInFlowContext({ ...context, actionId }))
+  }
   const originalFlow = action.flow ?? (!originalCondition ? action.flowFactory?.(context) : undefined)
   let flowDoable: boolean | undefined
   const canStartOriginalFlow = () => {

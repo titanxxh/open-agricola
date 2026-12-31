@@ -1086,6 +1086,7 @@ export type ActionDefinition = {
   ) => string | undefined
   skipChoiceWrap?: boolean
   authoritativeChoiceOptions?: boolean
+  chooseBeforeTriggers?: boolean
   getBaseChoiceOptions?: (
     context: ActionExecutionContext,
   ) => ActionChoiceOption[]
