@@ -1,13 +1,13 @@
 {
   "format": 1,
   "repository": "titanxxh/open-agricola",
-  "baselineMainSha": "335ba2e4e4a5bdbcb8d58cf10c2eb28020e396e9",
+  "baselineMainSha": "f41a335e23120488e851ffc8c1a0d0a5673d00de",
   "features": [
     {
       "id": "pre-identity",
       "dependsOn": [],
       "sourceSha": "087e71b429fb2316972ab57db65369f8d928a619",
-      "integratedSha": "321c13ecf373a8e1e18f7f57e4ecb739fc5afa1f"
+      "integratedSha": "bd6149c0d926cb8972e3973fb3b927bc9a14fe2e"
     },
     {
       "id": "pre-lifecycle",
@@ -15,7 +15,7 @@
         "pre-identity"
       ],
       "sourceSha": "de07e4f5ff291d0d65bd7f9507d52ba15e213ea5",
-      "integratedSha": "075e8e0b1c4fecdb216fd466b8e21de7b1b8e44e"
+      "integratedSha": "9a2cc7fcfc1b8b84c5283d522a5ab50c492e96d2"
     },
     {
       "id": "private-replay",
@@ -24,7 +24,7 @@
         "pre-lifecycle"
       ],
       "sourceSha": "de07e4f5ff291d0d65bd7f9507d52ba15e213ea5",
-      "integratedSha": "075e8e0b1c4fecdb216fd466b8e21de7b1b8e44e"
+      "integratedSha": "9a2cc7fcfc1b8b84c5283d522a5ab50c492e96d2"
     },
     {
       "id": "team-cooperation",
@@ -32,13 +32,13 @@
         "pre-identity"
       ],
       "sourceSha": "de07e4f5ff291d0d65bd7f9507d52ba15e213ea5",
-      "integratedSha": "3482a7c9c9f17b64f48f67e9dff14ea6acacb599"
+      "integratedSha": "567ec37431257cbd2ad099094f4f4b1fa7c32bed"
     },
     {
       "id": "classic-edition",
       "dependsOn": [],
       "sourceSha": "dc2fd8567b884e0cfb1b9ebbc07cad83809b4eb9",
-      "integratedSha": "4620357d8e1b0a8fd9d5b788b5c9b30e8e8d402f"
+      "integratedSha": "ff3074b97f55fa9ceb75fed6ec771e69b71a1fb8"
     },
     {
       "id": "pre-sandbox",
@@ -46,7 +46,7 @@
         "pre-identity"
       ],
       "sourceSha": "917dd84dbb51182374e63ee9d81f35db40ca2e2b",
-      "integratedSha": "2db8a91ea48aa623aade16c5c21bda74b4b40524"
+      "integratedSha": "9e5cc0c1d2801b0c860121403a0fd1f691253cf9"
     }
   ]
 }
