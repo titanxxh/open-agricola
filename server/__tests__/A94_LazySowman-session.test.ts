@@ -4,6 +4,7 @@ import { confirmPlayerSwitch } from './_helpers/pending-confirms'
 import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { resolveNonSkipChoice } from './_helpers/trigger-select'
+import { grantGuest } from '../../shared/domain/guests'
 import { setActiveWorkerCount, setWorkersAtHome, workersAvailable } from '../../shared/domain/player'
 
 import '../../shared/cards/A/A094_LazySowman'
@@ -63,6 +64,23 @@ const acceptReplacement = (session: GameSession, response: SessionResponse) => {
   return selected
 }
 
+const checkSowPlacement = (session: GameSession, placement: SessionResponse, canReplace: boolean) => {
+  expect(placement.interaction.promptKey).toBe('ui.interactionPlaceFarmerExtra')
+  const spaces = placement.interaction.request.options!.map(option => option.value)
+  if (!canReplace) {
+    expect(spaces).not.toContain('grain-utilization')
+    assertRejectedUnchanged(session, () => session.resolveChoice(0, 'grain-utilization'))
+    return
+  }
+  expect(spaces).toContain('grain-utilization')
+  const extra = acceptReplacement(session, session.resolveChoice(0, 'grain-utilization'))
+  expect(extra.interaction.promptKey).toBe('ui.interactionPlaceFarmerExtra')
+  expect(workersAvailable(extra.state, extra.state.players[0]!)).toBe(1)
+  const done = session.resolveChoice(0, 'day-laborer')
+  expect(done.ok, done.error).toBe(true)
+  expect(workersAvailable(done.state, done.state.players[0]!)).toBe(0)
+}
+
 describe('A094_LazySowman session', () => {
   it('turns unavailable sow into an immediate extra place-farmer flow', () => {
     const session = setup({ withCard: true, meetingPlaceOccupied: false })
@@ -108,19 +126,39 @@ describe('A094_LazySowman session', () => {
     })
     onTestFinished(() => session.dispose())
     const placement = resolveNonSkipChoice(session, session.takeAction(0, 'traveling-players'))
-    expect(placement.interaction.promptKey).toBe('ui.interactionPlaceFarmerExtra')
-    const spaces = placement.interaction.request.options!.map(option => option.value)
-    if (count === 2) {
-      expect(spaces).not.toContain('grain-utilization')
-      assertRejectedUnchanged(session, () => session.resolveChoice(0, 'grain-utilization'))
-      return
-    }
-    expect(spaces).toContain('grain-utilization')
-    const extra = acceptReplacement(session, session.resolveChoice(0, 'grain-utilization'))
-    expect(extra.interaction.promptKey).toBe('ui.interactionPlaceFarmerExtra')
-    const done = session.resolveChoice(0, 'day-laborer')
-    expect(done.ok, done.error).toBe(true)
-    expect(workersAvailable(done.state, done.state.players[0]!)).toBe(0)
+    checkSowPlacement(session, placement, count === 3)
+  })
+
+  it.each([1, 2])('does not reserve a family member for Walking Boots with %i people at home', count => {
+    const session = createWorkSession({
+      seed: 5022,
+      configure(state) {
+        state.round = 14
+        const player = state.players[0]!
+        player.minorHand = ['B022_WalkingBoots']
+        player.occupationPlayed = [CARD_ID]
+        setWorkersAtHome(state, player, count)
+      },
+    })
+    onTestFinished(() => session.dispose())
+    const placement = resolveNonSkipChoice(session, session.takeAction(0, 'meeting-place'))
+    expect(workersAvailable(placement.state, placement.state.players[0]!)).toBe(count - 1)
+    checkSowPlacement(session, placement, count === 2)
+  })
+
+  it.each([0, 1])('counts a guest only once with %i family members at home', count => {
+    const session = createWorkSession({ seed: 77 })
+    onTestFinished(() => session.dispose())
+    const state = session.getState().state
+    state.round = 14
+    const player = state.players[0]!
+    player.occupationPlayed = [CARD_ID]
+    setWorkersAtHome(state, player, count)
+    const guest = grantGuest(player, { sourceCardId: 'CI073_Guest', round: state.round })
+    const turn = session.loadState(state)
+    const choice = turn.interaction.request.options!.find(option => option.labelParams?.guestId === guest.id)
+    assert(choice)
+    checkSowPlacement(session, session.resolveChoice(0, choice.value), count === 1)
   })
 
   it('still lets the last person sow normally without offering another placement', () => {
