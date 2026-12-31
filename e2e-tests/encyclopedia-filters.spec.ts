@@ -157,7 +157,7 @@ test.describe(DESKTOP.name, () => {
     ])
     await minimum.fill('')
     await maximum.fill('')
-    await expectResults(page, 9)
+    await expectResults(page, 10)
     await expect(page.getByRole('button', { name: 'View Joinery' })).toHaveCount(2)
   })
 })
@@ -243,7 +243,7 @@ test.describe(MOBILE.name, () => {
     await tabTo(page, page.getByRole('button', { name: 'Remove filter: Deck B' }))
     await page.keyboard.press('Enter')
 
-    await expectResults(page, 229 + switchedGroupResults({ points: { min: -1, max: null, unlisted: false } }).length)
+    await expectResults(page, 230 + switchedGroupResults({ points: { min: -1, max: null, unlisted: false } }).length)
     await expect(page.getByRole('button', { name: 'Remove filter: Fixed points ≥ -1' })).toBeFocused()
   })
 })
@@ -312,7 +312,7 @@ test.describe(LANDSCAPE.name, () => {
 
     await option(panel, 'Marked with bonus points').check()
 
-    const bonusResults = 138 + switchedGroupResults({ extraVp: true }).length
+    const bonusResults = 139 + switchedGroupResults({ extraVp: true }).length
     await expect(confirm).toHaveText(`Show results (${bonusResults})`)
     await expect(close).toBeInViewport({ ratio: 1 })
     await expect(confirm).toBeInViewport({ ratio: 1 })
