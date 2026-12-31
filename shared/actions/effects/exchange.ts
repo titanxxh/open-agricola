@@ -2,7 +2,6 @@ import type { ActionHookRegistry } from '../hooks'
 import type {
   ActionChoiceOption,
   ActionDefinition,
-  InteractionRequest,
   ActionExecutionResult,
   GameState,
   PlayerState,
@@ -438,11 +437,9 @@ const isTradeAllowed = (
   state: GameState | undefined,
   player: PlayerState,
   actionContext?: Record<string, unknown>,
-): boolean => {
-  const interactionKind = actionContext?.anytimeInteractionKind as InteractionRequest['kind'] | undefined
-  return isTradeAllowedDuringPhase(trade, state, player)
-    && (!interactionKind || !trade.blockedAnytimeInteractionKinds?.includes(interactionKind))
-}
+): boolean =>
+  isTradeAllowedDuringPhase(trade, state, player) && !trade.blockedAnytimeInteractionKinds?.some(kind =>
+    kind === actionContext?.anytimeInteractionKind || kind === actionContext?.openHarvestPayment)
 
 const formatTradeLabel = (trade: Trade): string => {
   const fromKey = Object.keys(trade.from)[0] as ResourceKey

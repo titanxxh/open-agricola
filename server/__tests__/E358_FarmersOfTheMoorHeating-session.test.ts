@@ -38,7 +38,6 @@ const heatingRequest = (session: GameSession, playerIndex: number, required: num
   expect(request.kind).toBe('heating')
   expect(interaction.playerIndex).toBe(playerIndex)
   expect(request.required).toBe(required)
-  expect(interaction.anytimeActions).toEqual([])
   return request
 }
 

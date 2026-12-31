@@ -104,6 +104,11 @@ export const computeHeatingRequirement = (
 ): number => isThroughTheSeasonsSeason(state, 'summer')
   ? 0 : computeHeatingRequirementBeforeSeason(state, player, context)
 
+export const quoteHeating = (state: GameState, player: PlayerState) => ({
+  required: computeHeatingRequirement(state, player),
+  requiredWithWoodConversion: computeHeatingRequirement(state, player, { woodToFuel: 1 }),
+})
+
 export const healthyWorkersAtHome = (
   state: GameState,
   player: PlayerState,
@@ -154,8 +159,7 @@ export const applyHeatingPayment = (
   convertedWood = 0,
 ): HeatingPaymentResult => {
   const { required, fuelUsed, woodToFuel } = projectHeatingPayment({
-    required: computeHeatingRequirement(state, player),
-    requiredWithWoodConversion: computeHeatingRequirement(state, player, { woodToFuel: convertedWood }),
+    ...quoteHeating(state, player),
     convertedWood, availableFuel: player.resources.fuel ?? 0,
     fuelUsed: wholeNonNegative(payload.fuelUsed),
   })

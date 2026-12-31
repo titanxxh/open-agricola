@@ -172,7 +172,7 @@ type SessionResponse = {
 
 测试见 `server/__tests__/{exchange-batch-session,harvest-session,harvest-feed-conversion-listener-session,moor-harvest-payment-and-animals-session}.test.ts`。
 
-`handleHeatingResolved()` 与喂养共用已提供目录、实时目录校验和 Exchange 批次执行器。带类型的 `harvestSettlementResume` 在反应和动物整理期间保存所选燃料支付与已转换木材，随后由 `finishHeatingSettlement()` 一次结算支付和生病。`shared/domain/heating-payment.ts` 根据服务端报价投影需求和支付边界，供权威结算与交换中心共用。木材转换先由普通兑换记入燃料库存，再由供暖支付。测试：`server/__tests__/heating-exchange-session.test.ts`。
+`handleHeatingResolved()` 与喂养共用已提供目录、实时目录校验和 Exchange 批次执行器。带类型的 `harvestSettlementResume` 在反应和动物整理期间保存所选燃料支付与已转换木材，随后由 `finishHeatingSettlement()` 一次结算支付和生病。`shared/domain/heating-payment.ts` 根据服务端报价投影需求和支付边界，供权威结算与交换中心共用。木材转换先由普通兑换记入燃料库存，再由供暖支付。供暖期间的随时行动见[游戏变体](shared-other_zh.md#游戏变体)。测试：`server/__tests__/heating-exchange-session.test.ts`。
 
 ## Card Edition 与发牌
 

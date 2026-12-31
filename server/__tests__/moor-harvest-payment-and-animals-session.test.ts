@@ -177,28 +177,31 @@ describe.each(stores)('$card usage counters', ({ card, id }) => {
     const heat = session.resolveChoice(0, 'confirm', { selections: [] })
     expect(heat.state.players[0]!.resources.begging).toBe(3)
     expect(heat.interaction).toMatchObject({ request: { kind: 'heating' } })
+    const offered = heat.interaction.anytimeActions.map(a => a.id)
+    expect(offered).toContain('discard-goods')
+    expect(offered).not.toContain(id)
     expect(session.takeAnytimeAction(0, id).ok).toBe(false)
   })
 })
 
-it('lets another player use Winter Storehouse before deciding whether to buy reed from the payer', () => {
+it.each(['feed', 'heating'] as const)('lets another player exchange wood and use Winter Storehouse before deciding whether to buy reed from the payer during %s', payment => {
   const session = setup(4, (player, state) => {
     player.occupationPlayed = ['D159_ReedSeller']
     Object.assign(player.resources, { food: 1, reed: 1 })
     const buyer = state.players[1]!
     buyer.minorPlayed = ['M090_WinterStorehouse']
     buyer.cardStates.M090_WinterStorehouse = { counters: { usage: 1 } }
-    buyer.resources.food = 1
+    Object.assign(buyer.resources, { food: 1, wood: 1 })
   }, 4)
   let response = endRound(session)
   for (let step = 0; step < 12; step++) {
     const i = response.interaction
-    if (i.stateId !== 'wait' || i.request.kind === 'feed') break
-    response = i.request.kind === 'confirm-player-switch'
-      ? session.resolveChoice(i.request.fromPlayerIndex, 'confirm')
-      : resolveSkipChoice(session, response)
+    if (i.stateId !== 'wait' || i.request.kind === payment) break
+    response = i.request.kind === 'feed' ? session.resolveChoice(i.playerIndex, 'confirm', { selections: [] })
+      : i.request.kind === 'confirm-player-switch' ? session.resolveChoice(i.request.fromPlayerIndex, 'confirm')
+        : resolveSkipChoice(session, response)
   }
-  expect(response.interaction).toMatchObject({ playerIndex: 0, request: { kind: 'feed', remaining: 3 } })
+  expect(response.interaction).toMatchObject({ playerIndex: 0, request: { kind: payment, ...(payment === 'feed' ? { remaining: 3 } : { required: 2 }) } })
   response = session.takeAnytimeAction(0, 'D159-reed-seller-anytime')
   const offer = response.interaction
   if (offer.stateId === 'wait' && offer.request.kind === 'confirm-player-switch') {
@@ -206,11 +209,28 @@ it('lets another player use Winter Storehouse before deciding whether to buy ree
   }
   expect(response.interaction).toMatchObject({ playerIndex: 1, sourceCard: 'D159_ReedSeller' })
   expect(sessionOptions(response).find(choice => choice.value === 'buy')?.disabled).toBe(true)
+  expect(response.interaction.anytimeActions.find(({ id }) => id === 'exchange')?.descriptionPreview).toMatchObject({
+    effectPreview: { choices: [{ resourcesPaid: { wood: 1 }, resourcesGained: { fuel: 1 } }] },
+  })
   const use = session.takeAnytimeAction(1, 'M090-winter-storehouse-anytime')
   expect(use.ok, use.error).toBe(true)
   expect(use.state.players[1]!.resources.food).toBe(2)
   expect(sessionOptions(use).find(choice => choice.value === 'buy')?.disabled).not.toBe(true)
-  expect(session.resolveChoice(1, 'buy').ok).toBe(true)
+  const restored = forkSession(session)
+  onTestFinished(() => restored.dispose())
+  let sold = restored.resolveChoice(1, 'buy')
+  for (let step = 0; step < 6; step++) {
+    expect(sold.ok, sold.error).toBe(true)
+    const i = sold.interaction
+    if (i.stateId !== 'wait' || i.request.kind === payment) break
+    sold = i.request.kind === 'confirm-player-switch'
+      ? restored.resolveChoice(i.request.fromPlayerIndex, 'confirm')
+      : restored.resolveChoice(i.playerIndex, 'decline')
+  }
+  expect(sold.interaction).toMatchObject({ playerIndex: 0, request: { kind: payment } })
+  expect(sold.state.players[0]!.resources).toMatchObject({ food: 2, reed: 0 })
+  expect(restored.resolveChoice(0, 'confirm', { fuelUsed: payment === 'heating' ? 2 : 0, selections: [] }).ok).toBe(true)
+  expect(restored.state.players[0]!.sickWorkerIds ?? []).toEqual([])
 })
 
 it('Winter Storehouse cannot refill an empty balance in the middle of paying four food', () => {

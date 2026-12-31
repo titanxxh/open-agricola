@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { restoreSession } from './_helpers/card-play-lifecycle'
 import { markAllWorkersUsed } from '../../shared/domain/player'
 import { emptyResources } from '../../shared/contract/state-constants'
 import { captureStateWithHistory } from '../../shared/session/history-streams'
-import type { GameSession } from '../game/authoritative-session'
+import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { TEST_FUEL_EXCHANGE, TEST_FUEL_EXCHANGE_IMPLS } from './_helpers/test-fuel-exchange'
 
 const wood = { sourceId: '__basic__', exchangeIndex: 2, count: 1 }
@@ -50,6 +50,110 @@ const enterHeating = (session: GameSession) => {
   expect(response.interaction).toMatchObject({ stateId: 'wait', playerIndex: 0, request: { kind: 'heating' } })
   return response
 }
+
+const heatingOf = (response: SessionResponse) => {
+  if (response.interaction.stateId !== 'wait' || response.interaction.request.kind !== 'heating') throw new Error('Expected heating')
+  return response.interaction.request
+}
+
+describe('anytime actions while the heating is open', () => {
+  it('renovates with D013_Trowel, after which the house needs no fuel, and undoes it', () => {
+    const TROWEL = 'D13-trowel-anytime'
+    const session = createSession()
+    onTestFinished(() => session.dispose())
+    session.state.players[0]!.minorPlayed = ['D013_Trowel']
+    Object.assign(session.state.players[0]!.resources, { food: 6, stone: 2, reed: 2 })
+    expect(heatingOf(enterHeating(session))).toMatchObject({ required: 2, requiredWithWoodConversion: 2 })
+    const renovated = session.takeAnytimeAction(0, TROWEL)
+    expect(renovated.ok, renovated.error).toBe(true)
+    expect(renovated.state.players[0]).toMatchObject({ houseType: 'stone', resources: { food: 0, stone: 0, reed: 0 } })
+    expect(heatingOf(renovated)).toMatchObject({ required: 0, requiredWithWoodConversion: 0 })
+    expect(heatingOf(session.undoStep())).toMatchObject({ required: 2, requiredWithWoodConversion: 2 })
+    expect(session.takeAnytimeAction(0, TROWEL).ok).toBe(true)
+    const settled = session.resolveChoice(0, 'confirm', { fuelUsed: 0, selections: [] })
+    expect(settled.ok, settled.error).toBe(true)
+    expect(settled.state.players[0]).toMatchObject({ resources: { wood: 1, fuel: 1 }, sickWorkerIds: [] })
+  })
+
+  it('heats with the fuel that M084_BogPony gets for laying a horse down', () => {
+    const session = createSession()
+    onTestFinished(() => session.dispose())
+    Object.assign(session.state.players[0]!, {
+      minorPlayed: ['M084_BogPony'], stableTiles: [{ row: 0, col: 4 }], stableAnimals: { '0-4': { animalType: 'horse', animalCount: 1 } },
+    })
+    session.state.players[0]!.resources.horse = 1
+    enterHeating(session)
+    const lying = session.takeAnytimeAction(0, 'M084-bog-pony-anytime')
+    expect(lying.ok, lying.error).toBe(true)
+    expect(heatingOf(lying).required).toBe(2)
+    expect(lying.state.players[0]!.resources).toMatchObject({ wood: 1, fuel: 3, horse: 1 })
+    const settled = session.resolveChoice(0, 'confirm', { fuelUsed: 2, selections: [] })
+    expect(settled.ok, settled.error).toBe(true)
+    expect(settled.state.players[0]).toMatchObject({ resources: { wood: 1, fuel: 1 }, sickWorkerIds: [] })
+  })
+
+  it('exchanges and discards goods, but turns wood into fuel only in the heating itself, where M082_Firewood counts it', () => {
+    const session = createSession(true, true)
+    onTestFinished(() => session.dispose())
+    session.state.players[0]!.resources.grain = 1
+    const pending = enterHeating(session)
+    expect(pending.interaction.anytimeActions.map(({ id }) => id)).toEqual(['exchange', 'discard-goods'])
+    const opened = session.takeAnytimeAction(0, 'exchange')
+    if (opened.interaction.stateId !== 'wait' || opened.interaction.request.kind !== 'choice') throw new Error('Expected the exchange')
+    const [grain, ...others] = opened.interaction.request.options.filter(({ effectPreview }) => effectPreview)
+    expect(grain).toMatchObject({ effectPreview: { resourcesPaid: { grain: 1 }, resourcesGained: { food: 1 } } })
+    expect(others).toEqual([])
+    const exchanged = session.resolveChoice(0, `bulk:${grain!.value.split(':')[1]}=1`)
+    expect(exchanged.ok, exchanged.error).toBe(true)
+    expect(exchanged.interaction.anytimeActions.map(({ id }) => id)).toEqual(['discard-goods'])
+    expect(heatingOf(exchanged).exchangeCatalog).toContainEqual(expect.objectContaining({ from: { wood: 1 }, to: { fuel: 1 } }))
+    const settled = session.resolveChoice(0, 'confirm', { fuelUsed: 1, selections: [wood] })
+    expect(settled.ok, settled.error).toBe(true)
+    expect(settled.state.players[0]).toMatchObject({ resources: { wood: 0, fuel: 1, food: 1 }, sickWorkerIds: [] })
+  })
+
+  const exchanges = ({ interaction }: SessionResponse) =>
+    interaction.anytimeActions.filter(({ id }) => id === 'exchange').map(({ descriptionPreview }) => descriptionPreview)
+
+  it.each([0, 1])('keeps wood for the heating while D124_Emissary asks which good to give, with %i grain', grain => {
+    const session = createSession(true, true)
+    onTestFinished(() => session.dispose())
+    session.state.players[0]!.occupationPlayed = ['D124_Emissary']
+    Object.assign(session.state.players[0]!.resources, { clay: 1, fuel: 0, grain })
+    enterHeating(session)
+    const asking = session.takeAnytimeAction(0, 'D124-emissary-anytime')
+    if (asking.interaction.stateId !== 'wait' || asking.interaction.request.kind !== 'choice') throw new Error('Expected the goods')
+    expect(exchanges(asking)).toEqual(grain ? [expect.objectContaining({ effectPreview: { kind: 'exchangeCatalog', choices: [
+      expect.objectContaining({ resourcesPaid: { grain: 1 }, resourcesGained: { food: 1 } }),
+    ] } })] : [])
+    const clay = asking.interaction.request.options.find(({ effectPreview }) =>
+      effectPreview?.kind === 'resourceExchange' && effectPreview.resourcesPaid.clay === 1)!
+    expect(heatingOf(session.resolveChoice(0, clay.value))).toMatchObject({ required: 2, requiredWithWoodConversion: 1 })
+    const settled = session.resolveChoice(0, 'confirm', { fuelUsed: 1, selections: [wood] })
+    expect(settled.ok, settled.error).toBe(true)
+    expect(settled.state.players[0]).toMatchObject({ resources: { wood: 0, clay: 0, stone: 1, fuel: 0 }, sickWorkerIds: [] })
+  })
+
+  it('keeps wood out of the exchanges in the reactions and the animal placement of a heating payment', () => {
+    const session = createSession()
+    onTestFinished(() => session.dispose())
+    const player = session.state.players[0]!
+    player.occupationPlayed = ['B104_SheepWalker']
+    player.minorPlayed = ['E053_BoarSpear']
+    player.resources.sheep = 1
+    player.houseAnimals = { '2-0': 'sheep' }
+    const walker = heatingOf(enterHeating(session)).exchangeCatalog.find(({ sourceId, to }) => sourceId === 'B104_SheepWalker' && to.boar === 1)!
+    const reacting = session.resolveChoice(0, 'confirm', { fuelUsed: 1, selections: [{ ...walker, count: 1 }] })
+    expect(reacting.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'E053_BoarSpear' })
+    expect(exchanges(reacting)).toEqual([])
+    const placing = session.resolveChoice(0, '__skip__')
+    if (placing.interaction.stateId !== 'wait' || placing.interaction.request.kind !== 'animal-reorg') throw new Error('Expected the boar')
+    expect(exchanges(placing)).toEqual([])
+    const settled = session.resolveChoice(0, 'confirm', { zones: placing.interaction.request.zones })
+    expect(settled.ok, settled.error).toBe(true)
+    expect(settled.state.players[0]).toMatchObject({ resources: { wood: 1, fuel: 0, boar: 1 }, sickWorkerIds: ['2'] })
+  })
+})
 
 describe('heating through the shared Exchange mechanism', () => {
   it.each([true, false])('offers wood conversion only inside unified exchange when Moor is %s', moor => {

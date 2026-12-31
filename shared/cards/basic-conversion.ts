@@ -27,6 +27,7 @@ export const WOOD_TO_FUEL_EXCHANGE_INDEX = 2
 
 const woodToFuelExchange: CardExchange = {
   from: { wood: 1 }, to: { fuel: 1 }, triggers: ['anytime'], sourceId: BASIC_CONVERSION_SOURCE_ID,
+  blockedAnytimeInteractionKinds: ['heating'],
 }
 
 const FRUIT_EXCHANGE_INDEX = 3

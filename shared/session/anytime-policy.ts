@@ -5,7 +5,6 @@ export type AnytimeInteractionKind = InteractionRequest['kind']
 
 export type AnytimeBlockReason =
   | 'no-active-interaction'
-  | 'feed-window-locked'
   | 'confirm-window'
   | 'engine-blocked'
   | 'stage-hook-chain'
@@ -30,9 +29,6 @@ export function computeAnytimePolicy(input: AnytimePolicyInput): AnytimePolicy {
   })
   if (!input.hasActiveContext) {
     return { allowed: false, reason: 'no-active-interaction' }
-  }
-  if (input.interactionKind === 'heating') {
-    return { allowed: false, reason: 'feed-window-locked' }
   }
   if (input.interactionKind === 'engine-blocked') {
     return { allowed: false, reason: 'engine-blocked' }

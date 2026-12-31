@@ -49,6 +49,4 @@ describe('anytime — negative server-execution paths', () => {
     expect(r.ok).toBe(false)
     expect(r.error).toContain('not your turn')
   })
-
-  it.todo('feed-window-locked rejection — covered indirectly via harvest E2E flows')
 })

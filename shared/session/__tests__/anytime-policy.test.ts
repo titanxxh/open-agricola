@@ -46,11 +46,9 @@ describe('computeAnytimePolicy', () => {
       .toEqual({ allowed: false, reason: 'no-active-interaction' })
   })
 
-  it('allows resumable anytime flows during feeding but not heating', () => {
-    expect(computeAnytimePolicy(base({ interactionKind: 'feed' })))
+  it.each(['feed', 'heating'] as const)('allows resumable anytime flows during %s', (interactionKind) => {
+    expect(computeAnytimePolicy(base({ interactionKind })))
       .toEqual({ allowed: true, blockedIds: [] })
-    expect(computeAnytimePolicy(base({ interactionKind: 'heating' })))
-      .toEqual({ allowed: false, reason: 'feed-window-locked' })
   })
 
   it('rule 3 — confirm-next-player → allowed, blocks exchange', () => {
