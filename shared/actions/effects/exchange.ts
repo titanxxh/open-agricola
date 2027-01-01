@@ -672,6 +672,10 @@ const buildExchangeOptions = (
   return { options, trades, harvestRounds }
 }
 
+export const basicConversionFood = (state: GameState, player: PlayerState): number =>
+  getBasicConversionExchanges(state).reduce((total, { exchange: { from, to } }) =>
+    to.food ? total + Object.keys(from).reduce((sum, key) => sum + (player.resources[key as keyof Resource] ?? 0), 0) : total, 0)
+
 export const offersWindowOpeningExchange = (
   state: GameState,
   player: PlayerState,

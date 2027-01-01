@@ -7,9 +7,13 @@ import { createMoorHarvestSession, createWorkSession, forkSession, startHarvestR
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { rehydrateState } from '../../shared/session/serialization'
 import '../../shared/cards/A/A105_BarrowPusher'
+import '../../shared/cards/D/D169_Plowsmith'
 import '../../shared/cards/E/E053_BoarSpear'
+import '../../shared/cards/E/E128_Saddler'
 
 const OCCUPATION = 'A105_BarrowPusher'
+const SADDLER = 'E128_Saddler'
+const PLOWSMITH = 'D169_Plowsmith'
 const sessions: GameSession[] = []
 const track = (session: GameSession) => {
   sessions.push(session)
@@ -21,10 +25,12 @@ afterEach(() => {
 })
 
 const workSession = (resources: Partial<Record<ResourceKey, number>>, {
-  playerCount = 2, moor = false, configure,
-}: { playerCount?: number; moor?: boolean; configure?: (state: GameState) => void } = {}) => track(createWorkSession({
+  playerCount = 2, moor = false, seasons = false, configure,
+}: { playerCount?: number; moor?: boolean; seasons?: boolean; configure?: (state: GameState) => void } = {}) => track(createWorkSession({
   seed: 42,
-  options: { playerCount, enableFarmersOfTheMoor: moor, allowIncompleteFarmersOfTheMoorMinorDeal: moor },
+  options: {
+    playerCount, enableFarmersOfTheMoor: moor, allowIncompleteFarmersOfTheMoorMinorDeal: moor, enableThroughTheSeasons: seasons,
+  },
   configure: (state) => {
     state.round = 8
     for (const space of state.actionSpaces) space.takenBy = []
@@ -126,6 +132,108 @@ describe('basic conversions in every anytime exchange window', () => {
     const grainOnly = workSession({ food: 1, grain: 2 })
     expect(basicOptions(grainOnly.takeAnytimeAction(0, 'exchange')).map(option => Object.keys(option.effectPreview?.resourcesPaid ?? {})))
       .toEqual([['grain']])
+  })
+
+  const acceptSaddlerPlow = (goods: Partial<Record<ResourceKey, number>>) => {
+    const session = workSession({ food: 1, clay: 2, ...goods }, {
+      seasons: true,
+      configure: state => {
+        state.round = 14
+        state.throughTheSeasons = { startSeason: 'winter', currentSeason: 'winter' } as never
+        state.players[0]!.occupationPlayed = [SADDLER]
+      },
+    })
+    let response = session.takeAction(0, 'major-improvement')
+    for (let guard = 0; guard < 4 && response.interaction.sourceCard !== SADDLER; guard++) {
+      const options = choiceOf(response)
+      response = session.resolveChoice(0, (options.find(option => option.value === 'Major_Fireplace1') ?? options[0]!).value)
+    }
+    expect(response.interaction.sourceCard).toBe(SADDLER)
+    response = session.resolveChoice(0, choiceOf(response).find(option => option.value !== '__skip__')!.value)
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources.food).toBe(0)
+    return { session, response }
+  }
+
+  it.each(['grain', 'vegetable'] as const)('lets a player who paid the last food convert %s and continue the accepted step', resource => {
+    const { session, response } = acceptSaddlerPlow({ [resource]: 1 })
+    expect(response.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+    expect(choiceOf(response).map(option => option.value)).toEqual(['continue'])
+    expect(anytimeIds(response)).toContain('exchange')
+
+    const exchanged = session.resolveChoice(0, basicOption(session.takeAnytimeAction(0, 'exchange'), resource).value)
+    expect(exchanged.state.players[0]!.resources).toMatchObject({ food: 1, [resource]: 0 })
+    const plow = session.resolveChoice(0, 'continue')
+    if (plow.interaction.stateId !== 'wait' || plow.interaction.request.kind !== 'farm-select') throw new Error('Expected the plow')
+    const done = session.commitSelectionChoice(0, { tile: plow.interaction.request.farm.selectableTiles[0] })
+    expect(done.ok, done.error).toBe(true)
+    expect(done.state.players[0]!.fields).toHaveLength(1)
+    expect(done.state.players[0]!.resources.food).toBe(0)
+  })
+
+  it('blocks the accepted step when the player has nothing to convert or continues without converting', () => {
+    const { response } = acceptSaddlerPlow({})
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).toBe('engine-blocked')
+
+    const { session } = acceptSaddlerPlow({ grain: 1 })
+    const blocked = session.resolveChoice(0, 'continue')
+    expect(blocked.interaction.stateId === 'wait' && blocked.interaction.request.kind).toBe('engine-blocked')
+    expect(session.undoStep(0).interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+  })
+
+  type Seat = { goods?: Partial<Record<ResourceKey, number>>; improvements?: string[] }
+  const FIREPLACE: Seat = { goods: { vegetable: 1 }, improvements: ['Major_Fireplace1'] }
+  const acceptPlowsmithOnAnotherTurn = (turnPlayer: Seat, owner: Seat) => {
+    const session = workSession({ ...turnPlayer.goods }, {
+      seasons: true,
+      configure: state => {
+        state.round = 14
+        state.throughTheSeasons = { startSeason: 'winter', currentSeason: 'winter' } as never
+        state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 6
+        const [first, second] = state.players
+        first!.improvements = [...turnPlayer.improvements ?? []]
+        second!.improvements = [...owner.improvements ?? []]
+        second!.occupationPlayed = [PLOWSMITH]
+        Object.assign(second!.resources, { food: 1, grain: 0, vegetable: 0, sheep: 0, boar: 0, cattle: 0, ...owner.goods })
+      },
+    })
+    let response = session.takeAction(0, 'forest')
+    if (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'confirm-player-switch') {
+      response = session.resolveChoice(0, 'confirm')
+    }
+    expect(response.interaction.sourceCard).toBe(PLOWSMITH)
+    response = session.resolveChoice(1, choiceOf(response).find(option => option.value !== '__skip__')!.value)
+    expect(response.ok, response.error).toBe(true)
+    expect(response.interaction.playerIndex).toBe(1)
+    expect(response.state.players[1]!.resources.food).toBe(0)
+    return { session, response }
+  }
+
+  it.each([
+    ['grain', { goods: { grain: 1 } }, 'grain'],
+    ['a vegetable at a Fireplace', FIREPLACE, 'vegetable'],
+  ] as const)('lets the card owner convert %s and continue a step accepted on another turn', (_case, owner, resource) => {
+    const { session, response } = acceptPlowsmithOnAnotherTurn({}, owner)
+    expect(response.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+    expect(anytimeIds(response)).toContain('exchange')
+
+    const trade = choiceOf(session.takeAnytimeAction(1, 'exchange')).find(option => option.effectPreview?.resourcesPaid?.[resource] === 1)!
+    const exchanged = session.resolveChoice(1, trade.value)
+    expect(exchanged.ok, exchanged.error).toBe(true)
+    expect(exchanged.state.players[1]!.resources[resource]).toBe(0)
+    const plow = session.resolveChoice(1, 'continue')
+    if (plow.interaction.stateId !== 'wait' || plow.interaction.request.kind !== 'farm-select') throw new Error('Expected the plow')
+    const done = session.commitSelectionChoice(1, { tile: plow.interaction.request.farm.selectableTiles[0] })
+    expect(done.ok, done.error).toBe(true)
+    expect(done.state.players[1]!.fields).toHaveLength(1)
+  })
+
+  it.each([
+    ['grain', { goods: { grain: 1 } }],
+    ['a vegetable and a Fireplace', FIREPLACE],
+  ] as const)('opens no window for a card owner without goods when only the turn player has %s', (_case, turnPlayer) => {
+    const { response } = acceptPlowsmithOnAnotherTurn(turnPlayer, {})
+    expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).toBe('engine-blocked')
   })
 
   it('keeps card and wood conversions ahead of grain and vegetable so stored trade indexes still resolve', () => {

@@ -520,8 +520,9 @@ export class Engine {
     return host instanceof ActionNode ? refreshPendingOptions(this._internals(), context, host) : undefined
   }
 
-  canStillStart(context: EngineContext, host: EngineNode): boolean {
-    return canStillStart(this._internals(), context, host)
+  canStillStart(context: EngineContext, nodeId: string): boolean {
+    const node = this.tree.findNodeById(nodeId)
+    return node !== null && canStillStart(this._internals(), context, node)
   }
 
   peekNextUnresolvedNodeId(): string | null {
