@@ -455,7 +455,7 @@ export type FarmBoardView = {
     { animalType: AnimalType | null; animalCount: number } & AnimalZoneCapacity
   >
   cardDisplayMap?: Map<string, CardAnimalDisplay>
-  farmCardDisplayMap?: Map<string, CardAnimalDisplay>
+  farmCardDisplayMap?: Map<string, CardAnimalDisplay[]>
   borrowedPlayedCardDisplays?: BorrowedPlayedCardDisplay[]
   lockedTileKeys?: Set<string>
   publicCardMarkers?: PublicCardMarkerDisplay[]
@@ -878,7 +878,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
     houseDisplayMap,
     stableDisplayMap,
     cardDisplayMap = new Map(),
-    farmCardDisplayMap = new Map(),
+    farmCardDisplayMap = new Map<string, CardAnimalDisplay[]>(),
     borrowedPlayedCardDisplays = [],
     publicCardMarkers = [],
     parentCardDisplays = [],
@@ -1402,7 +1402,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
           const stableDisplay = stableDisplayMap.get(tileKey)
           const stableCounts = stableDisplay?.animalType ? { [stableDisplay.animalType]: stableDisplay.animalCount } : {}
           const stableCapacity = stableDisplay ? currentZoneCapacity(stableDisplay, stableCounts) : 0
-          const farmCardDisplay = farmCardDisplayMap.get(tileKey)
+          const farmCardDisplays = farmCardDisplayMap.get(tileKey)
           const stableLabel = stableDisplay
             ? stableDisplay.animalType
               ? `${stableDisplay.animalCount}${t(
@@ -1672,60 +1672,66 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                   <span className="res-icon res-icon-arrow" />
                 </div>
               ) : null}
-              {farmCardDisplay ? (
-                <div
-                  className="pasture-info farm-card-reorg"
-                  data-testid={`farm-card-reorg-${farmCardDisplay.zoneId}`}
-                >
-                  <div className="pasture-count">
-                    <AnimalCount
-                      count={farmCardDisplay.animalCount}
-                      animalType={farmCardDisplay.animalType}
-                      animalCounts={farmCardDisplay.animalCounts}
-                      capacity={farmCardDisplay.capacity}
-                    />
-                  </div>
-                  {farmCardDisplay.isReorgDraft ? (
-                    <div className="pasture-controls">
-                      {ANIMAL_CONTROL_TYPES.map((animalType) => {
-                        const cardAnimalCounts = farmCardDisplay.animalCounts ?? {}
-                        const count =
-                          cardAnimalCounts[animalType] ??
-                          (farmCardDisplay.animalType === animalType ? farmCardDisplay.animalCount : 0)
-                        const totalCount = sumAnimalCounts(cardAnimalCounts) || farmCardDisplay.animalCount
-                        const canDecrease = count > 0
-                        const canIncrease =
-                          canCardZoneAcceptAnimal(farmCardDisplay, animalType) &&
-                          (reorgRemaining?.[animalType] ?? 0) > 0 &&
-                          farmCardDisplay.capacity > 0 &&
-                          totalCount < farmCardDisplay.capacity
-                        return (
-                          <div key={animalType} className="pasture-control-row">
-                            <span className="pasture-control-label">
-                              {t(locale, `resources.${animalType}`)}
-                            </span>
-                            <button
-                              onClick={() =>
-                                adjustReorgAnimal(farmCardDisplay.zoneId, animalType, -1)
-                              }
-                              disabled={!isInteractive || !canDecrease}
-                            >
-                              -
-                            </button>
-                            <span className="pasture-control-value">{count}</span>
-                            <button
-                              onClick={() =>
-                                adjustReorgAnimal(farmCardDisplay.zoneId, animalType, 1)
-                              }
-                              disabled={!isInteractive || !canIncrease}
-                            >
-                              +
-                            </button>
-                          </div>
-                        )
-                      })}
+              {farmCardDisplays?.length ? (
+                <div className="pasture-info farm-card-reorg">
+                  {farmCardDisplays.map(farmCardDisplay => (
+                    <div
+                      key={farmCardDisplay.zoneId}
+                      data-testid={`farm-card-reorg-${farmCardDisplay.zoneId}`}
+                    >
+                      <div className="pasture-count">
+                        <AnimalCount
+                          count={farmCardDisplay.animalCount}
+                          animalType={farmCardDisplay.animalType}
+                          animalCounts={farmCardDisplay.animalCounts}
+                          capacity={farmCardDisplay.capacity}
+                        />
+                      </div>
+                      {farmCardDisplay.isReorgDraft ? (
+                        <div className="pasture-controls">
+                          {ANIMAL_CONTROL_TYPES.filter(type =>
+                            farmCardDisplays.length === 1 || canCardZoneAcceptAnimal(farmCardDisplay, type)
+                          ).map((animalType) => {
+                            const cardAnimalCounts = farmCardDisplay.animalCounts ?? {}
+                            const count =
+                              cardAnimalCounts[animalType] ??
+                              (farmCardDisplay.animalType === animalType ? farmCardDisplay.animalCount : 0)
+                            const totalCount = sumAnimalCounts(cardAnimalCounts) || farmCardDisplay.animalCount
+                            const canDecrease = count > 0
+                            const canIncrease =
+                              canCardZoneAcceptAnimal(farmCardDisplay, animalType) &&
+                              (reorgRemaining?.[animalType] ?? 0) > 0 &&
+                              farmCardDisplay.capacity > 0 &&
+                              totalCount < farmCardDisplay.capacity
+                            return (
+                              <div key={animalType} className="pasture-control-row">
+                                <span className="pasture-control-label">
+                                  {t(locale, `resources.${animalType}`)}
+                                </span>
+                                <button
+                                  onClick={() =>
+                                    adjustReorgAnimal(farmCardDisplay.zoneId, animalType, -1)
+                                  }
+                                  disabled={!isInteractive || !canDecrease}
+                                >
+                                  -
+                                </button>
+                                <span className="pasture-control-value">{count}</span>
+                                <button
+                                  onClick={() =>
+                                    adjustReorgAnimal(farmCardDisplay.zoneId, animalType, 1)
+                                  }
+                                  disabled={!isInteractive || !canIncrease}
+                                >
+                                  +
+                                </button>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      ) : null}
                     </div>
-                  ) : null}
+                  ))}
                 </div>
               ) : null}
               {isTileLocked && !arrowMarker && (

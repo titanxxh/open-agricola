@@ -407,7 +407,7 @@ describe('use-animal-reorg-flow helpers', () => {
       allowedAnimalTypes: ['boar', 'cattle', 'horse'],
     }]
     const display = buildFarmCardDisplayMap(target, null)
-    expect(display.get('0-0')).toEqual({
+    expect(display.get('0-0')).toEqual([{
       animalType: 'horse',
       animalCount: 1,
       animalCounts: { horse: 1 },
@@ -415,7 +415,24 @@ describe('use-animal-reorg-flow helpers', () => {
       zoneId: 'card:M034_HomeWood@0-0',
       allowedAnimalTypes: ['boar', 'cattle', 'horse'],
       isReorgDraft: false,
-    })
+    }])
+  })
+
+  it('overlays each draft on its own zone without hiding another card on the tile', () => {
+    const target = player()
+    const zones: AnimalReorgState['zones'] = [
+      { id: 'card:F011_CowBell@1-2', cardId: 'F011_CowBell', zoneType: 'card',
+        farmPosition: { row: 1, col: 2 }, animalType: 'cattle', animalCount: 1, capacity: 2 },
+      { id: 'card:H148_SheepHerder@1-2', cardId: 'H148_SheepHerder', zoneType: 'card',
+        farmPosition: { row: 1, col: 2 }, animalType: 'sheep', animalCount: 0, capacity: 2 },
+    ]
+    const draft = animalReorgState()
+    draft.zones = [{ ...zones[1]!, animalCount: 2 }]
+    const display = buildFarmCardDisplayMap(Object.assign(target, { farmCardAnimalZones: zones }), draft)
+    expect(display.get('1-2')).toMatchObject([
+      { zoneId: zones[0]!.id, animalCount: 1, isReorgDraft: false },
+      { zoneId: zones[1]!.id, animalCount: 2, isReorgDraft: true },
+    ])
   })
 
   it('builds empty farm-position card animal zones outside reorg', () => {
@@ -437,7 +454,7 @@ describe('use-animal-reorg-flow helpers', () => {
 
     const display = buildFarmCardDisplayMap(target, null)
 
-    expect(display.get('1-2')).toEqual({
+    expect(display.get('1-2')).toEqual([{
       animalType: 'horse',
       animalCount: 0,
       animalCounts: undefined,
@@ -446,7 +463,7 @@ describe('use-animal-reorg-flow helpers', () => {
       capacity: 2,
       zoneId: 'card:M035_HorseTrough@1-2',
       isReorgDraft: false,
-    })
+    }])
   })
 
   it('blocks assigning a second occupied card zone past exclusive limit', () => {
