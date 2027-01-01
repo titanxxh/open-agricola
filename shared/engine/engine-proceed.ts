@@ -971,11 +971,82 @@ const requotePendingPayment = (
   return true
 }
 
+const branchOptions = (int: EngineInternals, context: EngineContext, node: OrNode | XorNode) => {
+  const availableActions = node.children
+    .filter((child) => child.getState() !== 'resolved')
+    .map((child) => ({
+      nodeId: child.id,
+      node: int.tree.findNodeById(child.id) ?? child,
+      actionNode: findActionNode(child),
+    }))
+    .filter((entry) => entry.actionNode !== null) as {
+    nodeId: string
+    node: EngineNode
+    actionNode: ActionNode
+  }[]
+  const replacementOriginalNodeId = node instanceof XorNode ? node.replacementOriginalNodeId : undefined
+  const options = availableActions
+    .map((entry) => {
+      const actionContext = actionContextForNode(entry.actionNode, int)
+      const executionContext: ActionExecutionContext = {
+        ...actionSpaceQueryContext(entry.actionNode),
+        actionHooks: int.hooks.actionHooks,
+        state: context.state,
+        player: context.player,
+        space: resolveExecutionSpace(context.state, context.space, actionContext),
+        params: entry.actionNode.params,
+        sourceCard: entry.actionNode.sourceCard,
+        actionContext,
+        emitPrivateEvent: context.emitPrivateEvent,
+        reportProtectedObservation: context.reportProtectedObservation,
+      }
+      const action = int.registry.get(entry.actionNode.actionId)
+      if (!action) throw new Error(`missing action definition: ${entry.actionNode.actionId}`)
+      if (!canChooseBranch(int, executionContext, node, entry.node)) return null
+      if (entry.nodeId === replacementOriginalNodeId) {
+        return { value: entry.nodeId, labelKey: 'ui.interactionDoNotReplace' }
+      }
+      const baseLabel = getChoiceLabel(entry.node, int.registry)
+      if (!baseLabel) return null
+      const label = node instanceof XorNode && replacementOriginalNodeId
+        ? { ...baseLabel, sourceCard: node.replacementSourceCards?.[entry.nodeId] }
+        : getReplaceAwareChoiceLabel(
+        entry.actionNode,
+        { ...executionContext, ...currentEventReadContext(int) },
+        baseLabel,
+        action.nameKey,
+        int.hooks,
+        (flow, sc) => applyDefaultSourceCardToFlow(flow, sc),
+      )
+      const descriptionPreview = getNodeDescriptionPreview(entry.node, int.registry, executionContext)
+      return {
+        value: entry.nodeId,
+        labelKey: label.labelKey,
+        labelParams: label.labelParams,
+        sourceCard: label.sourceCard ?? getNodeSourceCard(entry.node),
+        effectPreview: firstDescriptionEffect(descriptionPreview),
+        descriptionPreview,
+        target: getNodeFarmTarget(entry.node, executionContext),
+      }
+    })
+    .filter((option) => option !== null) as ActionChoiceOption[]
+  if (node instanceof OrNode && node.canFinish()) {
+    options.push({ value: '__done__', labelKey: 'ui.interactionFlowDone' })
+  }
+  const optionalHost = isInactiveOptionalHost(node)
+  if (optionalHost && (options.length > 0 || node.getPending())) {
+    options.push({ value: '__skip__', labelKey: 'ui.interactionOptionalSkip' })
+  }
+  return { options, optionalHost, replacementOriginalNodeId }
+}
+
 export const refreshPendingOptions = (
   int: EngineInternals,
   context: EngineContext,
-  host: ActionNode,
+  host: EngineNode,
 ): ActionChoiceOption[] | undefined => {
+  if (host instanceof OrNode || host instanceof XorNode) return branchOptions(int, context, host).options
+  if (!(host instanceof ActionNode)) return undefined
   const pending = host.getPending()
   const action = pending?.pendingActionId ? int.registry.get(pending.pendingActionId) : undefined
   if (!pending || !action) return undefined
@@ -1078,71 +1149,7 @@ export function engineProceed(
     return buildOptionalPrompt(int, context, node)
   }
   if (node instanceof OrNode || node instanceof XorNode) {
-    const availableActions = node.children
-      .filter((child) => child.getState() !== 'resolved')
-      .map((child) => ({
-        nodeId: child.id,
-        node: int.tree.findNodeById(child.id) ?? child,
-        actionNode: findActionNode(child),
-      }))
-      .filter((entry) => entry.actionNode !== null) as {
-      nodeId: string
-      node: EngineNode
-      actionNode: ActionNode
-    }[]
-    const replacementOriginalNodeId = node instanceof XorNode ? node.replacementOriginalNodeId : undefined
-    const options = availableActions
-      .map((entry) => {
-        const actionContext = actionContextForNode(entry.actionNode, int)
-        const executionContext: ActionExecutionContext = {
-          ...actionSpaceQueryContext(entry.actionNode),
-          actionHooks: int.hooks.actionHooks,
-          state: context.state,
-          player: context.player,
-          space: resolveExecutionSpace(context.state, context.space, actionContext),
-          params: entry.actionNode.params,
-          sourceCard: entry.actionNode.sourceCard,
-          actionContext,
-          emitPrivateEvent: context.emitPrivateEvent,
-          reportProtectedObservation: context.reportProtectedObservation,
-        }
-        const action = int.registry.get(entry.actionNode.actionId)
-        if (!action) throw new Error(`missing action definition: ${entry.actionNode.actionId}`)
-        if (!canChooseBranch(int, executionContext, node, entry.node)) return null
-        if (entry.nodeId === replacementOriginalNodeId) {
-          return { value: entry.nodeId, labelKey: 'ui.interactionDoNotReplace' }
-        }
-        const baseLabel = getChoiceLabel(entry.node, int.registry)
-        if (!baseLabel) return null
-        const label = node instanceof XorNode && replacementOriginalNodeId
-          ? { ...baseLabel, sourceCard: node.replacementSourceCards?.[entry.nodeId] }
-          : getReplaceAwareChoiceLabel(
-          entry.actionNode,
-          { ...executionContext, ...currentEventReadContext(int) },
-          baseLabel,
-          action.nameKey,
-          int.hooks,
-          (flow, sc) => applyDefaultSourceCardToFlow(flow, sc),
-        )
-        const descriptionPreview = getNodeDescriptionPreview(entry.node, int.registry, executionContext)
-        return {
-          value: entry.nodeId,
-          labelKey: label.labelKey,
-          labelParams: label.labelParams,
-          sourceCard: label.sourceCard ?? getNodeSourceCard(entry.node),
-          effectPreview: firstDescriptionEffect(descriptionPreview),
-          descriptionPreview,
-          target: getNodeFarmTarget(entry.node, executionContext),
-        }
-      })
-      .filter((option) => option !== null) as ActionChoiceOption[]
-    if (node instanceof OrNode && node.canFinish()) {
-      options.push({ value: '__done__', labelKey: 'ui.interactionFlowDone' })
-    }
-    const optionalHost = isInactiveOptionalHost(node)
-    if (optionalHost && options.length > 0) {
-      options.push({ value: '__skip__', labelKey: 'ui.interactionOptionalSkip' })
-    }
+    const { options, optionalHost, replacementOriginalNodeId } = branchOptions(int, context, node)
     if (options.length === 0) {
       if (optionalHost) {
         resolveSubtree(node)
@@ -1286,7 +1293,8 @@ export function engineProceed(
         const interrupted = parent.children[parent.children.indexOf(node) + 1]
         const pending = interrupted?.getPending()
         const action = pending?.pendingActionId ? int.registry.get(pending.pendingActionId) : undefined
-        if (interrupted && pending && (action?.projectInteractionRequest || action?.getBaseChoiceOptions)) {
+        if (pending && (interrupted instanceof OrNode || interrupted instanceof XorNode ||
+          action?.projectInteractionRequest || action?.getBaseChoiceOptions)) {
           interrupted.setPending({ ...pending, refreshAfterAnytime: true })
         }
       }

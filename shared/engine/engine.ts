@@ -519,7 +519,7 @@ export class Engine {
   }
 
   refreshPendingOptions(context: EngineContext, host: EngineNode): ActionChoiceOption[] | undefined {
-    return host instanceof ActionNode ? refreshPendingOptions(this._internals(), context, host) : undefined
+    return refreshPendingOptions(this._internals(), context, host)
   }
 
   canStillStart(context: EngineContext, host: EngineNode): boolean {
