@@ -24,6 +24,7 @@ export type ReapHarvestCount = {
   sources?: string[]
   tags?: string[]
   scope?: 'top-stack' | 'field'
+  extraCrops?: FieldCrop[]
 }
 
 export type ReapOptions = ReapListenerOptions & {
@@ -134,7 +135,12 @@ const planFieldReap = (
     remainingCount -= amount
   }
   if (logicalField.kind === 'card' && scope !== 'field') {
-    orderedSlots.filter((slot) => slot.top).forEach((slot) => allocate(slot, 1))
+    const topSlots = orderedSlots.filter((slot) => slot.top)
+    topSlots.forEach((slot) => allocate(slot, 1))
+    harvestCount.extraCrops?.forEach((crop) => {
+      const slot = topSlots.find((candidate) => candidate.stack.kind === crop && available(candidate) > 0)
+      if (slot) allocate(slot, 1)
+    })
   }
   orderedSlots.forEach((slot) => allocate(slot))
   return { field, slots, orderedSlots, planned, count, sources, tags, scope, suppliedSlot }

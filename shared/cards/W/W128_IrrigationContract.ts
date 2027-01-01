@@ -2,7 +2,7 @@ import { defineMinorCard } from '../card-source'
 import { parseImprovementChoice } from '../../actions/helpers/improvement-helpers'
 import { isUseOfSpace } from '../../domain/space'
 import type { CardListenerRegistration } from '../card-listeners'
-import { getCardPrimaryType } from '../helpers/card-type'
+import { cardCountsAs } from '../helpers/card-type'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -16,7 +16,7 @@ const listener: CardListenerRegistration = {
   mandatory: true,
   handler: ({ choice = '', player, actionContext }) => {
     if (!isUseOfSpace(actionContext, 'major-improvement')) return
-    if (getCardPrimaryType(parseImprovementChoice(choice).id, player) !== 'minor') return
+    if (!cardCountsAs(parseImprovementChoice(choice).id, 'minor', player)) return
     return {
       sourceCard: CARD_ID,
       flow: {

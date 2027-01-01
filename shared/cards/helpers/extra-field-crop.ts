@@ -3,9 +3,8 @@ import type { GameState, PlayerState } from '../../contract/types'
 import { computeHarvestSelectionThreshold, registerHarvestCountModifier } from '../../actions/helpers/harvest-count-registry'
 import { registerSelectionEffect } from '../../actions/helpers/selection-effect-registry'
 import { positionKey } from '../../domain/farm'
-import { fieldTopStack } from '../../domain/field'
 import type { CardEffect } from '../card-effects'
-import { getLogicalFields } from './card-field'
+import { getLogicalFields, type LogicalField } from './card-field'
 import { readCardExtraData } from './card-state'
 
 export const harvestExtraFieldCrop = ({ cardId, crop, selectionEffect }: {
@@ -19,27 +18,24 @@ export const harvestExtraFieldCrop = ({ cardId, crop, selectionEffect }: {
     sourceCard: cardId,
     params: { kind: 'set-extra-data', key: 'selectedRound', value: state.round },
   }))
-  registerHarvestCountModifier(cardId, ({ state, player, field, logicalField }) => {
-    if (readCardExtraData<number>(player, cardId, 'selectedRound') !== state.round) return
+  const findCropSlot = ({ kind, slots }: LogicalField, least: number) =>
+    (kind === 'card' ? slots : slots.slice(-1)).find(({ stack }) => stack?.kind === crop && stack.remaining >= least)
+  registerHarvestCountModifier(cardId, ({ state, player, logicalField }) => {
+    if (state.roundPhase !== 'field' || readCardExtraData<number>(player, cardId, 'selectedRound') !== state.round) return
     const selected = readCardExtraData<string[]>(player, cardId, 'selectedPositions') ?? []
-    const selectedField = logicalField
-      ? logicalField.slots.some(slot => selected.includes(positionKey(slot.tile)))
-      : selected.includes(positionKey(field))
-    if (!selectedField || fieldTopStack(field)?.kind !== crop) return
-    return { delta: 1, sources: [cardId] }
+    if (!logicalField?.slots.some(slot => selected.includes(positionKey(slot.tile))) || !findCropSlot(logicalField, 1)) return
+    return { delta: 1, crop, sources: [cardId] }
   })
 
   const eligibleFields = (state: GameState, player: PlayerState) => getLogicalFields(player).flatMap(logicalField => {
-    const slot = [...logicalField.slots].reverse().find(candidate => candidate.stack)
-    if (!slot) return []
     const field = {
       row: logicalField.row,
       col: logicalField.col,
       stacks: logicalField.stacks.map(stack => ({ ...stack })),
     }
-    const top = fieldTopStack(field)
     const { threshold } = computeHarvestSelectionThreshold(state, player, field, { sourceCard: cardId, baseThreshold: 2, logicalField })
-    return top?.kind === crop && top.remaining >= threshold ? [{ logicalField, slot }] : []
+    const slot = findCropSlot(logicalField, threshold)
+    return slot ? [{ logicalField, slot }] : []
   })
 
   return (state, player) => {

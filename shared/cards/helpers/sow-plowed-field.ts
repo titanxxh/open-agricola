@@ -11,7 +11,7 @@ export const sowPlowedFieldListener = ({ id, cardId, minWater, applies = () => t
 }): CardListenerRegistration => ({
   id,
   cardIds: [cardId],
-  phases: ['immediatelyAfter'],
+  phases: ['after'],
   actions: ['plow'],
   mandatory: true,
   handler: context => {

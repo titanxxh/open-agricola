@@ -17,6 +17,7 @@ export type HarvestSelectionThresholdContext = HarvestCountModifierContext & {
 
 export type HarvestCountModifierResult = {
   delta?: number
+  crop?: FieldCrop
   override?: number
   sources?: string[]
   tags?: string[]
@@ -92,6 +93,7 @@ export const computeHarvestCount = (
   let overrideSources: string[] | undefined
   let scope: 'top-stack' | 'field' = 'top-stack'
   const deltaSources: string[] = []
+  const extraCrops: FieldCrop[] = []
 
   for (const [cardId, modifier] of modifiers) {
     const result = modifier({ state, player, field, logicalField: options.logicalField })
@@ -101,6 +103,7 @@ export const computeHarvestCount = (
     if (typeof result.delta === 'number') {
       count += result.delta
       deltaSources.push(...nextSources)
+      if (result.crop) extraCrops.push(...Array<FieldCrop>(Math.max(0, result.delta)).fill(result.crop))
     }
     if (typeof result.override === 'number') {
       override = result.override
@@ -118,6 +121,7 @@ export const computeHarvestCount = (
     sources: [...sources],
     tags: [...tags],
     scope,
+    extraCrops,
   }
 }
 

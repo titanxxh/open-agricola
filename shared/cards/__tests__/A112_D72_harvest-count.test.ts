@@ -49,6 +49,7 @@ const makePlayer = (fields: Field[]): PlayerState => ({
 const ROUND = 4
 const makeState = (player: PlayerState): GameState => ({
   round: ROUND,
+  roundPhase: 'field',
   players: [player],
 } as GameState)
 

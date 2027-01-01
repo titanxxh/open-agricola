@@ -16,6 +16,7 @@ const isOpenPlay = (context: CardListenerContext) =>
 const swappedPlay = (context: CardListenerContext, keepMinimum: boolean) => {
   const minimum = keepMinimum ? context.actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined : undefined
   const exactCost = improvementExactCost(context)
+  const sourceLocation = context.actionContext?.sourceLocation as Record<string, unknown> | undefined
   return {
     sourceCard: context.sourceCard ?? CARD_ID,
     params: { types: ['minor'] },
@@ -24,6 +25,7 @@ const swappedPlay = (context: CardListenerContext, keepMinimum: boolean) => {
       ...(context.trueAction === false && { trueAction: false }),
       ...(minimum && { minimumResourcesPaid: { ...minimum } }),
       ...(exactCost && { exactCost: { ...exactCost } }),
+      ...(sourceLocation && { sourceLocation: { ...sourceLocation } }),
       purchaseActionCardId: context.actionContext?.purchaseActionCardId ?? context.sourceCard ?? context.space.id,
     },
   }

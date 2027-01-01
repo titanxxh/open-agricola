@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameState, PlayerState } from '../../shared/contract/types'
 
-import { irrigationVariants } from './_helpers/irrigation-fixtures'
+import { enterHarvestRound, irrigationVariants } from './_helpers/irrigation-fixtures'
 import {
   at, disposeIrrigationSessions, expectOffer, expectSameAfterUndoAndRestore, expectTurnEnd, farmer, irrigationGame,
+  startNextRound,
 } from './_helpers/irrigation-card-session'
-import { accept, field, ok, skip, waiting } from './_helpers/single-card-session'
+import { accept, field, offersCard, ok, skip, waiting } from './_helpers/single-card-session'
 
 const CARD_ID = 'W105_RiverTerraces'
 afterEach(disposeIrrigationSessions)
@@ -31,6 +32,17 @@ describe.each(irrigationVariants)('W105 River Terraces: %s', (_name, options) =>
       expect(farmer(entry).fields.find(({ row }) => row === 0)).toMatchObject({ stacks: [{ kind: 'vegetable' }] })
       expect(farmer(entry).fields.find(({ row }) => row === 1)).toMatchObject({ stacks: [] })
     })
+  })
+
+  it('negative: nothing for the field of Field Servant, which comes with a vegetable', () => {
+    const session = farm((state, player) => {
+      enterHarvestRound(state, 2)
+      Object.assign(player, { houseType: 'stone', occupationPlayed: ['H091_FieldServant'] })
+      player.resources.food = 10
+    })
+    accept(session, startNextRound(session))
+    expect(offersCard(ok(session.commitSelectionChoice(0, { tile: at(0, 4) })), CARD_ID)).toBe(false)
+    expect(farmer(session)).toMatchObject({ fields: [{ stacks: [{ kind: 'vegetable', remaining: 1 }] }], resources: { grain: 1, vegetable: 1, food: 8 } })
   })
 
   it('negative: nothing with 2 canals, without a crop, when declined or for another player', () => {
