@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameState, PlayerState } from '../../shared/contract/types'
+import { CANAL_SUPPLY } from '../../shared/contract/irrigation'
 import { irrigationVariants, ownMill } from './_helpers/irrigation-fixtures'
 import {
   changedGoods, disposeIrrigationSessions, expectTurnEnd, irrigationGame,
@@ -31,5 +32,14 @@ describe.each(irrigationVariants)('W032 Drive Belt: %s', (_name, options) => {
     const goods = changedGoods(other)
     expectTurnEnd(ok(other.takeAction(1, 'clay-pit')))
     expect(goods()).toEqual({})
+  })
+
+  it('negative: does not open an empty Fishing with nothing to do at the Brine Mill', () => {
+    const open = (food: number, canals: number) => farm(state => {
+      stock(state, 'fishing', { food })
+      ownMill(state, 1, 'Brine', 'fishing')
+      state.players[1]!.canals = Array.from({ length: canals }, () => 'H-1-4')
+    }).takeAction(0, 'fishing').ok
+    expect([open(0, CANAL_SUPPLY), open(1, CANAL_SUPPLY), open(0, 0)]).toEqual([false, true, true])
   })
 })

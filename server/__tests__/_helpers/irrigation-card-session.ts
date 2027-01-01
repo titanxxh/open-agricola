@@ -61,6 +61,14 @@ export const expectOffer = (response: SessionResponse, cardId: string): void => 
   expect([...new Set(request.options?.map(({ value, sourceCard }) => sourceCard ?? value))]).toEqual([cardId, '__skip__'])
 }
 
+export const follow = (session: GameSession, response: SessionResponse, ...wanted: string[]): SessionResponse =>
+  wanted.reduce((current, part) => {
+    const { request, playerIndex } = waiting(ok(current))
+    const option = request.options?.find(entry => !entry.disabled && JSON.stringify(entry).includes(part))
+    expect(option, `${part} in ${JSON.stringify(request)}`).toBeDefined()
+    return ok(session.resolveChoice(playerIndex, option!.value))
+  }, response)
+
 export const expectTurnEnd = (response: SessionResponse): void => {
   expect(ok(response).interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
 }

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameState, PlayerState, Resource } from '../../shared/contract/types'
 import type { SessionResponse } from '../game/authoritative-session'
-import { irrigationVariants, ownMill, space } from './_helpers/irrigation-fixtures'
+import { enterHarvestRound, irrigationVariants, ownMill, space } from './_helpers/irrigation-fixtures'
 import {
-  disposeIrrigationSessions, expectOffer, expectSameAfterUndoAndRestore, expectTurnEnd, farmer, irrigationGame,
+  at, disposeIrrigationSessions, expectOffer, expectSameAfterUndoAndRestore, expectTurnEnd, farmer, follow, irrigationGame,
 } from './_helpers/irrigation-card-session'
 import { accept, occupy, ok, skip, stock, waiting } from './_helpers/single-card-session'
 
@@ -47,5 +47,21 @@ describe.each(irrigationVariants)('W076 Conveyor Chute: %s', (_name, options) =>
     expectTurnEnd(ok(chute().takeAction(0, 'forest')))
     expectTurnEnd(ok(chute((state, player) => { space(state, 'lessons').takenBy = [{ playerId: player.id, workerId: player.workers[1]!.id }] }).takeAction(0, 'clay-pit')))
     expectTurnEnd(ok(chute(state => { stock(state, 'forest', { wood: 0 }) }).takeAction(0, 'clay-pit')))
+  })
+
+  it('negative: no offer for a mill space used after the work phase', () => {
+    const session = chute((state, player) => {
+      player.minorPlayed.push('D018_SteamPlow')
+      player.resources.wood = 2
+      ownMill(state, 1, 'Furrow', 'farmland', { tile: at(1, 4) })
+      enterHarvestRound(state, 1)
+    })
+    const plowing = ok(session.performRoundEnd())
+    expectOffer(plowing, 'D018_SteamPlow')
+    follow(session, accept(session, plowing), 'actions.plow.name')
+    const next = ok(session.commitSelectionChoice(0, { tile: at(0, 4) }))
+    expect(farmer(session).fields).toHaveLength(1)
+    expect(next).toMatchObject({ interaction: { stateId: 'idle' }, state: { round: 2, roundPhase: 'work' } })
+    expect(space(session.state, 'forest').takenBy).toEqual([])
   })
 })

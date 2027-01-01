@@ -26,7 +26,7 @@ const listener: CardListenerRegistration = {
   actionSpaces: 'all',
   handler: context => {
     const { state, player, space, actionHooks } = context
-    if (!isMillSpace(space) || isUsedThisRound(state, player, CARD_ID)) return
+    if (state.roundPhase !== 'work' || !isMillSpace(space) || isUsedThisRound(state, player, CARD_ID)) return
     if (peopleLeftToPlace(state, player, actionHooks) <= 0) return
     const constraints = openAccumulationSpaceIds(context)
     if (constraints.length === 0) return
