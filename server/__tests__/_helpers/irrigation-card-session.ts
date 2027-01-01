@@ -92,3 +92,6 @@ export const expectSameAfterUndoAndRestore = (
   finish(session, pending)
   assertUndoRestored(before, session.undoAction())
 }
+
+export const canPlayFromHand = (session: GameSession, cardId: string): boolean =>
+  JSON.stringify(ok(session.takeAction(0, 'meeting-place')).interaction).includes(cardId)

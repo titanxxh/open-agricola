@@ -1,8 +1,23 @@
 import { defineMinorCard } from '../card-source'
+import { getNextConnectedPositions } from '../../domain/farmyard-geometry'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'W070_MillExtension'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: () => ({
+      type: 'leaf', actionId: 'build-canals', sourceCard: CARD_ID, optional: true, actionContext: { exactCost: { max: 1 } },
+    }),
+    computeBonusScore: (_state, player) => getNextConnectedPositions(player.mills ?? [], player.roomTiles).length > 0 ? 3 : 0,
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const W070_MillExtension = defineMinorCard({
   meta: {
-    id: "W070_MillExtension",
+    id: CARD_ID,
     name: "Mill Extension",
     deck: "W",
     number: 70,
@@ -11,6 +26,8 @@ export const W070_MillExtension = defineMinorCard({
     cost: { stone: 1 },
     extraVp: true,
     requiresIrrigation: true,
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const W070_MillExtension_impl = W070_MillExtension.impl

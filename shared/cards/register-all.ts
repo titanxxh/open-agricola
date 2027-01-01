@@ -1685,42 +1685,62 @@ import { M129_PlowhorseMarket } from './M/M129_PlowhorseMarket'
 import { M130_Nosebag } from './M/M130_Nosebag'
 import { M131_CattleStall } from './M/M131_CattleStall'
 import { STUB_BeforeBakeGainClay } from './__stubs__/STUB_BeforeBakeGainClay'
+import { W015_FieldTrough } from './W/W015_FieldTrough'
 import { W017_StaffPole } from './W/W017_StaffPole'
 import { W021_DredgingRights } from './W/W021_DredgingRights'
 import { W025_GraftingKnife } from './W/W025_GraftingKnife'
 import { W026_Ditch } from './W/W026_Ditch'
+import { W029_SeasonalFruit } from './W/W029_SeasonalFruit'
+import { W031_StoneBarge } from './W/W031_StoneBarge'
 import { W033_GraftingScion } from './W/W033_GraftingScion'
 import { W034_Floodplain } from './W/W034_Floodplain'
+import { W035_MarshyPasture } from './W/W035_MarshyPasture'
 import { W039_MillwrightsTools } from './W/W039_MillwrightsTools'
 import { W041_RiverPebbles } from './W/W041_RiverPebbles'
 import { W043_NaturalPhilosophy } from './W/W043_NaturalPhilosophy'
 import { W044_SpringBlossom } from './W/W044_SpringBlossom'
+import { W045_RiversideGranary } from './W/W045_RiversideGranary'
 import { W054_ArtisansLunch } from './W/W054_ArtisansLunch'
+import { W055_EmergencyOverflow } from './W/W055_EmergencyOverflow'
+import { W056_MarketTollRights } from './W/W056_MarketTollRights'
 import { W057_SurveyorsChain } from './W/W057_SurveyorsChain'
 import { W059_WaterWheel } from './W/W059_WaterWheel'
 import { W060_BreedingStable } from './W/W060_BreedingStable'
 import { W061_Brushwood } from './W/W061_Brushwood'
+import { W062_CommonTimber } from './W/W062_CommonTimber'
 import { W064_Rushes } from './W/W064_Rushes'
 import { W065_ManuredPit } from './W/W065_ManuredPit'
 import { W066_CiderCellar } from './W/W066_CiderCellar'
 import { W067_FloatingHarvest } from './W/W067_FloatingHarvest'
 import { W068_FieldHedge } from './W/W068_FieldHedge'
+import { W070_MillExtension } from './W/W070_MillExtension'
+import { W071_GrainChute } from './W/W071_GrainChute'
+import { W073_DuckPool } from './W/W073_DuckPool'
 import { W075_PruningShears } from './W/W075_PruningShears'
+import { W077_AnchoringPegs } from './W/W077_AnchoringPegs'
 import { W078_ForcingJar } from './W/W078_ForcingJar'
+import { W080_FeastOven } from './W/W080_FeastOven'
 import { W082_DrainageGrate } from './W/W082_DrainageGrate'
+import { W086_MerchantsCrate } from './W/W086_MerchantsCrate'
 import { W087_BerryBushes } from './W/W087_BerryBushes'
 import { W089_FertileSoil } from './W/W089_FertileSoil'
 import { W090_UpgradedStable } from './W/W090_UpgradedStable'
 import { W093_SolidSubstitute } from './W/W093_SolidSubstitute'
+import { W099_SharedOasis } from './W/W099_SharedOasis'
 import { W100_GamblingDen } from './W/W100_GamblingDen'
 import { W101_SaucerOfMilk } from './W/W101_SaucerOfMilk'
 import { W104_TreeCare } from './W/W104_TreeCare'
+import { W107_SpringAwakening } from './W/W107_SpringAwakening'
 import { W108_BeatenPath } from './W/W108_BeatenPath'
+import { W109_GuardSheep } from './W/W109_GuardSheep'
+import { W110_FruitStall } from './W/W110_FruitStall'
 import { W111_CanalRealignment } from './W/W111_CanalRealignment'
 import { W112_EarlyHarvest } from './W/W112_EarlyHarvest'
 import { W113_Moat } from './W/W113_Moat'
+import { W114_FarmHands } from './W/W114_FarmHands'
 import { W116_PlumOrchard } from './W/W116_PlumOrchard'
 import { W118_Cidery } from './W/W118_Cidery'
+import { W120_WaterMeadows } from './W/W120_WaterMeadows'
 import { W131_EelTraps } from './W/W131_EelTraps'
 import { Major_ClayOven } from './major/clay-oven'
 import { Major_StoneOven } from './major/stone-oven'
@@ -3440,42 +3460,62 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'M130_Nosebag': M130_Nosebag.impl,
   'M131_CattleStall': M131_CattleStall.impl,
   'STUB_BeforeBakeGainClay': STUB_BeforeBakeGainClay.impl,
+  'W015_FieldTrough': W015_FieldTrough.impl,
   'W017_StaffPole': W017_StaffPole.impl,
   'W021_DredgingRights': W021_DredgingRights.impl,
   'W025_GraftingKnife': W025_GraftingKnife.impl,
   'W026_Ditch': W026_Ditch.impl,
+  'W029_SeasonalFruit': W029_SeasonalFruit.impl,
+  'W031_StoneBarge': W031_StoneBarge.impl,
   'W033_GraftingScion': W033_GraftingScion.impl,
   'W034_Floodplain': W034_Floodplain.impl,
+  'W035_MarshyPasture': W035_MarshyPasture.impl,
   'W039_MillwrightsTools': W039_MillwrightsTools.impl,
   'W041_RiverPebbles': W041_RiverPebbles.impl,
   'W043_NaturalPhilosophy': W043_NaturalPhilosophy.impl,
   'W044_SpringBlossom': W044_SpringBlossom.impl,
+  'W045_RiversideGranary': W045_RiversideGranary.impl,
   'W054_ArtisansLunch': W054_ArtisansLunch.impl,
+  'W055_EmergencyOverflow': W055_EmergencyOverflow.impl,
+  'W056_MarketTollRights': W056_MarketTollRights.impl,
   'W057_SurveyorsChain': W057_SurveyorsChain.impl,
   'W059_WaterWheel': W059_WaterWheel.impl,
   'W060_BreedingStable': W060_BreedingStable.impl,
   'W061_Brushwood': W061_Brushwood.impl,
+  'W062_CommonTimber': W062_CommonTimber.impl,
   'W064_Rushes': W064_Rushes.impl,
   'W065_ManuredPit': W065_ManuredPit.impl,
   'W066_CiderCellar': W066_CiderCellar.impl,
   'W067_FloatingHarvest': W067_FloatingHarvest.impl,
   'W068_FieldHedge': W068_FieldHedge.impl,
+  'W070_MillExtension': W070_MillExtension.impl,
+  'W071_GrainChute': W071_GrainChute.impl,
+  'W073_DuckPool': W073_DuckPool.impl,
   'W075_PruningShears': W075_PruningShears.impl,
+  'W077_AnchoringPegs': W077_AnchoringPegs.impl,
   'W078_ForcingJar': W078_ForcingJar.impl,
+  'W080_FeastOven': W080_FeastOven.impl,
   'W082_DrainageGrate': W082_DrainageGrate.impl,
+  'W086_MerchantsCrate': W086_MerchantsCrate.impl,
   'W087_BerryBushes': W087_BerryBushes.impl,
   'W089_FertileSoil': W089_FertileSoil.impl,
   'W090_UpgradedStable': W090_UpgradedStable.impl,
   'W093_SolidSubstitute': W093_SolidSubstitute.impl,
+  'W099_SharedOasis': W099_SharedOasis.impl,
   'W100_GamblingDen': W100_GamblingDen.impl,
   'W101_SaucerOfMilk': W101_SaucerOfMilk.impl,
   'W104_TreeCare': W104_TreeCare.impl,
+  'W107_SpringAwakening': W107_SpringAwakening.impl,
   'W108_BeatenPath': W108_BeatenPath.impl,
+  'W109_GuardSheep': W109_GuardSheep.impl,
+  'W110_FruitStall': W110_FruitStall.impl,
   'W111_CanalRealignment': W111_CanalRealignment.impl,
   'W112_EarlyHarvest': W112_EarlyHarvest.impl,
   'W113_Moat': W113_Moat.impl,
+  'W114_FarmHands': W114_FarmHands.impl,
   'W116_PlumOrchard': W116_PlumOrchard.impl,
   'W118_Cidery': W118_Cidery.impl,
+  'W120_WaterMeadows': W120_WaterMeadows.impl,
   'W131_EelTraps': W131_EelTraps.impl,
   'Major_ClayOven': Major_ClayOven.impl,
   'Major_StoneOven': Major_StoneOven.impl,
