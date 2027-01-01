@@ -2,7 +2,7 @@ import { defineMinorCard } from '../card-source'
 import { createEventQuery } from '../../events/query'
 import type { CardListenerRegistration } from '../card-listeners'
 import { isCookingHearthIdentityCard, isFireplaceIdentityCard } from '../helpers/card-type'
-import { bonusVpLeaf } from '../helpers/pay-gain-node'
+import { bonusVpLeaf, exchangeLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'W027_FruitBread'
@@ -21,10 +21,7 @@ const listener: CardListenerRegistration = {
         type: 'seq',
         optional: true,
         children: [
-          {
-            type: 'leaf', actionId: 'exchange', sourceCard: CARD_ID,
-            actionContext: { directTrade: { from: { fruit: 1 }, to: { food: 1 }, sourceId: CARD_ID } },
-          },
+          exchangeLeaf(CARD_ID, { fruit: 1 }, { food: 1 }),
           bonusVpLeaf(CARD_ID),
         ],
       },

@@ -1,5 +1,5 @@
 import { defineMinorCard } from '../card-source'
-import { payGainFlow } from '../helpers/pay-gain-node'
+import { exchangeLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'W085_FreshProduceStall'
@@ -10,7 +10,7 @@ const cardImpl = {
     id: CARD_ID,
     onWorkStart: (_state, player) => {
       const children = (['grain', 'fruit'] as const).filter(paid => player.resources[paid])
-        .flatMap(paid => TRADES[paid].map(good => ({ ...payGainFlow({ cardId: CARD_ID, cost: { [paid]: 1 }, gain: { [good]: 1 } }), optional: false })))
+        .flatMap(paid => TRADES[paid].map(good => exchangeLeaf(CARD_ID, { [paid]: 1 }, { [good]: 1 })))
       return children.length > 0 ? { type: 'xor', optional: true, children } : undefined
     },
   },

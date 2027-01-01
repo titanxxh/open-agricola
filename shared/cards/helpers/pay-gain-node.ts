@@ -119,6 +119,13 @@ export const gainLeaf = (
   }
 }
 
+export const exchangeLeaf = (cardId: string, from: PaymentResourceMap, to: PaymentResourceMap): ActionFlow => ({
+  type: 'leaf',
+  actionId: 'exchange',
+  sourceCard: cardId,
+  actionContext: { directTrade: { from, to, sourceId: cardId } },
+})
+
 export const bonusVpLeaf = (cardId: string, amount = 1): ActionFlow => ({
   type: 'leaf',
   actionId: 'bonus-vp',

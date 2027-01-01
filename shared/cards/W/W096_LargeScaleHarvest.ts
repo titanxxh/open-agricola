@@ -17,6 +17,7 @@ const listener: CardListenerRegistration = {
       sourceCard: CARD_ID,
       flow: {
         type: 'seq',
+        optional: true,
         children: [
           { type: 'leaf', actionId: 'consume-card-counter', sourceCard: CARD_ID, params: { counter: 'usage', amount: 1 } },
           bonusVpLeaf(CARD_ID),

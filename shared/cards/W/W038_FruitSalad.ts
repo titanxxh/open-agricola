@@ -1,4 +1,5 @@
 import { defineMinorCard } from '../card-source'
+import { exchangeLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'W038_FruitSalad'
@@ -7,10 +8,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onHarvestFeedingPhase: (_state, player) => (player.resources.fruit ?? 0) >= 2
-      ? {
-          type: 'leaf', actionId: 'exchange', sourceCard: CARD_ID, optional: true,
-          actionContext: { directTrade: { from: { fruit: 1 }, to: { food: 3 }, sourceId: CARD_ID } },
-        }
+      ? { ...exchangeLeaf(CARD_ID, { fruit: 1 }, { food: 3 }), optional: true }
       : undefined,
   },
   reaches: [] as readonly string[],

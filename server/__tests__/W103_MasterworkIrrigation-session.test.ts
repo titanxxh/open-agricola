@@ -5,9 +5,9 @@ import { bonusScore } from './_helpers/card-play-lifecycle'
 import { canalsForLevel, irrigationVariants, playFromHand } from './_helpers/irrigation-fixtures'
 import { revealRoundSpaces } from './_helpers/session-fixtures'
 import {
-  at, disposeIrrigationSessions, expectSameAfterUndoAndRestore, expectTurnEnd, farmer, irrigationGame,
+  at, disposeIrrigationSessions, expectOffer, expectSameAfterUndoAndRestore, expectTurnEnd, farmer, irrigationGame,
 } from './_helpers/irrigation-card-session'
-import { field, ok } from './_helpers/single-card-session'
+import { field, ok, skip, waiting } from './_helpers/single-card-session'
 
 const CARD_ID = 'W103_MasterworkIrrigation'
 afterEach(disposeIrrigationSessions)
@@ -39,14 +39,26 @@ describe.each(irrigationVariants)('W103 Masterwork Irrigation: %s', (_name, opti
   it.each([
     ['1 field', [0], 4, 1],
     ['2 fields', [0, 1], 4, 2],
+    ['1 of 2 fields', [0, 1], 4, 1],
     ['2 fields with 1 counter left', [0, 1], 1, 1],
-  ])('positive: %s next to 4 canals', (_case, rows, usage, points) => {
+  ])('positive: counters for %s next to 4 canals', (_case, rows, usage, points) => {
     const session = farm(usage)
-    expectSameAfterUndoAndRestore(session, () => sow(session, ...rows), (entry, end) => {
+    expectSameAfterUndoAndRestore(session, () => sow(session, ...rows), (entry, offered) => {
+      expectOffer(offered, CARD_ID)
+      const amounts = waiting(offered).request.options!.slice(0, -1)
+      expect(amounts).toHaveLength(Math.min(rows.length, usage))
+      const end = ok(entry.resolveChoice(0, amounts[points - 1]!.value))
       expectTurnEnd(end)
       expect(bonusScore(end, CARD_ID)).toBe(points)
       expect(counters(entry)).toBe(usage - points)
     })
+  })
+
+  it('negative: keeps the counters when declined', () => {
+    const session = farm()
+    const end = skip(session, sow(session, 0, 1))
+    expectTurnEnd(end)
+    expect([bonusScore(end, CARD_ID), counters(session)]).toEqual([0, 4])
   })
 
   it('negative: nothing next to 3 canals or without counters', () => {

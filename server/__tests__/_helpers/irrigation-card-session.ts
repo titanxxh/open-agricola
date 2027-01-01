@@ -44,6 +44,10 @@ export const changedGoods = (session: GameSession, seat = 0) => {
 export const goodsFrom = (session: GameSession, cardId: string): Partial<Resource>[] => session.state.events.flatMap(event =>
   event.type === 'resource.moved' && event.sourceCardId === cardId ? [event.resources] : [])
 
+export const exchangesBy = (session: GameSession, cardId: string): [Partial<Resource>, Partial<Resource>][] => session.state.events.flatMap(
+  (event): [Partial<Resource>, Partial<Resource>][] =>
+    event.type === 'resource.exchanged' && event.exchangeSource === cardId ? [[event.paid, event.gained]] : [])
+
 export const workOn = (state: GameState, seat: number, ...spaceIds: string[]): void => {
   const player = state.players[seat]!
   spaceIds.forEach((spaceId, index) => {
