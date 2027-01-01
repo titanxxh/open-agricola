@@ -2750,7 +2750,7 @@ export class GameCore {
     if (!issued || !view) return
     const action = issued.pendingActionId ? this.registry.get(issued.pendingActionId) : undefined
     const project = view.sourceCard ? getCardEffect(view.sourceCard)?.projectInteractionRequest : undefined
-    if (!action?.projectInteractionRequest && !action?.getBaseChoiceOptions && !project) return
+    if (!action?.projectInteractionRequest && !action?.getBaseChoiceOptions && !project && (!afterAnytime || issued.pendingActionId)) return
     const player = this.state.players[this.effectiveOwnerIndexForFrame(frame, issued.hostNodeId, view)]
     if (!player) return
     const space = this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId)
