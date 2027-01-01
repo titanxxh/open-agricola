@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameState } from '../../shared/contract/types'
 import { setWorkersAtHome } from '../../shared/domain/player'
+import type { InitialStateOptions } from '../../shared/session/state-bootstrap'
 import type { GameSession } from '../game/authoritative-session'
 import { sessionOptions } from './_helpers/card-regression-session'
 import { confirmTurns } from './_helpers/classic-fl'
@@ -17,9 +18,10 @@ const SUNDAY_WORKER = 'CWM048_SundayWorker'
 const sessions: GameSession[] = []
 afterEach(() => sessions.splice(0).forEach((session) => session.dispose()))
 
-function setup(round: number, configure: (state: GameState) => void) {
+function setup(round: number, configure: (state: GameState) => void, options?: InitialStateOptions) {
   const session = createWorkSession({
     seed: 9101,
+    options,
     configure: (state) => {
       state.round = round
       const cultIdx = state.roundActionOrder.indexOf('cultivation')
@@ -192,6 +194,85 @@ describe('classic WM plows (CWM091, CWM105, CWM109) session', () => {
     const finalResp = session.commitSelectionChoice(0, { crops: [{ row: 0, col: 2, crop: 'grain' }] })
     expect(finalResp.ok, finalResp.error).toBe(true)
     expect(finalResp.state.players[0]!.fields).toHaveLength(3)
+  })
+
+  const fieldsExcept = (...free: string[]) => [0, 1, 2].flatMap((row) => [0, 1, 2, 3, 4].map((col) => ({ row, col, stacks: [] })))
+    .filter(({ row, col }) => !(col === 0 && row > 0) && !free.includes(`${row}-${col}`))
+
+  it('CWM109_SteelPlow does not open Farmland or the plow branch of Cultivation without a space to plow', () => {
+    const session = setup(5, (state) => {
+      const p0 = state.players[0]!
+      p0.minorPlayed = [STEEL_PLOW]
+      p0.fields = fieldsExcept()
+      p0.resources.grain = 1
+    })
+
+    const farmland = session.takeAction(0, 'farmland')
+    expect(farmland.ok).toBe(false)
+    expect(farmland.state.players[0]!.cardStates[STEEL_PLOW]?.flagged).toBeFalsy()
+
+    const cultivation = session.takeAction(0, 'cultivation')
+    expect(cultivation.ok, cultivation.error).toBe(true)
+    expect(sessionOptions(cultivation).some((o) => o.value.includes('plow'))).toBe(false)
+  })
+
+  it('CWM109_SteelPlow is not offered after CWM074_Donkey plowed the last space', () => {
+    const session = setup(1, (state) => {
+      const p0 = state.players[0]!
+      p0.minorPlayed = [STEEL_PLOW, DONKEY]
+      p0.fields = fieldsExcept('0-4')
+    })
+
+    const donkey = sessionOptions(session.takeAction(0, 'farmland')).find((o) => o.value !== '__skip__')!
+    session.resolveChoice(0, donkey.value)
+    const done = session.commitSelectionChoice(0, { tile: { row: 0, col: 4 } })
+    expect(done.ok, done.error).toBe(true)
+    expect(done.interaction.stateId).not.toBe('engine-blocked')
+    expect(sessionOptions(done).some((o) => o.labelKey === `cards.${STEEL_PLOW}.name`)).toBe(false)
+    expect(done.state.players[0]!.fields).toHaveLength(13)
+    expect(done.state.players[0]!.cardStates[STEEL_PLOW]?.flagged).toBeFalsy()
+  })
+
+  it('CWM109_SteelPlow stays offered when CWM074_Donkey took the last food of a winter plow, so an exchange can pay for it', () => {
+    const session = setup(1, (state) => {
+      const p0 = state.players[0]!
+      state.throughTheSeasons = { startSeason: 'winter', currentSeason: 'winter' } as never
+      p0.minorPlayed = [STEEL_PLOW, DONKEY]
+      Object.assign(p0.resources, { food: 1, grain: 1 })
+    }, { enableThroughTheSeasons: true })
+
+    const donkey = sessionOptions(session.takeAction(0, 'farmland')).find((o) => o.value !== '__skip__')!
+    session.resolveChoice(0, donkey.value)
+    const offer = session.commitSelectionChoice(0, { tile: { row: 0, col: 2 } })
+    expect(offer.state.players[0]!.resources.food).toBe(0)
+    expect(sessionOptions(offer).some((o) => o.labelKey === `cards.${STEEL_PLOW}.name`)).toBe(true)
+
+    const grain = sessionOptions(session.takeAnytimeAction(0, 'exchange')).find((o) => o.sourceCard === '__basic__')!
+    const paid = session.resolveChoice(0, grain.value)
+    expect(paid.state.players[0]!.resources.food).toBe(1)
+    const steel = sessionOptions(paid).find((o) => o.labelKey === `cards.${STEEL_PLOW}.name`)!
+    session.resolveChoice(0, steel.value)
+    const done = session.commitSelectionChoice(0, { tile: { row: 0, col: 3 } })
+    expect(done.ok, done.error).toBe(true)
+    expect(done.state.players[0]!.fields).toHaveLength(2)
+    expect(done.state.players[0]!.resources.food).toBe(0)
+    expect(done.state.players[0]!.cardStates[STEEL_PLOW]?.flagged).toBe(true)
+  })
+
+  it('CWM109_SteelPlow is spent once even when the only space left is plowed', () => {
+    const session = setup(5, (state) => {
+      const p0 = state.players[0]!
+      p0.minorPlayed = [STEEL_PLOW]
+      p0.fields = fieldsExcept('0-4')
+    })
+
+    const steel = sessionOptions(session.takeAction(0, 'farmland')).find((o) => o.labelKey === `cards.${STEEL_PLOW}.name`)!
+    session.resolveChoice(0, steel.value)
+    const done = session.commitSelectionChoice(0, { tile: { row: 0, col: 4 } })
+    expect(done.ok, done.error).toBe(true)
+    expect(done.interaction.stateId).not.toBe('engine-blocked')
+    expect(done.state.players[0]!.fields).toHaveLength(13)
+    expect(done.state.players[0]!.cardStates[STEEL_PLOW]?.flagged).toBe(true)
   })
 
   it('keeps multiple "instead of 1" plows mutually exclusive via XOR while allowing an "additional" plow (CWM074_Donkey) to stack', () => {
