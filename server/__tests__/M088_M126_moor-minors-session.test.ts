@@ -329,7 +329,7 @@ describe('Moor Batch 1 counter and phase-listener minors', () => {
     expect(session.undoStep().interaction).toEqual(parent.interaction)
   })
 
-  it('blocks an Emissary payment after a nested Cooperative Store exchange spends the selected good', () => {
+  it('disables only the spent Emissary payment after a nested Cooperative Store exchange', () => {
     const { session, player } = setup([COOPERATIVE])
     player.occupationPlayed.push('D124_Emissary')
     player.resources = { ...player.resources, wood: 1, clay: 2, reed: 0, stone: 0, food: 5 }
@@ -347,18 +347,26 @@ describe('Moor Batch 1 counter and phase-listener minors', () => {
     const resumed = session.resolveChoice(0, tradeOption(store, 'wood', 'clay').value)
     expect(resumed.ok).toBe(true)
     if (resumed.interaction.stateId !== 'wait' || outer.stateId !== 'wait') throw new Error('expected Emissary choice')
-    expect(resumed.interaction.request).toEqual(outer.request)
+    if (outer.request.kind !== 'choice') throw new Error('expected Emissary choices')
+    expect(resumed.interaction.request).toEqual({
+      ...outer.request,
+      options: outer.request.options.map(option => option.value === wood.value
+        ? { ...option, disabled: true, disabledReasonKey: 'ui.interactionTriggerUnavailable' }
+        : option),
+    })
     expect(resumed.state.players[0]!.resources).toMatchObject({ wood: 0, clay: 3, stone: 0 })
     expect(usage(resumed.state.players[0]!, COOPERATIVE)).toBe(0)
     const before = JSON.stringify(resumed.state)
-    const blocked = session.resolveChoice(0, wood.value)
-    expect(blocked.ok, blocked.error).toBe(true)
-    expect(blocked.interaction).toMatchObject({
-      stateId: 'wait', request: { kind: 'engine-blocked', actionId: 'pay' }, anytimeActions: [],
-    })
-    expect(blocked.interaction.allowedCommands).toContain('undoAction')
-    expect(JSON.stringify(blocked.state)).toBe(before)
-    expect(getCardStack(blocked.state.players[0]!, 'D124_Emissary')).toEqual([])
+    const rejected = session.resolveChoice(0, wood.value)
+    expect(rejected.ok).toBe(false)
+    expect(rejected.interaction.request).toEqual(resumed.interaction.request)
+    expect(rejected.interaction.allowedCommands).toContain('undoAction')
+    expect(JSON.stringify(rejected.state)).toBe(before)
+    expect(getCardStack(rejected.state.players[0]!, 'D124_Emissary')).toEqual([])
+    const paid = session.resolveChoice(0, tradeOption(resumed, 'clay', 'stone').value)
+    expect(paid.ok, paid.error).toBe(true)
+    expect(paid.state.players[0]!.resources).toMatchObject({ wood: 0, clay: 2, stone: 1 })
+    expect(getCardStack(paid.state.players[0]!, 'D124_Emissary')).toEqual(['clay'])
     expect(session.undoAction().ok).toBe(true)
     expect(session.state.players[0]!.resources).toMatchObject({ wood: 1, clay: 2, stone: 0 })
     expect(usage(session.state.players[0]!, COOPERATIVE)).toBe(1)
