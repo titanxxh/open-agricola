@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { PlayerState } from '../../shared/contract/types'
 import { irrigationVariants } from './_helpers/irrigation-fixtures'
 import {
-  at, canPlayFromHand, changedGoods, cutTrees, disposeIrrigationSessions, expectOffer, irrigationGame, restored, tree,
+  at, canPlayFromHand, changedGoods, cutTrees, disposeIrrigationSessions, exchangesBy, expectOffer, irrigationGame, restored, tree,
 } from './_helpers/irrigation-card-session'
 import { offers, pick, skip } from './_helpers/single-card-session'
 
@@ -28,6 +28,7 @@ describe.each(irrigationVariants)('W097 Hardwood Trade: %s', (_name, options) =>
     const copy = restored(session)
     expect(pick(session, offered, { gained: { reed: 1, stone: 1 } }).interaction.stateId).toBe('idle')
     expect(gained()).toEqual({ reed: 1, stone: 1 })
+    expect(exchangesBy(session, CARD_ID)).toEqual([[{ wood: 4 }, { reed: 1, stone: 1 }]])
     const copied = changedGoods(copy)
     pick(copy, copy.getState(), { gained: { wood: 1, clay: 1 } })
     expect(copied()).toEqual({ wood: -3, clay: 1 })

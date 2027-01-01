@@ -4,7 +4,7 @@ import type { GameState, PlayerState } from '../../shared/contract/types'
 import { irrigationVariants } from './_helpers/irrigation-fixtures'
 import { revealRoundSpaces } from './_helpers/session-fixtures'
 import {
-  changedGoods, disposeIrrigationSessions, expectOffer, expectSameAfterUndoAndRestore, expectTurnEnd, farmer, irrigationGame,
+  changedGoods, disposeIrrigationSessions, exchangesBy, expectOffer, expectSameAfterUndoAndRestore, expectTurnEnd, farmer, irrigationGame,
 } from './_helpers/irrigation-card-session'
 import { accept, bake, offers, pick, skip } from './_helpers/single-card-session'
 
@@ -29,6 +29,7 @@ describe.each(irrigationVariants)('W133 Roadside Stand: %s', (_name, options) =>
       expect(offers(offered).filter(({ paid }) => paid).map(({ paid, gained }) => [paid, gained])).toEqual([[{ grain: 1 }, { cider: 1 }], [{ vegetable: 1 }, { cider: 1 }]])
       expectTurnEnd(pick(entry, offered, { paid: { [crop]: 1 } }))
       expect(farmer(entry).resources).toMatchObject({ ...left, cider: 2, food: 22 })
+      expect(exchangesBy(entry, CARD_ID)).toEqual([[{ [crop]: 1 }, { cider: 1 }]])
     })
   })
 

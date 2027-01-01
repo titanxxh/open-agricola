@@ -3,7 +3,7 @@ import type { ActionFlow, FruitTree } from '../../contract/types'
 import { isFullGrown } from '../../domain/fruit-trees'
 import type { CardListenerRegistration } from '../card-listeners'
 import { getCutFruitTrees } from '../helpers/fruit-tree-events'
-import { payGainFlow } from '../helpers/pay-gain-node'
+import { exchangeLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'W097_HardwoodTrade'
@@ -13,7 +13,7 @@ const PAIRS = RESOURCES.flatMap((first, index) => RESOURCES.slice(index + 1).map
 const trade = ({ wood }: FruitTree): ActionFlow => ({
   type: 'xor',
   optional: true,
-  children: PAIRS.map(gain => ({ ...payGainFlow({ cardId: CARD_ID, cost: { wood }, gain }), optional: false })),
+  children: PAIRS.map(pair => exchangeLeaf(CARD_ID, { wood }, pair)),
 })
 
 const listener: CardListenerRegistration = {

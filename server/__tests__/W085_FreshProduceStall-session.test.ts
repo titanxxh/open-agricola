@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { PlayerState } from '../../shared/contract/types'
 import { enterHarvestRound, irrigationVariants } from './_helpers/irrigation-fixtures'
 import {
-  changedGoods, disposeIrrigationSessions, expectOffer, irrigationGame, restored,
+  changedGoods, disposeIrrigationSessions, exchangesBy, expectOffer, irrigationGame, restored,
 } from './_helpers/irrigation-card-session'
 import { accept, offers, ok, pick, skip } from './_helpers/single-card-session'
 
@@ -34,6 +34,7 @@ describe.each(irrigationVariants)('W085 Fresh Produce Stall: %s', (_name, option
       const working = pick(entry, entry.getState(), { paid, gained })
       expect(working.interaction.stateId).toBe('idle')
       expect(working.state).toMatchObject({ round: 3, roundPhase: 'work' })
+      expect(exchangesBy(entry, CARD_ID)).toEqual([[paid, gained]])
     }
     expect([change(), copied()]).toEqual([traded, traded])
   })

@@ -1,6 +1,6 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration } from '../card-listeners'
-import { payGainFlow } from '../helpers/pay-gain-node'
+import { exchangeLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'W133_RoadsideStand'
@@ -13,10 +13,9 @@ const listener: CardListenerRegistration = {
   actions: ['bake-bread'],
   requiresTrueAction: true,
   handler: ({ player }) => {
-    const children = CROPS.filter(crop => player.resources[crop] > 0)
-      .map(crop => payGainFlow({ cardId: CARD_ID, cost: { [crop]: 1 }, gain: { cider: 1 } }))
+    const children = CROPS.filter(crop => player.resources[crop] > 0).map(crop => exchangeLeaf(CARD_ID, { [crop]: 1 }, { cider: 1 }))
     if (children.length === 0) return
-    return { sourceCard: CARD_ID, flow: children.length === 1 ? children[0]! : { type: 'xor', optional: true, children } }
+    return { sourceCard: CARD_ID, flow: { ...(children.length === 1 ? children[0]! : { type: 'xor', children }), optional: true } }
   },
 }
 
