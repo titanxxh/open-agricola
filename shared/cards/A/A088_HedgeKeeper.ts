@@ -12,18 +12,23 @@ const cardImpl = {
     cardIds: [CARD_ID],
     actions: ['fence'],
     phases: ['computeCosts'],
-    fenceCostVariesBy: 'nothing',
+    fenceCostVariesBy: 'count',
     requiresTrueAction: true,
-    handler: () => ({
-      trades: [{
-        from: {},
-        to: { wood: 1 },
-        max: FREE_FENCES,
-        scope: 'action',
-        source: CARD_ID,
-        sourceId: CARD_ID,
-      }],
-    }),
+    handler: ({ params }) => {
+      const edges = params?.newFenceEdges
+      const free = Array.isArray(edges) ? Math.min(edges.length, FREE_FENCES) : 0
+      if (!free) return
+      return {
+        trades: [{
+          from: {},
+          to: { wood: 1 },
+          max: free,
+          scope: 'action',
+          source: CARD_ID,
+          sourceId: CARD_ID,
+        }],
+      }
+    },
   }],
 } satisfies CardImpl
 

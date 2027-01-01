@@ -593,6 +593,9 @@ const collectActionAdjustments = (
   player: PlayerState,
 ): ActionAdjustments => {
   const params = scenario.params
+    ?? (scenario.kind === 'fencing'
+      ? { newFenceEdges: Array.from({ length: scenario.units ?? 1 }, (_, i) => `H-0-${i}`), newPalisadeEdges: [] }
+      : undefined)
     ?? (scenario.kind === 'renovation' && scenario.targetHouseType
       ? { selectedOption: scenario.targetHouseType }
       : undefined)

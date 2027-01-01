@@ -3,7 +3,7 @@ import type { CardListenerRegistration, CardListenerContext } from '../card-list
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
-import { getCardPrimaryType } from '../helpers/card-type'
+import { cardCountsAs } from '../helpers/card-type'
 
 const CARD_ID = 'E165_MasterHuntsman'
 
@@ -15,7 +15,7 @@ const majorImprovementListener: CardListenerRegistration = {
   handler: (context: CardListenerContext): ActionHookResult | void => {
     const choice = context.choice
     const cardId = choice?.replace(/^major:/, '').replace(/^minor:/, '')
-    if (!cardId || getCardPrimaryType(cardId, context.player) !== 'major') return
+    if (!cardId || !cardCountsAs(cardId, 'major', context.player)) return
     return { flow: gainLeaf(CARD_ID, { boar: 1 }), sourceCard: CARD_ID }
   },
 }

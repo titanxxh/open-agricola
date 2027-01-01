@@ -87,3 +87,14 @@ describe('B030 Wood Palisades parity', () => {
     expect(response.state.players[0]!.fenceSegments).toHaveLength(0)
   })
 })
+
+it('Hedge Keeper discounts only the two ordinary fences of a mixed enclosure', () => {
+  const session = setup(6)
+  const state = session.getState().state
+  state.players[0]!.occupationPlayed = ['A088_HedgeKeeper']
+  session.loadState(state)
+  const result = fence(session)
+  expect(result.ok, result.error).toBe(true)
+  expect(result.state.players[0]!.resources.wood).toBe(2)
+  session.dispose()
+})
