@@ -1,9 +1,9 @@
 import { defineMinorCard } from '../card-source'
-import { hasCollectableResources } from '../../actions/effects/collect'
-import type { ActionFlow, ActionSpace, GameState } from '../../contract/types'
+import type { ActionFlow } from '../../contract/types'
 import { getMillLevel } from '../../domain/mills'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import { getActionCanalOperations } from '../helpers/canal-events'
+import { spaceEffectsFlow } from '../helpers/space-effects'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'W059_WaterWheel'
@@ -15,16 +15,6 @@ const millsGivenTheirFourthCanal = (context: CardListenerContext): string[] =>
     .map(({ cardId }) => cardId)
     .filter(cardId => getMillLevel(before, cardId) < ALL_SIDES && getMillLevel(after, cardId) === ALL_SIDES))
 
-const effectsOn = (state: GameState, space: ActionSpace, flow: ActionFlow): ActionFlow[] => {
-  if (flow.type === 'leaf') {
-    const actionContext = { targetSpaceId: space.id, purchaseActionCardId: space.id, ...flow.actionContext }
-    if (flow.actionId === 'collect' && !hasCollectableResources({ state, actionContext })) return []
-    return [{ ...flow, sourceCard: CARD_ID, actionContext }]
-  }
-  const children = flow.children.flatMap(child => effectsOn(state, space, child))
-  return children.length > 1 ? [{ ...flow, children }] : children
-}
-
 const listener: CardListenerRegistration = {
   id: 'W059-water-wheel-immediately-after-canals',
   cardIds: [CARD_ID],
@@ -34,9 +24,8 @@ const listener: CardListenerRegistration = {
     const { state } = context
     const completed = new Set(millsGivenTheirFourthCanal(context))
     const effects = state.actionSpaces.flatMap((space): ActionFlow[] => {
-      if (!space.flow || !space.coveredBy || !completed.has(space.coveredBy)) return []
-      const flow = JSON.parse(JSON.stringify(space.flow)) as ActionFlow
-      return effectsOn(state, space, flow).map(effect => ({ ...effect, choiceLabelKey: space.nameKey }))
+      const effect = space.coveredBy && completed.has(space.coveredBy) ? spaceEffectsFlow(CARD_ID, state, space.id) : undefined
+      return effect ? [{ ...effect, choiceLabelKey: space.nameKey }] : []
     })
     if (effects.length === 0) return
     return {

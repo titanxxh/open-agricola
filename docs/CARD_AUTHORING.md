@@ -226,7 +226,7 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 ### 4.7 Once per turn, round or harvest
 
 - **Once per Turn:** `isUsedThisTurn` / `markUsedThisTurnLeaf` from `helpers/turn-token.ts` (`A074_StableTree`).
-- **Once per round:** there is no helper. Return a `set-flag` `special-effect` leaf, check `isCardFlagged` in the handler, and reset it from `onRoundStart` (`D122_ClayCarrier`, `C143_StoneBuyer`). Other `special-effect` kinds are `set-extra-data`, `increment-extra-data`, `set-counter` and `increment-counter`.
+- **Once per round:** check `isUsedThisRound` and return `markUsedThisRoundLeaf` from `helpers/round-token.ts` with the effect; the record holds the round number, so it needs no reset (`W023_HouseBrew`, `W076_ConveyorChute`). Other `special-effect` kinds are `set-extra-data`, `increment-extra-data`, `set-counter` and `increment-counter`.
 - **Once per harvest exchange:** `createSingleHarvestExchange` in `helpers/stage-effects.ts` (`B101_FurnitureCarpenter`).
 - Test: `D122_ClayCarrier-session.test.ts`.
 
@@ -316,7 +316,7 @@ Tests: `A123_FrameBuilder-construct-session.test.ts`, `E60_WorkingGloves-session
 
 ### 4.15 Granting an action
 
-A card grants a rule action by returning that action's leaf: `plow`, `sow`, `construct`, `stables`, `fence`, `renovate-house`, `family-growth`, `bake-bread`, `improvement` or `occupation`, and in an Irrigation game `build-canals`, `plant-fruit-trees`, `grow-fruit-trees`, `cut-fruit-trees` or `press-fruit`. The leaf runs that action only; it does not use the Action Space that normally offers it ([actions: effects and internal actions](architecture/actions.md#effects-and-internal-actions)). For all effects of one Action Space without a use of it, return a copy of its `flow` whose leaves carry `targetSpaceId` and `purchaseActionCardId` (`W059_WaterWheel`).
+A card grants a rule action by returning that action's leaf: `plow`, `sow`, `construct`, `stables`, `fence`, `renovate-house`, `family-growth`, `bake-bread`, `improvement` or `occupation`, and in an Irrigation game `build-canals`, `plant-fruit-trees`, `grow-fruit-trees`, `cut-fruit-trees` or `press-fruit`. The leaf runs that action only; it does not use the Action Space that normally offers it ([actions: effects and internal actions](architecture/actions.md#effects-and-internal-actions)). For all effects of one Action Space without a use of it, return `spaceEffectsFlow` from `helpers/space-effects.ts` (`W059_WaterWheel`, `W030_WaterYoke`).
 
 Check each branch with the same `actionId`, `params` and `actionContext` as its leaf. The helper's `cardId` is the leaf's `sourceCard`. See [card helpers](architecture/cards.md#helpers-under-sharedcardshelpers).
 
@@ -367,6 +367,8 @@ Pass the same `fencePolicy` to the check and the build. Let the domain validator
 | Which person of the round uses the space | `getSpaceUsePersonPlacementOrdinal` and the other queries in `helpers/round-placement.ts` | `A163_BuildingExpert` |
 | Cards a player has in play, by type or capability | `helpers/card-type.ts` (`collectCardsAs`, `playerHasCardCapability`); counts frozen at the trigger use `helpers/trigger-snapshot.ts` | `B133_VillagePeasant`, `B049_Scales` |
 | Whether a space is a Lessons space | `isLessonsSpaceId` in `helpers/lessons-spaces.ts` | `D171_SeniorTeacher` |
+| Whether a space has a mill on it | `isMillSpace` in `helpers/action-space-categories.ts` | `W072_HopperFloor` |
+| The minor improvement drawn by drinking with a friend | `recordHandBeforeDraw` and `getCardDrawnWithFriend` in `helpers/drink-with-friend.ts` | `W117_ToolLoan` |
 | The card's own counters, flags and data | `helpers/card-state.ts` (`readCardExtraData`, `isCardFlagged`) | `D122_ClayCarrier` |
 | Used and unused farmyard spaces | `getUsedFarmyardTileKeys` in `shared/domain/farmyard-usage.ts`; a card never counts the grid by hand. To place something on an unused space, offer `getUsableFarmyardTilePositions(player)` from the same file, which leaves out spaces that a card locks | `B038_FutureBuildingSite`, `CWM103_Raspberries`, `H118_LandscapeArchitect` |
 | The animals a player has placed, by type | `getAssignedAnimalsByType(player, state)` in `shared/domain/animals.ts`, which includes animals on cards and those another player's card holds for them. `farmyardAnimalCounts` in `helpers/farmyard-animals.ts` leaves out animals on cards that are not part of the farmyard | `B039_Loom` |

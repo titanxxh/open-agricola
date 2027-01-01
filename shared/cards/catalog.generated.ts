@@ -24327,7 +24327,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "food": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24360,7 +24359,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 1,
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24392,7 +24390,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 2
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24441,7 +24438,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "min": 2
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24523,7 +24519,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 2
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24555,7 +24550,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24583,7 +24577,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24830,7 +24823,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "min": 2
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24896,7 +24888,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     },
     "prerequisite": "1 Grain Field or 1 Vegetable Field",
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25191,7 +25182,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "food": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25238,7 +25228,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "prerequisite": "1 Stable",
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25302,7 +25291,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25638,7 +25626,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     },
     "prerequisite": "1 Major Improvement",
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25660,7 +25647,49 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "min": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
+    "exchanges": [
+      {
+        "from": {
+          "fruit": 1
+        },
+        "to": {
+          "sheep": 1
+        },
+        "sourceId": "W092_LocalMarket",
+        "triggers": []
+      },
+      {
+        "from": {
+          "cider": 1
+        },
+        "to": {
+          "vegetable": 1
+        },
+        "sourceId": "W092_LocalMarket",
+        "triggers": []
+      },
+      {
+        "from": {
+          "cider": 1
+        },
+        "to": {
+          "boar": 1
+        },
+        "sourceId": "W092_LocalMarket",
+        "triggers": []
+      },
+      {
+        "from": {
+          "fruit": 1,
+          "cider": 1
+        },
+        "to": {
+          "cattle": 1
+        },
+        "sourceId": "W092_LocalMarket",
+        "triggers": []
+      }
+    ],
     "kind": "minor"
   },
   {
@@ -26050,7 +26079,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -26082,7 +26110,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "food": 2
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -26192,7 +26219,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -26207,7 +26233,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "extraVp": true,
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -26255,7 +26280,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {

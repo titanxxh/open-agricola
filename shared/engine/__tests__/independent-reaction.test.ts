@@ -45,6 +45,7 @@ describe('independent reactions (#2039)', () => {
 describe('record-only reactions', () => {
   it.each<[string, ActionFlow, boolean]>([
     ['a counter update', count, true],
+    ['a private record', { type: 'leaf', actionId: 'special-effect', params: { kind: 'set-private-data', key: 'z', value: 3 } }, true],
     ['several records', { type: 'seq', children: [note, count] }, true],
     ['a record with a gain', { type: 'seq', children: [note, gain({ food: 1 })] }, false],
     ['card storage', { type: 'leaf', actionId: 'store-on-card', params: { food: 1 } }, false],

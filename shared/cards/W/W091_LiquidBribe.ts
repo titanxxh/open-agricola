@@ -1,8 +1,33 @@
 import { defineMinorCard } from '../card-source'
+import type { CardListenerRegistration } from '../card-listeners'
+import { getAccumulationCollection } from '../helpers/event-provenance'
+import { payGainNode } from '../helpers/pay-gain-node'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'W091_LiquidBribe'
+const BUILDING_RESOURCES = ['wood', 'clay', 'reed', 'stone'] as const
+
+const listener: CardListenerRegistration = {
+  id: 'W091-liquid-bribe-after-collect',
+  cardIds: [CARD_ID],
+  phases: ['after'],
+  actions: ['collect'],
+  handler: context => {
+    const taken = getAccumulationCollection(context)?.resources
+    const [type, ...others] = BUILDING_RESOURCES.filter(resource => (taken?.[resource] ?? 0) > 0)
+    if (!type || others.length > 0) return
+    return payGainNode({ cardId: CARD_ID, cost: { cider: 1 }, gain: { [type]: 2 } })
+  },
+}
+
+const cardImpl = {
+  listeners: [listener],
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const W091_LiquidBribe = defineMinorCard({
   meta: {
-    id: "W091_LiquidBribe",
+    id: CARD_ID,
     name: "Liquid Bribe",
     deck: "W",
     number: 91,
@@ -11,6 +36,8 @@ export const W091_LiquidBribe = defineMinorCard({
     cost: { food: 1 },
     prerequisite: "1 Major Improvement",
     requiresIrrigation: true,
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const W091_LiquidBribe_impl = W091_LiquidBribe.impl

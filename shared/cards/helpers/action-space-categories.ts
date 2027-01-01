@@ -32,6 +32,8 @@ export const isWoodAccumulationSpace = (
   space: { gainPerRound?: { wood?: number } } | null | undefined,
 ): boolean => (space?.gainPerRound?.wood ?? 0) > 0
 
+export const isMillSpace = (space: Pick<ActionSpace, 'coveredBy'>): boolean => space.coveredBy !== undefined
+
 export const isTravelingPlayersSpaceId = (spaceId: string | null | undefined): boolean =>
   !!spaceId && TRAVELING_PLAYERS_SPACE_ID_SET.has(spaceId)
 
