@@ -2,47 +2,58 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { getCanalEdgesInReach } from '../../shared/domain/canals'
 import { irrigationVariants, playFromHand } from './_helpers/irrigation-fixtures'
 import {
-  changedGoods, disposeIrrigationSessions, expectSameAfterUndoAndRestore, expectTurnEnd, farmer, irrigationGame,
+  canPlayFromHand, changedGoods, disposeIrrigationSessions, expectSameAfterUndoAndRestore, expectTurnEnd, farmer, irrigationGame,
 } from './_helpers/irrigation-card-session'
-import { offers, pick, skip, waiting } from './_helpers/single-card-session'
+import { accept, offers, pick, skip, waiting } from './_helpers/single-card-session'
 
 const CARD_ID = 'W114_FarmHands'
 const CANALS = ['H-1-4', 'H-1-3', 'H-1-2', 'H-1-1', 'V-0-4']
 afterEach(disposeIrrigationSessions)
 
 describe.each(irrigationVariants)('W114 Farm Hands: %s', (_name, options) => {
-  const shop = (food = 3, everywhere = false) => irrigationGame((_state, player) => {
+  const shop = (food = 3, canals: 'none' | 'all but one' | 'all' = 'none') => irrigationGame((_state, player) => {
     player.minorHand = [CARD_ID, '__test_placeholder__']
     player.resources.food = food
-    if (everywhere) player.canals = getCanalEdgesInReach(player, 40)
+    if (canals !== 'none') player.canals = getCanalEdgesInReach(player, 40)
+    if (canals === 'all but one') player.canals!.pop()
   }, options)
 
   it.each([[1, 2], [2, 3], [3, 4]])('positive: %i food pays for up to %i canals', (food, max) => {
     const session = shop()
-    const gained = changedGoods(session)
     expectSameAfterUndoAndRestore(session, () => playFromHand(session, CARD_ID), (entry, offered) => {
-      expect(offers(offered).map(({ paid }) => paid?.food)).toEqual([1, 2, 3, undefined])
-      expect(waiting(pick(entry, offered, { paid: { food } })).request).toMatchObject({ farm: { farmType: 'canal', maxSelections: max } })
+      expect(offers(offered).map(({ paid }) => paid?.food)).toEqual([1, 2, 3])
+      expect(waiting(accept(entry, pick(entry, offered, { paid: { food } }))).request).toMatchObject({ farm: { farmType: 'canal', maxSelections: max } })
       expect(entry.commitSelectionChoice(0, { edges: CANALS.slice(0, max + 1) }).ok).toBe(false)
       expectTurnEnd(entry.commitSelectionChoice(0, { edges: CANALS.slice(0, max) }))
       expect(farmer(entry)).toMatchObject({ canals: CANALS.slice(0, max), resources: { food: 3 - food } })
       expect(farmer(entry, 1).minorHand).toContain(CARD_ID)
     })
-    expect(gained()).toEqual({})
   })
 
-  it('negative: nothing when declined, and no payment without a place for a canal', () => {
-    const declined = shop()
-    expectTurnEnd(skip(declined, playFromHand(declined, CARD_ID)))
-    expect(farmer(declined)).toMatchObject({ canals: [], resources: { food: 3 } })
-    const full = shop(3, true)
+  it('positive: the food is the cost, the canals are optional', () => {
+    const session = shop()
+    const gained = changedGoods(session)
+    expectTurnEnd(skip(session, pick(session, playFromHand(session, CARD_ID), { paid: { food: 1 } })))
+    expect(gained()).toEqual({ food: -1 })
+    expect(farmer(session).canals).toEqual([])
+  })
+
+  it('negative: cannot be played without food', () => {
+    expect(canPlayFromHand(shop(0), CARD_ID)).toBe(false)
+    expect(canPlayFromHand(shop(1), CARD_ID)).toBe(true)
+  })
+
+  it('negative: offers no higher payment that builds no further canal', () => {
+    const last = shop(3, 'all but one')
+    const canals = farmer(last).canals!.length
+    expect(waiting(accept(last, playFromHand(last, CARD_ID))).request).toMatchObject({ farm: { maxSelections: 1 } })
+    const edge = getCanalEdgesInReach(farmer(last), 1).slice(0, 1)
+    expectTurnEnd(last.commitSelectionChoice(0, { edges: edge }))
+    expect(farmer(last)).toMatchObject({ resources: { food: 2 } })
+    expect(farmer(last).canals).toHaveLength(canals + 1)
+
+    const full = shop(3, 'all')
     expectTurnEnd(playFromHand(full, CARD_ID))
-    expect(farmer(full).resources.food).toBe(3)
-  })
-
-  it('negative: offers only what the food pays', () => {
-    const offered = waiting(playFromHand(shop(1), CARD_ID)).request.options ?? []
-    expect(offered.filter(({ disabled, value }) => !disabled && value !== '__skip__')).toHaveLength(1)
-    expectTurnEnd(playFromHand(shop(0), CARD_ID))
+    expect(farmer(full).resources.food).toBe(2)
   })
 })
