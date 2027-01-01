@@ -1333,7 +1333,7 @@ export function engineProceed(
     }
     const actionContext = actionContextForNode(node, int)
     const replaceResult = node.resolvedReplacement
-      ? { ...node.resolvedReplacement, alternatives: [] }
+      ? { ...node.resolvedReplacement, alternatives: node.resolvedReplacement.deferredAlternatives ?? [] }
       : int.hooks.applyComputeReplace({
       ...context,
       ...actionSpaceQueryContext(node),
@@ -1447,6 +1447,9 @@ export function engineProceed(
           int.events.currentAndHeldEvents().length > 0
         const declined = node.beforeAnytimeAvailable === false || continuedWithoutNewEvents
         if (!declined && lacksOnlyPayment(int, executionContext, action) && context.canUseAnytimeAction?.()) {
+          if (replaceResult.alternatives.length) {
+            node.resolvedReplacement = { ...node.resolvedReplacement, deferredAlternatives: replaceResult.alternatives }
+          }
           return { type: 'blocked', nodeId: node.id, actionId: replacedActionId, mandatory: true, alreadySatisfied: true }
         }
         const result = { type: 'ok' as const }

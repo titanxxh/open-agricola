@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, expect, it } from 'vitest'
+import { isCardFlagged } from '../../shared/cards/helpers/card-state'
 import type { GameState } from '../../shared/contract/types'
 import { setWorkersAtHome } from '../../shared/domain/player'
 import type { InitialStateOptions } from '../../shared/session/state-bootstrap'
@@ -56,8 +57,10 @@ describe('classic WM plows (CWM091, CWM105, CWM109) session', () => {
 
     const plow1 = session.resolveChoice(0, ironOption.value)
     assert(plow1.interaction.stateId === 'wait' && plow1.interaction.request.kind === 'farm-select')
+    expect(isCardFlagged(plow1.state.players[0]!, IRON_PLOW)).toBe(false)
     const plow2 = session.commitSelectionChoice(0, { tile: { row: 0, col: 2 } })
     assert(plow2.interaction.stateId === 'wait' && plow2.interaction.request.kind === 'farm-select')
+    expect(isCardFlagged(plow2.state.players[0]!, IRON_PLOW)).toBe(true)
     const afterPlows = session.commitSelectionChoice(0, { tile: { row: 0, col: 3 } })
 
     let sowWait = afterPlows

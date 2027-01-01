@@ -71,6 +71,8 @@ A handoff can also commit events before the host starts. When checking `isAlread
 
 Tests: `shared/engine/__tests__/{engine,engine-flow,tree-selected-branch,restore-regressions,optional-node-context,resolve-choice-continuations,space-use-clone,moor-completion-clone}.test.ts`.
 
+When an already satisfied host needs only payment, its Continue window keeps the unchosen replacement candidates that could not start. The private cursor stores the flows, sources and listener guards in `resolvedReplacement.deferredAlternatives`. Continue checks those candidates against current resources without matching new listeners. A saved decision stays fixed. `retained-replacement.ts` recovers a guarded menu whose only option began with a usage flag if the same producer now starts with the original action. An accepted choice stays in place until the player undoes it.
+
 ## EngineStack
 
 `EngineStack` in `engine-stack.ts` owns `EngineFrame[]`:

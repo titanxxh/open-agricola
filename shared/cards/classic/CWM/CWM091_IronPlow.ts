@@ -57,13 +57,13 @@ const cardImpl = {
             type: 'seq',
             choiceLabelKey: `cards.${CARD_ID}.name`,
             children: [
+              { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
               {
                 type: 'leaf',
                 actionId: 'special-effect',
                 sourceCard: CARD_ID,
                 params: { kind: 'set-flag', flag: true },
               },
-              { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
               { type: 'leaf', actionId: 'plow', sourceCard: CARD_ID },
               { type: 'leaf', actionId: 'sow', sourceCard: CARD_ID, optional: true },
             ],

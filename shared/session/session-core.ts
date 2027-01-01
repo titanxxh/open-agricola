@@ -88,6 +88,7 @@ import { HOST_OWNED_LISTENER_PHASES_KEY, isInjectedAnytimeResult, tagInjectedAny
 import type { EngineFrame, EngineSource, EngineStackCursor, FeedOpportunityBaseline, SubFlowReason } from '../engine/index.ts'
 import { isProtectedActionCancel } from '../engine/protected-action-cancel.ts'
 import { continuationHostIdOf } from '../engine/continuation-host'
+import { restoreFlagFirstReplacement } from '../engine/retained-replacement'
 import { hasNoAnswer, projectUnrejectedTiles, responseOptionsExhausted } from './interaction-command-policy'
 import { interactionRequestChoices, isBlockedHostPending } from '../engine/pending-validation.ts'
 import { pendingEnvelopeFromHostNode, pendingViewFromEnvelope } from '../engine/engine-utils'
@@ -1161,7 +1162,17 @@ export class GameCore {
 
   private restoreBeforeResponseGuards(): void {
     for (const scope of this.provisionalContinuationScopes) {
-      if (!scope.guarded) continue
+      if (!scope.guarded || !scope.canRestoreOnExhaustion || this.state.pendingUndoBoundary || scope.answerable !== undefined) continue
+      const frame = this.engineStack.allFrames().find(candidate => candidate.frameId === scope.frameId)
+      const host = frame?.engine.peekPendingHost()
+      if (frame && host?.type === 'xor') {
+        const space = this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId)
+        const context = this.buildEngineExecutionContext(this.promptOwner(frame, host), space)
+        if (restoreFlagFirstReplacement(frame.engine, scope.hostNodeId, context)) {
+          scope.guarded = false
+          continue
+        }
+      }
       const response = this.reversibleBeforeResponse(scope)
       if (!response) continue
       const { entry, saved } = response
