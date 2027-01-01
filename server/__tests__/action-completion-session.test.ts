@@ -214,18 +214,20 @@ describe('action admission and blocked recovery through public Session commands'
     expect(response.state.actionSpaces.find((space) => space.id === 'forest')!.takenBy).toEqual([])
   })
 
-  it.each(['or', 'xor'] as const)('offers anytime recovery when an offered %s branch becomes unavailable before selection', (type) => {
+  it.each(['or', 'xor'] as const)('rejects stale %s choices after an anytime action and leaves the other branch usable', (type) => {
     const { session } = setup({ type, children: [pay(2), { type: 'leaf', actionId: 'gain', params: { wood: 1 } }] }, 2)
     session.state.players[0]!.occupationPlayed = ['A102_Grocer']
     session.state.players[0]!.cardStates.A102_Grocer = { stack: ['reed', 'wood'] }
     let response = session.takeAction(0, 'forest')
-    const value = response.interaction.request.options![0]!.value
+    const [payment, gain] = response.interaction.request.options!
     response = session.takeAnytimeAction(0, 'A102-grocer-anytime')
-    expect(response.state.players[0]!.resources.food).toBe(1)
-    response = session.resolveChoice(0, value)
     expect(response.ok, response.error).toBe(true)
-    response = assertContinueLocked(session)
-    expect(response.state.players[0]!.resources).toMatchObject({ food: 1, wood: 1 })
+    expect(response.interaction.request.options).toMatchObject([{ value: payment!.value, disabled: true }, { value: gain!.value }])
+    assertRejectedUnchanged(session, () => session.resolveChoice(0, payment!.value))
+    expect(session.state.players[0]!.resources).toMatchObject({ food: 1, wood: 1 })
+    response = session.resolveChoice(0, gain!.value)
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources).toMatchObject({ food: 1, wood: 2 })
     response = session.undoAction(0)
     expect(response.state.players[0]!.resources).toMatchObject({ food: 2, wood: 0 })
     expect(response.state.players[0]!.cardStates.A102_Grocer?.stack).toEqual(['reed', 'wood'])

@@ -333,7 +333,7 @@ describe('D159_ReedSeller sells the reed an open prompt needs', () => {
     })
   })
 
-  describe('at the window before an unpayable step', () => {
+  describe('at the window before an unpayable step restored from a legacy branch menu', () => {
     const windowSession = (occupations: string[] = []) => {
       const session = saleSession(owner => {
         owner.occupationPlayed = [DOCKWORKER, ...occupations]
@@ -341,7 +341,9 @@ describe('D159_ReedSeller sells the reed an open prompt needs', () => {
         stock(owner, { wood: 7, reed: 2 })
       })
       ok(session.takeAction(0, 'farm-expansion'))
-      trade(session, 'wood → 1 clay')
+      const legacyMenu = session.createSessionPrivateCursor()
+      expect(enabled(trade(session, 'wood → 1 clay'))).not.toContain('seq-construct-1')
+      session.restoreSessionPrivateCursor(legacyMenu)
       expect(waiting(ok(session.resolveChoice(0, 'seq-construct-1'))).promptKey).toBe('ui.interactionBeforeAnytime')
       return session
     }
