@@ -1,6 +1,6 @@
 import { defineOccupationCard } from '../card-source'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
-import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
+import type { ActionHookResult } from '../../actions/hooks'
 import type { Resource } from '../../contract/types'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
@@ -30,23 +30,8 @@ const masterWorkmanBeforeListener: CardListenerRegistration = {
   },
 }
 
-const masterWorkmanIsDoableListener: CardListenerRegistration = {
-  id: 'A126-master-workman-isdoable',
-  cardIds: [CARD_ID],
-  globalQuery: true,
-  phases: ['isDoable' as ActionHookPhase],
-  handler: (context: CardListenerContext): ActionHookResult | void => {
-    if (context.doable) return
-    if (context.actionContext?.skipBeforeTriggers === true) return
-    if (context.sourceCard === CARD_ID) return
-    const resource = getRoundResource(context)
-    if (!resource) return
-    return { doable: true }
-  },
-}
-
 const cardImpl = {
-  listeners: [masterWorkmanBeforeListener, masterWorkmanIsDoableListener],
+  listeners: [masterWorkmanBeforeListener],
   reaches: [] as readonly string[],
 } satisfies CardImpl
 
