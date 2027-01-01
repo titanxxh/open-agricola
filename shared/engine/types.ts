@@ -68,6 +68,7 @@ export type PendingSyntheticKind =
 export type PendingEnvelope = {
   hostNodeId: string
   refreshAfterAnytime?: true
+  alreadySatisfied?: true
   request: InteractionRequest
   choices?: ActionChoiceOption[]
   promptKey?: PromptKey

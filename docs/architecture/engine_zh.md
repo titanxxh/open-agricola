@@ -45,7 +45,7 @@ shared/engine/
 - leaf 返回的每个请求都会打开 pending envelope，其选项来自 `interactionRequestChoices()`；提交后才执行完成反应。`InteractionRequest` 是协议形状，不是节点。
 - 注入的 anytime 序列完成后，引擎标记被打断的 pending envelope。下次回到该宿主时，Session 把 `afterAnytime` 传给行动的 `projectInteractionRequest`，只传一次。读取与撤销保留已发出的提示。投影按有效玩家的当前状态和已存输入推导选项、上限与目标，保留先前的回答、隐藏信息和随机结果。校验也需要新目标时用 `actionContextWrite`。不得重放 `execute` 来刷新提示。
 - `refreshPendingOptions()` 先于该投影执行，处理引擎负责的两类菜单。`getBaseChoiceOptions` 菜单只启用当前付得起的选项，提交的值也必须仍在其中。先付款、后提交的宿主会重新报价：宿主用 `committedChoice` 说明已选目标，引擎重复它的费用 hook 与 `resolveChoice`，再替换未付的价格和延后的结果。只有 `resolveChoice` 仅构建付款、不改状态时，才能声明 `committedChoice`。目标不再可选时，全部付款都禁用，直到撤销或另一次 anytime 行动让它重新可选。测试：`server/__tests__/anytime-stale-resource.test.ts`。
-- anytime 序列结束前，被打断的提示重新成为续行宿主（[ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md)）。`interruptedPrompts()` 列出这些宿主：已开始的行动、必须回答的分支菜单和 before-action anytime 窗口。Session 按恢复后的样子检查每个提示，随后放回原来发出的提示。`hasNoAnswer()` 按启用的选项、目标或物资判断请求；`canStillStart()` 判断农场选择、分支菜单和窗口。测试：`server/__tests__/interrupted-step-recovery-session.test.ts`。
+- anytime 序列结束前，被打断的提示重新成为续行宿主（[ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md)）。`interruptedPrompts()` 列出这些宿主：已开始的行动、必须回答的分支菜单和义务尚未满足的 before-action anytime 窗口。Session 按恢复后的样子检查每个提示，随后放回原来发出的提示。`hasNoAnswer()` 按启用的选项、目标或物资判断请求；`canStillStart()` 判断农场选择、分支菜单和窗口。测试：`server/__tests__/interrupted-step-recovery-session.test.ts`。
 - `before` 反应 leaf 可返回按命名空间和来源组织的 `beforeHostContributions`；引擎通过 `continuationParentHostNodeId` 把它们写入尚未开始的宿主 `actionContext`。没有有效 before 宿主的贡献会失败，同一来源重复贡献时替换原条目。它们随宿主经历 pending、恢复与撤销，嵌套或另行授予的行动不继承它们。
 
 
@@ -71,7 +71,7 @@ shared/engine/
 
 Continue 窗口（[blocked 恢复](hooks_zh.md#当前步骤准入与-blocked-恢复)）的提示会提交当前事务。`EventStore` 保留这些事件，存档与恢复后仍在，所以 Continue 之后 `isAlreadySatisfied` 仍能读到它们。下一次没有打开窗口的提交会释放它们。
 
-交接可能在宿主开始前提交事件。`isAlreadySatisfied` 也读取本宿主 `before` 步骤记录的事件。引擎合并当前事件和保留事件，按事件 ID 去重。因此，响应者拒绝后，原玩家仍保留本次行动已犁的田。
+交接可能在宿主开始前提交事件。`isAlreadySatisfied` 也读取本宿主 `before` 步骤记录的事件。引擎合并当前事件和保留事件，按事件 ID 去重。因此，响应者拒绝后，原玩家仍保留本次行动已犁的田。交接后事务为空，不能据此认定原玩家放弃兑换。标记为 `alreadySatisfied` 的补费窗口沿用正常交接规则。原玩家可撤销自己的兑换。
 
 ## EngineStack
 

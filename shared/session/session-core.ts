@@ -3026,7 +3026,7 @@ export class GameCore {
 
   private undoSeat(): number {
     const top = this.history.at(-1)
-    return top && isBlockedHostPending(this.engineStack.peekPendingView()) ? top.seat : this.waitingSeat()
+    return top && isBlockedHostPending(this.engineStack.peekPendingEnvelope()) ? top.seat : this.waitingSeat()
   }
 
   private sealHistoryOnSeatChange(): void {
@@ -4065,6 +4065,27 @@ export class GameCore {
     return visiblePlayerIndex === toPlayerIndex ? null : { kind: 'direct', fromPlayerIndex: visiblePlayerIndex }
   }
 
+  private handOffChoice(frame: EngineFrame, player: PlayerState, space: ActionSpace): boolean {
+    if (frame.reason === 'stage-hook') return false
+    const pending = frame.engine.peekPendingEnvelope()
+    const owner = this.effectiveOwnerIndexForFrame(frame, pending?.hostNodeId, pending)
+    const deferred = frame.deferredPlayerSwitch
+    const visible = deferred?.confirmed ? deferred.toPlayerIndex : deferred?.fromPlayerIndex ?? frame.ownerPlayerIndex
+    if (owner !== visible) {
+      this.engineStack.setDeferredPlayerSwitch({
+        fromPlayerIndex: visible,
+        toPlayerIndex: owner,
+        returnPlayerStack: deferred?.returnPlayerStack,
+      })
+    }
+    const handoff = frame.deferredPlayerSwitch
+    if (!handoff || handoff.confirmed) return false
+    frame.engine.flushEventTransaction({ actionHooks: this.actionHooks, state: this.state, player, space })
+    this.flushEngineLog()
+    this.startConfirmPlayerSwitch(handoff.fromPlayerIndex, handoff.toPlayerIndex)
+    return true
+  }
+
   private handOffStagePrompt(frame: EngineFrame, player: PlayerState, space: ActionSpace): boolean {
     if (frame.reason !== 'stage-hook') return false
     const toPlayerIndex = this.effectiveOwnerIndexForFrame(
@@ -4155,7 +4176,9 @@ export class GameCore {
       if (step.type === 'blocked' && step.mandatory === true) {
         if (!step.alreadySatisfied && !this.rehearsalTrace &&
           this.markProvisionalHostBlocked(frame, step.continuationHostId ?? step.nodeId)) return
-        if ((step.alreadySatisfied || this.canUseAnytimeAction(player)) && frame.engine.offerBeforeAnytimeWindow(step.nodeId)) {
+        if ((step.alreadySatisfied || this.canUseAnytimeAction(player)) &&
+          frame.engine.offerBeforeAnytimeWindow(step.nodeId, step.alreadySatisfied)) {
+          if (step.alreadySatisfied && this.handOffChoice(frame, player, space)) return
           frame.engine.flushEventTransaction({ actionHooks: this.actionHooks, state: this.state, player, space })
           this.flushEngineLog()
           return
@@ -4285,31 +4308,7 @@ export class GameCore {
         if (hostRequestKind === 'animal-reorg') {
           return
         }
-        if (frame.reason !== 'stage-hook') {
-          const choiceOwnerIndex = this.effectiveOwnerIndexForFrame(
-            frame,
-            pendingCursor?.hostNodeId,
-            pendingView,
-          )
-          const visiblePlayerIndex = frame.deferredPlayerSwitch?.confirmed
-            ? frame.deferredPlayerSwitch.toPlayerIndex
-            : frame.deferredPlayerSwitch?.fromPlayerIndex ?? frame.ownerPlayerIndex
-          if (choiceOwnerIndex !== visiblePlayerIndex) {
-            const returnPlayerStack = frame.deferredPlayerSwitch?.returnPlayerStack
-            this.engineStack.setDeferredPlayerSwitch({
-              fromPlayerIndex: visiblePlayerIndex,
-              toPlayerIndex: choiceOwnerIndex,
-              returnPlayerStack,
-            })
-          }
-          if (frame.deferredPlayerSwitch && !frame.deferredPlayerSwitch.confirmed) {
-            const { fromPlayerIndex, toPlayerIndex } = frame.deferredPlayerSwitch
-            frame.engine.flushEventTransaction({ actionHooks: this.actionHooks, state: this.state, player, space })
-            this.flushEngineLog()
-            this.startConfirmPlayerSwitch(fromPlayerIndex, toPlayerIndex)
-            return
-          }
-        }
+        if (this.handOffChoice(frame, player, space)) return
         const selectionPrompt = hostRequestKind === 'farm-select' ||
           hostRequestKind === 'selection' ||
           !!this.isSelectionPromptKey(pendingView?.promptKey)

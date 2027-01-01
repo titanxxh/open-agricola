@@ -38,6 +38,7 @@ const waitsOnBlockedHost = (cursor: Json): boolean => framesOf(cursor).some(fram
   pendingEnvelopes(frame).some(pending => isBlockedHostPending({
     request: isRecord(pending.request) ? pending.request : {},
     syntheticKind: pending.syntheticKind,
+    alreadySatisfied: pending.alreadySatisfied,
   })))
 
 const clearCursor = (cursor: Json, historyKey: 'undoHistory' | 'history'): boolean => {
