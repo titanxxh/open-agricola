@@ -1,8 +1,23 @@
 import { defineMinorCard } from '../card-source'
+import { CROPS } from '../../contract/field-crops'
+import { gainLeaf } from '../helpers/pay-gain-node'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'W086_MerchantsCrate'
+
+const GOODS = ['wood', 'clay', 'reed', 'stone', ...CROPS] as const
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: () => ({ type: 'xor', children: GOODS.map(good => gainLeaf(CARD_ID, { [good]: 1 })) }),
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const W086_MerchantsCrate = defineMinorCard({
   meta: {
-    id: "W086_MerchantsCrate",
+    id: CARD_ID,
     name: "Merchant's Crate",
     deck: "W",
     number: 86,
@@ -11,6 +26,8 @@ export const W086_MerchantsCrate = defineMinorCard({
     cost: { cider: 1 },
     vp: 1,
     requiresIrrigation: true,
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const W086_MerchantsCrate_impl = W086_MerchantsCrate.impl

@@ -1,8 +1,26 @@
 import { defineMinorCard } from '../card-source'
+import { countTileWater } from '../../domain/canals'
+import { getFarmyardFields } from '../helpers/card-field'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'W120_WaterMeadows'
+
+const MIN_WATER = 3
+const MAX_SCORE = 3
+
+const cardImpl = {
+  prerequisiteCheck: player => getFarmyardFields(player).length >= 2,
+  effect: {
+    id: CARD_ID,
+    computeBonusScore: (_state, player) =>
+      Math.min(getFarmyardFields(player).filter(field => countTileWater(player, field) >= MIN_WATER).length, MAX_SCORE),
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const W120_WaterMeadows = defineMinorCard({
   meta: {
-    id: "W120_WaterMeadows",
+    id: CARD_ID,
     name: "Water Meadows",
     deck: "W",
     number: 120,
@@ -12,6 +30,8 @@ export const W120_WaterMeadows = defineMinorCard({
     extraVp: true,
     prerequisite: "2 Field tiles",
     requiresIrrigation: true,
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const W120_WaterMeadows_impl = W120_WaterMeadows.impl
