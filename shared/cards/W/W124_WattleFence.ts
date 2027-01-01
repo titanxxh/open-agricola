@@ -1,8 +1,29 @@
 import { defineMinorCard } from '../card-source'
+import type { PlayerState } from '../../contract/types'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'W124_WattleFence'
+
+const countTrees = ({ fruitTrees = [] }: Readonly<PlayerState>) => fruitTrees.length
+
+const cardImpl = {
+  effect: { id: CARD_ID, getRuleContributions: player => ({ freeFencesPerBuildAction: countTrees(player) }) },
+  listeners: [{
+    id: 'W124-wattle-fence-discount',
+    cardIds: [CARD_ID],
+    actions: ['fence'],
+    phases: ['computeCosts'],
+    fenceCostVariesBy: 'nothing',
+    handler: ({ player }) => countTrees(player) === 0 ? undefined : {
+      trades: [{ from: {}, to: { wood: 1 }, max: countTrees(player), scope: 'action', source: CARD_ID, sourceId: CARD_ID }],
+    },
+  }],
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const W124_WattleFence = defineMinorCard({
   meta: {
-    id: "W124_WattleFence",
+    id: CARD_ID,
     name: "Wattle Fence",
     deck: "W",
     number: 124,
@@ -12,6 +33,8 @@ export const W124_WattleFence = defineMinorCard({
     prerequisite: "3 Occupations",
     occupationPrerequisites: { min: 3 },
     requiresIrrigation: true,
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const W124_WattleFence_impl = W124_WattleFence.impl

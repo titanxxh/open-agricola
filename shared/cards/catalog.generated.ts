@@ -24374,7 +24374,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     "extraVp": true,
     "prerequisite": "1 Fruit Tree",
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24420,7 +24419,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "prerequisite": "3 Canal tokens",
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24503,7 +24501,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     "extraVp": true,
     "prerequisite": "Fireplace or Cooking Hearth",
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24669,7 +24666,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24687,7 +24683,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "min": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24720,7 +24715,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24755,7 +24749,7 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "min": 2
     },
     "requiresIrrigation": true,
-    "implemented": false,
+    "placesFutureRoundGoods": true,
     "kind": "minor"
   },
   {
@@ -24839,7 +24833,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     },
     "extraVp": true,
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24855,7 +24848,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24871,7 +24863,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "food": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24903,7 +24894,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "clay": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -24919,7 +24909,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "clay": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25259,7 +25248,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25459,7 +25447,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "food": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25531,7 +25518,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25720,7 +25706,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     },
     "extraVp": true,
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25736,7 +25721,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "reed": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25753,7 +25737,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     },
     "extraVp": true,
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25771,7 +25754,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "min": 3
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25852,7 +25834,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     },
     "vp": 1,
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25870,7 +25851,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     },
     "extraVp": true,
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25900,7 +25880,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 2
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -25914,7 +25893,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     ],
     "cost": {},
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -26046,7 +26024,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     "cost": {},
     "prerequisite": "5 Canal tokens",
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -26188,7 +26165,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "min": 3
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -26250,7 +26226,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     "vp": 1,
     "prerequisite": "1 Major Improvement",
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -26266,7 +26241,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     "prerequisite": "Play in Round 8 or before",
     "maxRound": 8,
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -26311,7 +26285,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     "prerequisite": "Play in Round 11 or before",
     "maxRound": 11,
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -26327,7 +26300,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
       "wood": 1
     },
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
   {
@@ -26344,7 +26316,6 @@ const catalogDeckW: readonly GeneratedCatalogCardDefinition[] = [
     },
     "extraVp": true,
     "requiresIrrigation": true,
-    "implemented": false,
     "kind": "minor"
   },
 ]

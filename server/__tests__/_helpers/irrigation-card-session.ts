@@ -41,6 +41,16 @@ export const changedGoods = (session: GameSession, seat = 0) => {
   }))
 }
 
+export const goodsFrom = (session: GameSession, cardId: string): Partial<Resource>[] => session.state.events.flatMap(event =>
+  event.type === 'resource.moved' && event.sourceCardId === cardId ? [event.resources] : [])
+
+export const workOn = (state: GameState, seat: number, ...spaceIds: string[]): void => {
+  const player = state.players[seat]!
+  spaceIds.forEach((spaceId, index) => {
+    state.actionSpaces.find(({ id }) => id === spaceId)!.takenBy = [{ playerId: player.id, workerId: player.workers[index]!.id }]
+  })
+}
+
 export const buildCanals = (session: GameSession, edges: string[], seat = 0): SessionResponse => {
   expect(waiting(ok(session.takeAction(seat, 'irrigation'))).request).toMatchObject({ kind: 'farm-select', farm: { farmType: 'canal' } })
   return ok(session.commitSelectionChoice(seat, { edges }))
@@ -54,6 +64,11 @@ export const offeredTiles = (response: SessionResponse): FarmTilePosition[] => {
 
 export const pickTiles = (session: GameSession, positions: FarmTilePosition[], seat = 0): SessionResponse =>
   ok(session.commitSelectionChoice(seat, { positions }))
+
+export const cutTrees = (session: GameSession, positions: FarmTilePosition[], seat = 0): SessionResponse => {
+  const response = ok(session.takeAnytimeAction(seat, 'cut-fruit-trees'))
+  return response.interaction.stateId === 'wait' && response.interaction.request.kind === 'selection' ? pickTiles(session, positions, seat) : response
+}
 
 export const expectOffer = (response: SessionResponse, cardId: string): void => {
   const { request } = waiting(ok(response))
@@ -99,6 +114,15 @@ export const expectSameAfterUndoAndRestore = (
   finish(copy, copy.getState())
   finish(session, pending)
   assertUndoRestored(before, session.undoAction())
+}
+
+export const startNextRound = (session: GameSession): SessionResponse => {
+  let response = ok(session.performRoundEnd())
+  while (response.interaction.stateId === 'wait' && response.interaction.request.kind === 'heating') {
+    const { playerIndex, request } = response.interaction
+    response = ok(session.resolveChoice(playerIndex, 'confirm', { fuelUsed: request.required, selections: [] }))
+  }
+  return response
 }
 
 export const emptyHand = (session: GameSession, hand: 'minorHand' | 'occupationHand'): GameSession => {

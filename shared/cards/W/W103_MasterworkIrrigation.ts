@@ -1,8 +1,53 @@
 import { defineMinorCard } from '../card-source'
+import { countTileWater } from '../../domain/canals'
+import { createEventQuery } from '../../events/query'
+import type { CardListenerRegistration } from '../card-listeners'
+import { getFarmyardFields } from '../helpers/card-field'
+import { bonusVpLeaf } from '../helpers/pay-gain-node'
+import { positionKey } from '../../domain/farmyard-geometry'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'W103_MasterworkIrrigation'
+const ALL_SIDES = 4
+
+const listener: CardListenerRegistration = {
+  id: 'W103-masterwork-irrigation-after-sow',
+  cardIds: [CARD_ID],
+  phases: ['after'],
+  actions: ['sow'],
+  handler: ({ player, ownActionEvents, actionEvents }) => {
+    const surrounded = new Set(getFarmyardFields(player).filter(field => countTileWater(player, field) === ALL_SIDES).map(positionKey))
+    const sown = createEventQuery(ownActionEvents ?? actionEvents ?? []).filter('farm.sown').flatMap(({ sows }) => sows)
+      .filter(({ location }) => location.kind === 'field' && location.playerId === player.id && surrounded.has(positionKey(location))).length
+    const amount = Math.min(sown, player.cardStates[CARD_ID]?.counters?.usage ?? 0)
+    if (amount === 0) return
+    return {
+      sourceCard: CARD_ID,
+      flow: {
+        type: 'seq',
+        children: [
+          { type: 'leaf', actionId: 'consume-card-counter', sourceCard: CARD_ID, params: { counter: 'usage', amount: amount } },
+          bonusVpLeaf(CARD_ID, amount),
+        ],
+      },
+    }
+  },
+}
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: () => ({
+      type: 'leaf', actionId: 'special-effect', sourceCard: CARD_ID, params: { kind: 'set-counter', key: 'usage', value: 4 },
+    }),
+  },
+  listeners: [listener],
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const W103_MasterworkIrrigation = defineMinorCard({
   meta: {
-    id: "W103_MasterworkIrrigation",
+    id: CARD_ID,
     name: "Masterwork Irrigation",
     deck: "W",
     number: 103,
@@ -11,6 +56,9 @@ export const W103_MasterworkIrrigation = defineMinorCard({
     cost: { reed: 1, wood: 1 },
     extraVp: true,
     requiresIrrigation: true,
-    implemented: false,
   },
+  presentation: { counters: ['usage'] },
+  impl: cardImpl,
 })
+
+export const W103_MasterworkIrrigation_impl = W103_MasterworkIrrigation.impl
