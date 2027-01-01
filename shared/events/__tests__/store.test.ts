@@ -409,6 +409,39 @@ describe('EventStore', () => {
     expect(store.currentTransactionEvents()).toEqual([])
   })
 
+  it('reads held events before the live transaction until they are released', () => {
+    const state = makeState()
+    const store = new EventStore()
+    store.beginTransaction()
+    const earlier = store.beginFrame()
+    earlier.sink.emit({ type: 'farm.fieldPlowed', newlyUsedTiles: [], fields: [{ playerId: 'p1', row: 0, col: 1 }] })
+    earlier.complete(state)
+    store.hold(store.commitTransaction(state))
+
+    const restored = new EventStore()
+    restored.restore(JSON.parse(JSON.stringify(store.snapshot())))
+    restored.ensureTransaction()
+    const later = restored.beginFrame()
+    later.sink.emit({ type: 'farm.fieldPlowed', newlyUsedTiles: [], fields: [{ playerId: 'p1', row: 0, col: 2 }] })
+    later.complete(state)
+
+    expect(restored.currentTransactionEvents()).toMatchObject([{ fields: [{ col: 2 }] }])
+    expect(restored.currentAndHeldEvents()).toMatchObject([{ fields: [{ col: 1 }] }, { fields: [{ col: 2 }] }])
+
+    restored.releaseHeld()
+
+    expect(restored.currentAndHeldEvents()).toMatchObject([{ fields: [{ col: 2 }] }])
+    expect(restored.snapshot()).not.toHaveProperty('heldEvents')
+  })
+
+  it('validates restored held events', () => {
+    expect(() => new EventStore().restore({
+      inTransaction: false,
+      transactionEvents: [],
+      heldEvents: [{ ...makeEvent(), visibility: 'private' } as GameEvent],
+    })).toThrow(/public/)
+  })
+
   it('validates restored transaction events before commit', () => {
     const store = new EventStore()
 

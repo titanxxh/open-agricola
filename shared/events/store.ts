@@ -20,6 +20,7 @@ export type EventEnvelopeContext = {
 export type EventStoreSnapshot = {
   inTransaction: boolean
   transactionEvents: GameEvent[]
+  heldEvents?: GameEvent[]
 }
 
 export class EventStoreFrame {
@@ -56,6 +57,7 @@ export class EventStoreFrame {
 
 export class EventStore {
   private transactionEvents: GameEvent[] = []
+  private heldEvents: GameEvent[] = []
   private inTransaction = false
   private transactionToken = 0
 
@@ -81,14 +83,30 @@ export class EventStore {
     return this.transactionEvents
   }
 
+  currentAndHeldEvents(): readonly GameEvent[] {
+    return [...this.heldEvents, ...this.transactionEvents]
+  }
+
+  hold(committed: readonly GameEvent[]): void {
+    this.heldEvents.push(...committed)
+  }
+
+  releaseHeld(): void {
+    this.heldEvents = []
+  }
+
   snapshot(): EventStoreSnapshot {
     return {
       inTransaction: this.inTransaction,
       transactionEvents: this.transactionEvents.map((event) => ({ ...event })),
+      ...(this.heldEvents.length > 0 ? { heldEvents: this.heldEvents.map((event) => ({ ...event })) } : {}),
     }
   }
 
   restore(snapshot?: EventStoreSnapshot | null): void {
+    const held = (snapshot?.heldEvents ?? []).map((event) => ({ ...event }))
+    held.forEach(validateGameEvent)
+    this.heldEvents = held
     if (!snapshot?.inTransaction) {
       this.rollbackTransaction()
       return

@@ -69,6 +69,8 @@ shared/engine/
 
 修改回调在 `execute`、显式 `resolveChoice` 和单选项自动处理时均收到 `completedTransactionEvents`，包含 Session 尚未刷出的已完成事实。该共享读取上下文不替代当前宿主自身的收据。`continuation-events.ts` 另将直接发出的事实记录为 `ActionNode.ownActionEvents`，并传入 activation 帧；汇总完成收据保持不变。直接收据固定 execute/resolve/commit 发出的事实，跨请求、返回 flow、内部子动作、克隆、pending、恢复和撤销保留，不吸收子动作事实。没有此字段的旧保留帧继续使用原先捕获的收据；恢复不改写已接受历史，也不重新匹配已固定来源。回归测试：`shared/engine/__tests__/{event-transaction,resource-acquisition-scope}.test.ts`。
 
+Continue 窗口（[blocked 恢复](hooks_zh.md#当前步骤准入与-blocked-恢复)）的提示会提交当前事务。`EventStore` 保留这些事件，存档与恢复后仍在，所以 Continue 之后 `isAlreadySatisfied` 仍能读到它们。下一次没有打开窗口的提交会释放它们。
+
 ## EngineStack
 
 `engine-stack.ts` 中的 `EngineStack` 持有 `EngineFrame[]`：

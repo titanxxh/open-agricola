@@ -93,6 +93,7 @@ type EngineContext = {
   player: ActionExecutionContext['player']
   space: ActionExecutionContext['space']
   continuationOwnerPlayerId?: string
+  reopensSatisfiedStep?: (nodeId: string) => boolean
   emitPrivateEvent?: ActionExecutionContext['emitPrivateEvent']
   reportProtectedObservation?: ActionExecutionContext['reportProtectedObservation']
 }
@@ -1403,8 +1404,12 @@ export function engineProceed(
     if (!doable) {
       if (node.mandatory === true && action.isAlreadySatisfied?.({
         ...executionContext,
-        transactionEvents: doabilityEventReadContext.transactionEvents,
+        transactionEvents: int.events.currentAndHeldEvents(),
       })) {
+        const declined = node.beforeAnytimeAvailable === false || doabilityEventReadContext.transactionEvents.length === 0
+        if (!declined && context.reopensSatisfiedStep?.(node.id)) {
+          return { type: 'blocked', nodeId: node.id, actionId: replacedActionId, mandatory: true, alreadySatisfied: true }
+        }
         const result = { type: 'ok' as const }
         recordInternalChildResult(int, node, result)
         node.resolve(result)

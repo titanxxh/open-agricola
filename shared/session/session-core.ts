@@ -61,6 +61,8 @@ import { seasonActionDefinitions } from '../seasons/action-spaces.ts'
 import { registerThroughTheSeasonsCardListeners } from '../seasons/card-listeners.ts'
 import { registerThroughTheSeasonsHooks } from '../seasons/hooks.ts'
 import { turnsWoodIntoFood } from '../irrigation/tree-cutting.ts'
+import { mergeResources } from '../utils/resources.ts'
+import { describedGains } from './described-gains.ts'
 import { isThroughTheSeasonsSeason } from '../seasons/rules.ts'
 import {
   advanceThroughTheSeasons,
@@ -171,7 +173,7 @@ import {
   canAffordTrade,
   getMaxTradeTimes,
   getExchangesInWindow,
-  basicConversionFood,
+  reachableFood,
   offersWindowOpeningExchange,
   getFeedExchangeCatalog,
   getExchangeCatalog,
@@ -2606,11 +2608,15 @@ export class GameCore {
   }
 
   private opensWindowForBlockedStep(frame: EngineFrame, nodeId: string, player: PlayerState, space: ActionSpace): boolean {
-    const playerIndex = this.state.players.indexOf(player)
-    if (this.hasPausingAnytimeEntry(playerIndex)) return true
-    const food = basicConversionFood(this.state, player)
-    if (food === 0 || !this.buildAnytimeEntries({ playerIndex }).some(({ descriptor }) => descriptor.id === 'exchange')) return false
-    return evaluateWithGrantedResources(this.state, player, { food }, (state, fed) =>
+    return this.hasPausingAnytimeEntry(this.state.players.indexOf(player)) || this.anytimeFoodStartsStep(frame, nodeId, player, space)
+  }
+
+  private anytimeFoodStartsStep(frame: EngineFrame, nodeId: string, player: PlayerState, space: ActionSpace): boolean {
+    const descriptors = this.buildAnytimeEntries({ playerIndex: this.state.players.indexOf(player) }).map(({ descriptor }) => descriptor)
+    const gained = descriptors.map(({ descriptionPreview }) => describedGains(descriptionPreview)).reduce(mergeResources, {})
+    if (Object.keys(gained).length === 0 && !descriptors.some(({ id }) => id === 'exchange')) return false
+    const food = reachableFood(this.state, player, gained, this.actionHooks)
+    return food > 0 && evaluateWithGrantedResources(this.state, player, { food }, (state, fed) =>
       frame.engine.canStillStart({ ...this.buildEngineExecutionContext(fed, space), state }, nodeId))
   }
 
@@ -4086,12 +4092,16 @@ export class GameCore {
       if (!frameOwnerPlayer || !player) return
       const animalCountBefore = this.getAnimalCount(player)
       this.syncDynamicActionSpaces()
-      const step = frame.engine.proceed(this.buildEngineExecutionContext(player, space))
+      const step = frame.engine.proceed({
+        ...this.buildEngineExecutionContext(player, space),
+        reopensSatisfiedStep: nodeId => this.anytimeFoodStartsStep(frame, nodeId, player, space),
+      })
       this.flushEngineLog()
 
       if (step.type === 'blocked' && step.mandatory === true) {
-        if (!this.rehearsalTrace && this.markProvisionalHostBlocked(frame, step.continuationHostId ?? step.nodeId)) return
-        if (this.opensWindowForBlockedStep(frame, step.nodeId, player, space) && frame.engine.offerBeforeAnytimeWindow(step.nodeId)) {
+        if (!step.alreadySatisfied && !this.rehearsalTrace &&
+          this.markProvisionalHostBlocked(frame, step.continuationHostId ?? step.nodeId)) return
+        if ((step.alreadySatisfied || this.opensWindowForBlockedStep(frame, step.nodeId, player, space)) && frame.engine.offerBeforeAnytimeWindow(step.nodeId)) {
           frame.engine.flushEventTransaction({ actionHooks: this.actionHooks, state: this.state, player, space })
           this.flushEngineLog()
           return

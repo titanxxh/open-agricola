@@ -65,6 +65,8 @@ shared/engine/
 
 Mutation callbacks receive `completedTransactionEvents` in `execute`, explicit `resolveChoice` and single-option resolution, including facts not yet flushed by Session. This shared read context does not replace the current host's own receipt. `continuation-events.ts` separately records direct emissions as `ActionNode.ownActionEvents` and carries them into activation frames; aggregate completion receipts remain unchanged. Direct receipts freeze execute/resolve/commit emissions and survive requests, returned flows, internal children, cloning, pending, restore and undo without absorbing child facts. Older retained frames lacking them keep their original captured receipts; restoration neither rewrites accepted history nor rematches frozen sources. Regression: `shared/engine/__tests__/{event-transaction,resource-acquisition-scope}.test.ts`.
 
+The prompt of a Continue window ([blocked recovery](hooks.md#current-step-admission-and-blocked-recovery)) commits the live transaction. `EventStore` holds those events, also across save and restore, so `isAlreadySatisfied` still reads them after Continue. The next flush without an open window releases them.
+
 Tests: `shared/engine/__tests__/{engine,engine-flow,tree-selected-branch,restore-regressions,optional-node-context,resolve-choice-continuations,space-use-clone,moor-completion-clone}.test.ts`.
 
 ## EngineStack
