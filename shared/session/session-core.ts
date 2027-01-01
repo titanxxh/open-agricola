@@ -997,6 +997,7 @@ export class GameCore {
     this.failedAuthoritativeCommands = failedAuthoritativeCommands.map(restoreFailure)
     this.pruneFailedCommands()
     this.nextProvisionalScopeId = nextProvisionalScopeId
+    this.withCtx(() => this.restoreBeforeResponseGuards())
   }
 
   private captureCommandRuntime(): Omit<SessionCommandCheckpoint, 'state'> {
@@ -1139,6 +1140,50 @@ export class GameCore {
 
   private canInterleaveAnytimeAction(): boolean {
     return !!this.rehearsalTrace || this.provisionalContinuationScopes.every((scope) => !scope.guarded)
+  }
+
+  private reversibleBeforeResponse(scope: ProvisionalContinuationScope) {
+    if (!scope.canRestoreOnExhaustion || this.state.pendingUndoBoundary || scope.answerable !== undefined) return
+    const frame = this.engineStack.allFrames().find(candidate => candidate.frameId === scope.frameId)
+    const seat = this.waitingSeat()
+    if (!frame || this.effectiveOwnerIndexForFrame(frame, scope.hostNodeId) === seat) return
+    const response = frame.engine.pendingBeforeResponse(scope.hostNodeId, this.state.players[seat]!.id)
+    if (!response) return
+    for (let index = this.history.length - 1; index >= 0; index--) {
+      const entry = this.history[index]!
+      if (entry.seat !== seat || !entry.continuationScopeIds?.includes(scope.id)) break
+      const saved = entry.engineStackCursor.frames.find(candidate => candidate.frameId === scope.frameId)
+      if (saved?.engineSnapshot.pendingData.some(({ nodeId, pending }) =>
+        nodeId === response.offerId && pending.request.kind === 'choice' &&
+        pending.request.options.some(option => option.value === '__skip__'))) return { entry, saved, stepId: response.stepId }
+    }
+  }
+
+  private restoreBeforeResponseGuards(): void {
+    for (const scope of this.provisionalContinuationScopes) {
+      if (!scope.guarded) continue
+      const response = this.reversibleBeforeResponse(scope)
+      if (!response) continue
+      const { entry, saved } = response
+      const engine = this.createEngineFromSource(saved.source, saved.ownerPlayerIndex)
+      engine.restore(structuredClone(saved.engineSnapshot))
+      const state = restoreSessionState(entry.state, id => this.registry.get(id), cloneCommandValue)
+      const space = findActionSpaceById(state, saved.spaceId) ?? this.createSyntheticSpace(saved.spaceId)
+      const probes = withoutCommittedResources(state, () => engine.probeMandatoryContinuations(
+        state, space, state.players[saved.ownerPlayerIndex]!.id, { activeHostIds: new Set([scope.hostNodeId]) },
+      ))
+      if (probes.find(probe => probe.hostId === scope.hostNodeId)?.strictDoable !== false) continue
+      scope.guarded = false
+      const undo = authoritativeCommandKey('undoStep', null, {})
+      this.failedAuthoritativeCommands = this.failedAuthoritativeCommands.filter(failure => {
+        if (failure.bindingFrameId !== scope.frameId || failure.commandKey !== undo) return true
+        try {
+          return JSON.parse(failure.interactionKey).hostNodeId !== response.stepId
+        } catch {
+          return true
+        }
+      })
+    }
   }
 
   private hasUnguardedContinuation(playerIndex: number): boolean {
@@ -1900,6 +1945,8 @@ export class GameCore {
       }
       scope.answerable = probe.answerable
       if (probe.strictDoable) {
+        if (!scope.guarded && !this.rehearsalTrace && settlement.protectedObservations.length === 0 &&
+          this.reversibleBeforeResponse(scope)) continue
         scope.guarded = true
       } else if (scope.guarded) {
         return this.rejectCurrentCommand(settlement, scope)
@@ -3033,6 +3080,7 @@ export class GameCore {
         if (!scope) throw new Error('Missing continuation scope ' + id)
         return { ...scope }
       })
+      this.restoreBeforeResponseGuards()
       if (settlement && this.provisionalContinuationScopes.length) settlement.provisional = true
     } else if (settlement?.checkpoint.engineStackCursor.frames.at(-1)?.reason === 'confirm-player-switch') {
       this.provisionalContinuationScopes = this.provisionalContinuationScopes.filter(scope =>

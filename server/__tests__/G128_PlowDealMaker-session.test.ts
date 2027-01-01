@@ -1,8 +1,10 @@
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished } from 'vitest'
+import { emptyResources } from '../../shared/contract/state-constants'
 import { mixedSession } from './_helpers/classic-mixed-session'
-import { resolveNonSkipChoice } from './_helpers/trigger-select'
+import { createWorkSession, forkSession } from './_helpers/session-fixtures'
+import { resolveNonSkipChoice, resolveSkipChoice } from './_helpers/trigger-select'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
-import { goodsOf, ok } from './_helpers/single-card-session'
+import { goodsOf, ok, turnIntoFood } from './_helpers/single-card-session'
 
 const id = 'G128_PlowDealMaker'
 
@@ -34,4 +36,143 @@ it.each(['both', 'actor full', 'owner full', 'one food'])('farmland %s', mode =>
   ok(r)
   expect(r.state.players.map(p => p.fields.length)).toEqual([1, mode === 'both' ? 1 : mode === 'owner full' ? 13 : 0])
   expect(r.state.players.map(p => p.resources.food)).toEqual([mode === 'both' ? 12 : 10, mode === 'both' ? 0 : mode === 'one food' ? 1 : 2])
+})
+
+const winterDeal = (food: number, grain = 0, actorFood = 1) => {
+  const session = createWorkSession({
+    options: { playerCount: 3, enableThroughTheSeasons: true },
+    configure: state => {
+      state.round = 9
+      state.throughTheSeasons = { startSeason: 'winter', currentSeason: 'winter' }
+      const actor = state.players[0]!
+      actor.resources = { ...emptyResources, food: actorFood }
+      actor.minorPlayed = ['G019_ScrapyardPlow']
+      actor.minorHand = ['B068_Beanfield', 'A003_PaperKnife']
+      state.players[1]!.occupationPlayed = [id]
+      state.players[1]!.resources = { ...emptyResources, food, grain }
+    },
+  })
+  onTestFinished(() => session.dispose())
+  const discard = resolveNonSkipChoice(session, session.takeAction(0, 'farmland'))
+  ok(resolveNonSkipChoice(session, discard))
+  ok(session.commitSelectionChoice(0, { tile: { row: 0, col: 1 } }))
+  const offer = ok(confirmPlayerSwitch(session))
+  expect(offer.interaction).toMatchObject({ playerIndex: 1, sourceCard: id })
+  return session
+}
+
+const acceptWinterDeal = (food: number, grain = 0, actorFood = 1) => {
+  const session = winterDeal(food, grain, actorFood)
+  const paid = ok(resolveNonSkipChoice(session, session.getState()))
+  expect(goodsOf(paid).food).toBe(actorFood - 1 + 2)
+  expect(goodsOf(paid, 1).food).toBe(food - 2)
+  return session
+}
+
+it.each(['decline', 'undo then decline'])('keeps the first field across a saved handoff and %s', path => {
+  const blocked = path === 'undo then decline'
+  const session = forkSession(blocked ? acceptWinterDeal(2) : winterDeal(3))
+  onTestFinished(() => session.dispose())
+  if (blocked) expect(session.getState().interaction).toMatchObject({ playerIndex: 1, request: { kind: 'engine-blocked' } })
+  const offer = blocked ? ok(session.undoStep()) : session.getState()
+  expect(offer.interaction).toMatchObject({ playerIndex: 1, sourceCard: id })
+  expect(goodsOf(offer).food).toBe(0)
+  expect(goodsOf(offer, 1).food).toBe(blocked ? 2 : 3)
+  const handoff = ok(resolveSkipChoice(session, offer))
+  expect(handoff.interaction).toMatchObject({ playerIndex: 1, request: { kind: 'confirm-player-switch' } })
+  const done = ok(confirmPlayerSwitch(session))
+  expect(done.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+  expect(done.state.players[0]!.fields).toMatchObject([{ row: 0, col: 1 }])
+  expect(done.state.players[1]!.fields).toHaveLength(0)
+  expect(done.state.events.filter(event => event.type === 'farm.fieldPlowed')).toHaveLength(1)
+})
+
+it.each([0, 2])('recovers a saved undo rejection with %i grain and publishes the restored offer', grain => {
+  const session = acceptWinterDeal(2, grain)
+  const cursor = session.createSessionPrivateCursor()
+  const [scope] = cursor.provisionalContinuationScopes
+  scope!.guarded = true
+  scope!.canRestoreOnExhaustion = false
+  session.restoreSessionPrivateCursor(cursor)
+  const rejected = session.undoStep()
+  expect(rejected.error).toBe('commandRejected')
+  if (grain) {
+    expect(ok(session.resolveChoice(1, 'continue')).interaction).toMatchObject({ request: { kind: 'engine-blocked' } })
+  } else {
+    expect(rejected.interaction.allowedCommands).toEqual([])
+  }
+  const saved = session.createSessionPrivateCursor()
+  saved.provisionalContinuationScopes[0]!.canRestoreOnExhaustion = true
+  const unrelated = { ...saved.failedAuthoritativeCommands[0]!, interactionKey: '{"hostNodeId":"other"}' }
+  saved.failedAuthoritativeCommands.push(unrelated)
+  session.restoreSessionPrivateCursor(saved)
+  expect(session.createSessionPrivateCursor().failedAuthoritativeCommands).toEqual([unrelated])
+  expect(session.getState().interaction.allowedCommands).toContain('undoStep')
+  if (grain) expect(ok(session.undoStep()).interaction).toMatchObject({ promptKey: 'ui.interactionBeforeAnytime' })
+  ok(session.undoStep())
+  const resumed = forkSession(session)
+  onTestFinished(() => resumed.dispose())
+  const offer = resumed.getState()
+  expect(offer.interaction).toMatchObject({ playerIndex: 1, request: { kind: 'choice' }, sourceCard: id })
+  expect(goodsOf(offer, 1).food).toBe(2)
+  ok(resolveSkipChoice(resumed, offer))
+  expect(ok(confirmPlayerSwitch(resumed)).state.players[0]!.fields).toHaveLength(1)
+})
+
+it('preserves a guard that already held before the offer', () => {
+  const session = forkSession(acceptWinterDeal(3, 1, 2))
+  onTestFinished(() => session.dispose())
+  expect(session.getState().interaction.allowedCommands).not.toContain('takeAnytimeAction')
+  expect(session.takeAnytimeAction(1, 'exchange').ok).toBe(false)
+  expect(goodsOf(ok(session.undoStep())).food).toBe(1)
+})
+
+it('keeps the payment after a protected disclosure during the response', () => {
+  const session = acceptWinterDeal(3)
+  ok(session.devDrawCard(1, 'A001_Shelter'))
+  const resumed = forkSession(session)
+  onTestFinished(() => resumed.dispose())
+  expect(resumed.undoStep()).toMatchObject({ ok: false, error: 'cannot undo past boundary' })
+  expect(goodsOf(resumed.getState()).food).toBe(2)
+  ok(resumed.commitSelectionChoice(1, { tile: { row: 0, col: 3 } }))
+})
+
+it.each(['after paying', 'after undoing the deal'])('lets the responder exchange grain %s to plow in winter', when => {
+  const session = acceptWinterDeal(2, 2)
+  expect(session.getState().interaction).toMatchObject({ playerIndex: 1, promptKey: 'ui.interactionBeforeAnytime' })
+  if (when === 'after undoing the deal') ok(session.undoStep())
+  const exchanged = turnIntoFood(session, { grain: 1 }, 1)
+  const plow = when === 'after paying' ? session.resolveChoice(1, 'continue') : resolveNonSkipChoice(session, exchanged)
+  expect(ok(plow).interaction).toMatchObject({ playerIndex: 1, request: { kind: 'farm-select' } })
+  const done = ok(session.commitSelectionChoice(1, { tile: { row: 0, col: 3 } }))
+  expect(done.state.players[1]!.fields).toHaveLength(1)
+  expect(goodsOf(done, 1)).toMatchObject({ food: 0, grain: 1 })
+  expect(goodsOf(done).food).toBe(2)
+})
+
+it('allows undo through the payment while the responder still controls the handoff', () => {
+  const session = acceptWinterDeal(3)
+  const handoff = ok(session.commitSelectionChoice(1, { tile: { row: 0, col: 3 } }))
+  expect(handoff.interaction).toMatchObject({ playerIndex: 1, request: { kind: 'confirm-player-switch' } })
+  const plow = ok(session.undoStep())
+  expect(plow.interaction).toMatchObject({ playerIndex: 1, request: { kind: 'farm-select' } })
+  expect(plow.state.players[1]!.fields).toHaveLength(0)
+  expect(goodsOf(plow, 1).food).toBe(1)
+  const offer = ok(session.undoStep())
+  expect(offer.interaction).toMatchObject({ playerIndex: 1, sourceCard: id, request: { kind: 'choice' } })
+  expect(goodsOf(offer).food).toBe(0)
+  expect(goodsOf(offer, 1).food).toBe(3)
+})
+
+it('seals the completed deal once the responder confirms the handoff', () => {
+  const session = acceptWinterDeal(3)
+  ok(session.commitSelectionChoice(1, { tile: { row: 0, col: 3 } }))
+  const actor = ok(confirmPlayerSwitch(session))
+  expect(actor.interaction).toMatchObject({ playerIndex: 0, request: { kind: 'farm-select' } })
+  expect(session.undoStep().ok).toBe(false)
+  expect(session.undoAction().ok).toBe(false)
+  const done = ok(session.commitSelectionChoice(0, { tile: { row: 0, col: 2 } }))
+  expect(done.state.players.map(player => player.fields.length)).toEqual([2, 1, 0])
+  expect(goodsOf(done).food).toBe(1)
+  expect(goodsOf(done, 1).food).toBe(0)
 })

@@ -1,4 +1,4 @@
-import { inheritContinuationHost } from './continuation-host'
+import { continuationHostIdOf, inheritContinuationHost } from './continuation-host'
 import { createMoorSpecialActionSpace } from '../moor/special-action-space'
 import { actionSpaceQueryContext } from './space-use-nodes'
 import { inheritPrimaryBody } from './primary-body-nodes'
@@ -1012,8 +1012,16 @@ export const canStillStart = (int: EngineInternals, context: EngineContext, host
   }, actionId)
 }
 
-const isStepSatisfied = (int: EngineInternals, context: ActionExecutionContext, action: ActionDefinition): boolean =>
-  action.isAlreadySatisfied?.({ ...context, transactionEvents: int.events.currentAndHeldEvents() }) === true
+const isStepSatisfied = (
+  int: EngineInternals, node: ActionNode, context: ActionExecutionContext, action: ActionDefinition,
+): boolean => {
+  if (!action.isAlreadySatisfied) return false
+  const hostId = continuationHostIdOf(node)
+  const beforeEvents = int.tree.allNodes().flatMap(child =>
+    child instanceof ActionNode && child.continuationParentHostNodeId === hostId ? child.ownActionEvents ?? [] : [])
+  const transactionEvents = mergeContinuationEvents(beforeEvents, int.events.currentAndHeldEvents())
+  return action.isAlreadySatisfied({ ...context, transactionEvents })
+}
 
 const lacksOnlyPayment = (int: EngineInternals, context: ActionExecutionContext, action: ActionDefinition): boolean =>
   action.costPreview?.isStructurallyPossible?.(context) === true
@@ -1032,7 +1040,7 @@ export const outcomeOfContinue = (int: EngineInternals, context: EngineContext, 
   if (!(host instanceof ActionNode) || !action) return 'blocks'
   const executionContext = nodeExecutionContext(int, context, host)
   if (canRunBeforePhase(int, executionContext, action)) return 'starts'
-  return host.mandatory === true && isStepSatisfied(int, executionContext, action) ? 'completes' : 'blocks'
+  return host.mandatory === true && isStepSatisfied(int, host, executionContext, action) ? 'completes' : 'blocks'
 }
 
 export function engineProceed(
@@ -1426,7 +1434,7 @@ export function engineProceed(
       resolveAction: actionId => int.registry.get(actionId),
     })
     if (!doable) {
-      if (node.mandatory === true && isStepSatisfied(int, executionContext, action)) {
+      if (node.mandatory === true && isStepSatisfied(int, node, executionContext, action)) {
         const declined = node.beforeAnytimeAvailable === false || doabilityEventReadContext.transactionEvents.length === 0
         if (!declined && lacksOnlyPayment(int, executionContext, action) && context.canUseAnytimeAction?.()) {
           return { type: 'blocked', nodeId: node.id, actionId: replacedActionId, mandatory: true, alreadySatisfied: true }

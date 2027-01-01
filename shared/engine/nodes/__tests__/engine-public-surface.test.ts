@@ -24,6 +24,7 @@ describe('Engine surface guard', () => {
     'peekNextDriverStep',
     'peekPendingEnvelope',
     'peekPendingHost',
+    'pendingBeforeResponse',
     'probeMandatoryContinuations',
     'refreshPendingOptions',
     'interruptedPrompts',
