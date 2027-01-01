@@ -307,6 +307,27 @@ describe('buildFarmBoardProjection', () => {
     expect(selectableRooms([], [{ row: 1, col: 1 }])).toEqual(new Set(['0-1', '1-1', '2-1']))
   })
 
+  it('only hides replaceable fences on the farm being rebuilt', () => {
+    const player = createPlayer({ fenceSegments: [
+      { edge: 'H-0-0', type: 'fence' },
+      { edge: 'V--1-0', type: 'palisade' },
+    ] })
+    const other = createPlayer({ id: 'other', fenceSegments: player.fenceSegments })
+    const shown = (displayPlayer: TestPlayer) => buildFarmBoardProjection({
+      displayPlayer,
+      interaction: { stateId: 'wait', playerIndex: 0 } as ClientInteractionState,
+      selectionInteraction: null,
+      players: [player, other],
+      farmInteraction: {
+        farmType: 'fence',
+        selectableEdges: ['H-0-0'],
+        purchasePreview: { cardId: 'C001_Overhaul', ordinaryOnly: true },
+      },
+    }).existingFenceSet
+    expect(shown(player)).toEqual(new Set(['V--1-0']))
+    expect(shown(other)).toEqual(new Set(['H-0-0', 'V--1-0']))
+  })
+
   it('hides canals that a card has taken away while they are laid again', () => {
     const player = createPlayer({ canals: ['H-1-4', 'H-1-3'] })
     const other = createPlayer({ id: 'other', canals: ['H-1-4', 'H-1-3'] })

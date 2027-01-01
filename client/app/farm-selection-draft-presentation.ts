@@ -32,6 +32,7 @@ const fenceErrorKeys: Readonly<Record<string, string>> = {
 }
 
 const fenceCommitErrorText = (locale: Locale, code: string, selected: number): string => {
+  if (code === 'log.payFail') return t(locale, code)
   const key = `fence.error.${code}`
   const specific = t(locale, key)
   if (specific !== key) return specific
@@ -186,12 +187,13 @@ export const useFarmSelectionDraftPresentation = ({
   const borrowedFenceSource =
     farmInteraction?.farmType === 'fence' ? farmInteraction.fenceSource : undefined
   const isBorrowedFenceSelection = borrowedFenceSource?.kind === 'borrowed'
+  const ordinaryOnly = isBorrowedFenceSelection || (farmInteraction?.farmType === 'fence' && farmInteraction.purchasePreview?.ordinaryOnly)
 
   useEffect(() => {
-    if (isBorrowedFenceSelection && fencePlacementMode === 'palisade') {
+    if (ordinaryOnly && fencePlacementMode === 'palisade') {
       setFencePlacementMode('fence')
     }
-  }, [fencePlacementMode, isBorrowedFenceSelection, setFencePlacementMode])
+  }, [fencePlacementMode, ordinaryOnly, setFencePlacementMode])
 
   const maxRoomSelections =
     farmInteraction?.farmType === 'room' ? farmInteraction.maxSelections : 0
@@ -312,7 +314,7 @@ export const useFarmSelectionDraftPresentation = ({
     pendingCanalSet,
     canalSelectableSet,
     connectedPositionSet,
-    fencePlacementMode: isBorrowedFenceSelection ? 'fence' as const : farmDraft.fencePlacementMode,
+    fencePlacementMode: ordinaryOnly ? 'fence' as const : farmDraft.fencePlacementMode,
   }), [
     canalSelectableSet,
     connectedPositionSet,
@@ -322,6 +324,7 @@ export const useFarmSelectionDraftPresentation = ({
     farmDraft.pendingPositionSelections,
     farmDraft.pendingSowSelections,
     isBorrowedFenceSelection,
+    ordinaryOnly,
     maxStableSelections,
     pendingCanalSet,
     pendingFenceSet,

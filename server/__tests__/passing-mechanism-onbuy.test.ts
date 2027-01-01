@@ -52,10 +52,10 @@ describe('passing-mechanism: C001_Overhaul complex onBuy', () => {
     const action = session.takeAction(0, 'meeting-place')
     const resp = buyMinor(session, 0, action, 'C001_Overhaul')
     expect(resp.ok).toBe(true)
-    expect(resp.state.players[1]!.minorHand).toContain('C001_Overhaul')
+    expect(resp.state.players[1]!.minorHand).not.toContain('C001_Overhaul')
     expect(resp.state.players[0]!.minorPlayed).not.toContain('C001_Overhaul')
-    expect(resp.state.players[0]!.resources.wood).toBe(0)
-    expect(getOwnOrdinaryFenceCount(resp.state.players[0]!)).toBe(0)
+    expect(resp.state.players[0]!.resources.wood).toBe(1)
+    expect(getOwnOrdinaryFenceCount(resp.state.players[0]!)).toBe(3)
     expect(resp.interaction.stateId).toBe('wait')
     if (resp.interaction.stateId !== 'wait') return
     expect(resp.interaction.playerIndex).toBe(0)
@@ -67,6 +67,7 @@ describe('passing-mechanism: C001_Overhaul complex onBuy', () => {
     })
     expect(fenceResp.ok).toBe(true)
 
+    expect(fenceResp.state.players[1]!.minorHand).toContain('C001_Overhaul')
     const buyer = fenceResp.state.players[0]!
     expect(getFenceCount(buyer)).toBe(4)
     expect(buyer.resources.wood).toBe(0)

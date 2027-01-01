@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FarmTilePosition, FarmyardSpaceState, PlayerState } from '../../contract/types'
 import { getAdjacentTilesForEdge, getFarmyardTilePositions, isFarmyardBorderEdge, positionKey } from '../farmyard-geometry'
 import { computeFencedRegions, getEnclosingEdges, getPhysicalEnclosingEdges, regionKey } from '../farmyard-regions'
-import { createPastureLayouts } from '../pasture-layouts'
+import { createPastureLayouts, shortFenceLayouts } from '../pasture-layouts'
 
 type Tile = [row: number, col: number]
 const toPosition = ([row, col]: Tile): FarmTilePosition => ({ row, col })
@@ -99,6 +99,11 @@ describe('layouts of new pastures', () => {
     expect(allowed.length).toBeGreaterThan(20)
     if (scenario === 'on an empty farm') expect(allowed).toHaveLength(40)
 
+    const selectable = [...new Set(getFarmyardTilePositions(player).flatMap(tile => getPhysicalEnclosingEdges([tile])))]
+      .filter(edge => !existing.has(edge))
+    const short = [...shortFenceLayouts(player, selectable, 2)].flatMap(check)
+    const pairs = selectable.flatMap((edge, index) => [[edge], ...selectable.slice(index + 1).map(other => [edge, other])])
+    expect(short.map(layout => layout.edges).sort()).toEqual(pairs.flatMap(check).map(layout => layout.edges).sort())
     const layouts = createPastureLayouts(player, isOpen, (edge) => String(isFarmyardBorderEdge(player, edge)))
     const supplemental = [...layouts.withOnlyBorderFences(() => true)].flatMap((layout) => check(layout.edges))
     expect(supplemental).toEqual(allowed.filter(({ newPastures }) => newPastures === 0))

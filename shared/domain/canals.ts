@@ -6,7 +6,7 @@ import {
   getAdjacentTilesForEdge,
   getFarmyardEdgeIds,
   getFarmyardTileKeySet,
-  parseEdgeId,
+  edgeEnds,
   positionKey,
 } from './farmyard-geometry'
 
@@ -29,15 +29,6 @@ const riverEdges: ReadonlySet<string> = new Set(riverEdgeIds)
 
 const tileEdgeIds = ({ row, col }: FarmTilePosition): string[] =>
   [`H-${row}-${col}`, `H-${row + 1}-${col}`, `V-${row}-${col}`, `V-${row}-${col + 1}`]
-
-const edgeEnds = (edgeId: string): string[] => {
-  const edge = parseEdgeId(edgeId)
-  if (!edge) return []
-  return [
-    `${edge.row}:${edge.col}`,
-    edge.type === 'H' ? `${edge.row}:${edge.col + 1}` : `${edge.row + 1}:${edge.col}`,
-  ]
-}
 
 const edgeBetween = (a: FarmTilePosition, b: FarmTilePosition): string | null => {
   if (a.col === b.col && Math.abs(a.row - b.row) === 1) return `H-${Math.max(a.row, b.row)}-${a.col}`

@@ -149,7 +149,7 @@ describe('C001 Overhaul parity', () => {
     const response = playMinor(session, 'C001_Overhaul')
     expect(response.interaction.stateId).toBe('wait')
     expect(response.interaction.stateId === 'wait' ? response.interaction.request.kind : '').toBe('farm-select')
-    expect(response.state.players[0]!.fenceSegments).toHaveLength(0)
+    expect(response.state.players[0]!.fenceSegments).toHaveLength(4)
     const rebuilt = session.commitSelectionChoice(0, { edges: ONE_CELL_FENCES, palisadeEdges: [] })
     expect(rebuilt.ok, rebuilt.error).toBe(true)
     expect(rebuilt.state.players[0]!.resources.wood).toBe(0)

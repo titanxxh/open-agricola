@@ -867,7 +867,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       return true
     }
     if (submitCommand.kind === 'commitSelection') {
-      if (farmType === 'fence' && !privateView) {
+      if (farmType === 'fence' && !privateView && !submitCommand.payload.cancel) {
         submitFence(submitCommand.playerIndex, submitCommand.payload)
         return true
       }
@@ -2237,7 +2237,8 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       },
       fence: {
         submitting: fenceSubmitting,
-        canBuildPalisades: !!activePlayer && playerCanBuildPalisades(activePlayer),
+        canBuildPalisades: !!activePlayer && playerCanBuildPalisades(activePlayer)
+          && !(farmInteraction?.farmType === 'fence' && farmInteraction.purchasePreview?.ordinaryOnly),
         placementMode: farmSelectionDraft.interactionBarDraft.fencePlacementMode,
         setPlacementMode: farmSelectionDraft.controls.setFencePlacementMode,
         borrowedSources: farmSelectionDraft.borrowedFenceSources,

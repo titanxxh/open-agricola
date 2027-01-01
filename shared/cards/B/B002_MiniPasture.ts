@@ -8,11 +8,12 @@ const cardImpl = {
   prerequisiteCheck: (player, state) => state !== undefined && canFenceOneNewSpace(state, player),
   effect: {
     id: CARD_ID,
-    onBuy: () => ({
+    purchaseFence: (player) => ({ player, actionContext: { fencePolicy: ONE_SPACE_FREE_FENCE_POLICY } }),
+    onBuy: (_state, _player, _payment, ctx) => ({
       type: 'leaf' as const,
       actionId: 'fence',
       sourceCard: CARD_ID,
-      actionContext: { fencePolicy: ONE_SPACE_FREE_FENCE_POLICY },
+      actionContext: { fencePolicy: ONE_SPACE_FREE_FENCE_POLICY, preparedFence: ctx?.preparedFence },
     }),
   },
   reaches: [] as readonly string[],

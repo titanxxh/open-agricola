@@ -59,15 +59,13 @@ const expectC1RebuildFlow = (
 }
 
 describe('C1 Overhaul onBuy policy flow', () => {
-  it('registers only the hand admission check and no fence discount', () => {
-    expect(C001_Overhaul_impl.listeners).toEqual([{
-      id: 'C001-payable-rebuild',
-      cardIds: ['C001_Overhaul'],
-      zones: ['hand'],
-      actions: ['improvement'],
-      phases: ['isDoable'],
-      handler: expect.any(Function),
-    }])
+  it('projects a razed farm without searching or removing the original fences', () => {
+    const player = makePlayer(4)
+    const preview = C001_Overhaul_impl.effect.purchaseFence(player)
+    expect(preview?.player.fenceSegments).toEqual([])
+    expect(preview?.actionContext.fencePolicy.segmentBounds.fence).toEqual({ min: 4, max: 7 })
+    expect(player.fenceSegments).toHaveLength(4)
+    expect(C001_Overhaul_impl).not.toHaveProperty('listeners')
   })
 
   it('returns undefined when the buyer has no own ordinary fences', () => {

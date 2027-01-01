@@ -145,6 +145,40 @@ test.describe('FarmSelect Interactions End-to-End Tests', () => {
     expect(after.scores[0].categories.find((category: { key: string }) => category.key === 'stables').total).toBe(1);
   });
 
+  test('Overhaul previews reused edges and can return to the hand before paying', async ({ page, request }) => {
+    const { state } = await getJson(request, BACKEND_URL + '/api/game/state');
+    const player = state.players[0];
+    player.minorHand = ['C001_Overhaul', 'A030_BakingSheet'];
+    player.occupationPlayed = ['A116_WoodCutter', 'A103_Portmonger'];
+    player.resources.wood = 1;
+    const edges = ['H-0-2', 'H-1-2', 'V-0-2', 'V-0-3'];
+    player.fenceSegments = edges.map(edge => ({ edge, type: 'fence' }));
+    player.pastures = [{ id: 'old', tiles: [{ row: 0, col: 2 }], animalType: null, animalCount: 0 }];
+    expect((await postJson(request, BACKEND_URL + '/api/game/load', { state })).ok).toBe(true);
+    await page.reload();
+    await page.locator('[data-action-id="meeting-place"] button').first().click();
+    const bar = page.locator('.interaction-bar');
+    await bar.getByRole('button', { name: /^Optional:/ }).click();
+    const card = page.locator('.hand-section.minor .player-card.selectable[data-card-anchor="C001_Overhaul"]');
+    const fences = page.locator('[data-fence-player="p1"].active');
+    const edge = (id: string) => page.locator(`[data-fence-player="p1"][data-fence-edge="${id}"] .farm-fence-hit`);
+    await card.click();
+    await expect(fences).toHaveCount(0);
+    await edge(edges[0]!).click();
+    await bar.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(fences).toHaveCount(4);
+    await card.click();
+    await expect(fences).toHaveCount(0);
+    for (const id of edges) await edge(id).click();
+    const reply = page.waitForResponse(response => response.url().endsWith('/api/game/commit-selection'));
+    await confirm(page, 'Confirm fences');
+    const result = await (await reply).json();
+    expect(result.ok).toBe(true);
+    expect(result.state.players[0].resources.wood).toBe(0);
+    expect(result.state.players[1].minorHand).toContain('C001_Overhaul');
+    await expect(fences).toHaveCount(4);
+  });
+
   test('fence: reject a loose edge, then charge only for the corrected pasture', async ({ page }) => {
     await advanceRound(page, 4);
     await giveResource(page, 'wood', 5);

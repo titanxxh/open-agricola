@@ -7,6 +7,7 @@ import { drawCardPick, readCachedCardPick, withRehearsedCardPick } from '../card
 import { canAffordMultipleRooms, constructFarmSelection } from '../actions/effects/construct'
 import type { FenceSelectionPayload, FenceSelectionQuote } from '../contract/protocol/game'
 import type { RoundPreparationContext } from '../contract/card-effect-hooks'
+import { quoteImprovementFence } from '../actions/effects/improvement'
 import { quoteFenceSelection } from '../actions/effects/fencing'
 import { voluntaryDiscardAvailability } from '../actions/effects/discard-goods'
 import { hasLegalPlaceFarmerTargets } from '../actions/effects/place-farmer'
@@ -5261,6 +5262,10 @@ export class GameCore {
         throw new Error('Fence selection is no longer current')
       }
       const player = this.state.players[playerIndex]!
+      if (interaction.request.farm.purchasePreview) {
+        return quoteImprovementFence({ ...this.peekHostContextSnapshot(), state: this.state, player,
+          actionHooks: this.actionHooks, space: this.getSpaceById(this.activeSpaceId) ?? undefined }, requestKey, payload)
+      }
       return quoteFenceSelection({ state: this.state, player, actionHooks: this.actionHooks,
         space: this.getSpaceById(this.activeSpaceId) ?? undefined, sourceCard: interaction.sourceCard, actionContext: this.getActionContextFromTopFrame() },
       requestKey, payload)
@@ -5334,10 +5339,6 @@ export class GameCore {
     const space = this.getSpaceById(this.activeSpaceId)
     if (!player || !space) return this.respond(false, 'invalid state')
     const pendingSourceCard = this.peekPendingSourceCard()
-    if (payload.cancel === true) {
-      return this.rejectInput('action cancel is not allowed')
-    }
-
     let farmPayload: Record<string, unknown> | undefined
     switch (farmType) {
       case 'fence':
@@ -5368,7 +5369,7 @@ export class GameCore {
       this.appendCommandEntryHistory()
     }
     const result = this.engine.resolveChoice(
-      'confirm',
+      payload.cancel === true ? 'cancel' : 'confirm',
       this.buildEngineExecutionContext(player, space),
       farmPayload,
     )
@@ -5427,6 +5428,8 @@ export class GameCore {
       ? this.effectiveOwnerIndexForFrame(frame, cursor.hostNodeId, view)
       : -1
     const plan = planCommitSelectionSubmission({
+      allowFarmCancel: view?.request.kind === 'farm-select' && view.request.farm.farmType === 'fence'
+        && !!view.request.farm.purchasePreview,
       requestKind: view?.request.kind,
       isFarmPrompt: !!this.isFarmPromptKey(view?.promptKey),
       isSelectionPrompt: !!this.isSelectionPromptKey(view?.promptKey),

@@ -1,6 +1,6 @@
 import type { FarmTilePosition, PlayerState } from '../contract/types'
 import type { FenceValidationOptions } from './farmyard'
-import { getFarmyardTilePositions, positionKey } from './farmyard-geometry'
+import { edgeEnds, getFarmyardTilePositions, positionKey } from './farmyard-geometry'
 import { computeFencedRegions, getEnclosingEdges, getPhysicalEnclosingEdges, needsPhysicalFence, regionKey } from './farmyard-regions'
 import { getPastureBorderKeys } from './farmyard-space-states'
 
@@ -21,14 +21,46 @@ const tilesIn = (set: number): number[] => {
   return tiles
 }
 
-const growSets = (starts: readonly number[], neighbors: readonly number[], firstTile = 0, alwaysReached = 0): Set<number> => {
+function* growSets(starts: readonly number[], neighbors: readonly number[], firstTile = 0, alwaysReached = 0): Generator<number> {
   const sets = new Set(starts)
   for (const set of sets) {
+    yield set
     for (let tile = firstTile; tile < neighbors.length; tile += 1) {
       if (!(set >> tile & 1) && (neighbors[tile]! & set || alwaysReached >> tile & 1)) sets.add(set | 1 << tile)
     }
   }
-  return sets
+}
+
+const isConnected = (area: number, neighbors: readonly number[]): boolean => {
+  let reached = area & -area
+  let pending = reached
+  while (pending) {
+    const tile = lowestTile(pending)
+    const next = neighbors[tile]! & area & ~reached
+    reached |= next
+    pending = (pending & (pending - 1)) | next
+  }
+  return reached === area
+}
+
+export function* shortFenceLayouts(player: PlayerState, selectable: string[], max: number): Generator<string[]> {
+  const vertices = new Set(player.fenceSegments.flatMap(({ edge }) => edgeEnds(edge)))
+  const borders = getPastureBorderKeys(player)
+  if (borders.size) {
+    for (const tile of getFarmyardTilePositions(player)) {
+      if (!borders.has(positionKey(tile))) continue
+      for (const vertex of getPhysicalEnclosingEdges([tile]).flatMap(edgeEnds)) vertices.add(vertex)
+    }
+  }
+  const candidates = selectable.map(edge => ({ edge, open: edgeEnds(edge).filter(end => !vertices.has(end)) }))
+    .filter(({ open }) => open.length < 2)
+  for (const { edge, open } of candidates) if (!open.length) yield [edge]
+  if (max < 2) return
+  for (const [i, first] of candidates.entries()) {
+    for (const second of candidates.slice(i + 1)) {
+      if (first.open[0] === second.open[0]) yield [first.edge, second.edge]
+    }
+  }
 }
 
 export const createPastureLayouts = (
@@ -118,11 +150,10 @@ export const createPastureLayouts = (
   const withOnlyBorderFences = (isWanted: PastureLayoutFilter) => variants(0, 0, 0, 0, () => [], isWanted)
 
   function* withOneNewPasture(isWanted: PastureLayoutFilter): Generator<PastureLayout> {
-    const connected = growSets(startTiles, open)
-    for (const set of connected) {
+    for (const set of growSets(startTiles, open)) {
       const divided = pastures.find((pasture) => pasture & set)
       const rest = divided === undefined ? undefined : divided ^ set
-      if (rest !== undefined && (rest < set || !connected.has(rest))) continue
+      if (rest !== undefined && (rest < set || !isConnected(rest, open))) continue
       const around = outline(set)
       yield* variants(divided ?? set, 1, weigh(around), around.length, () => outlineEdges(set), isWanted)
     }
@@ -217,14 +248,4 @@ export const createPastureLayouts = (
 export const previousPastureEdges = (player: PlayerState): string[] => {
   const retained = new Set(player.fenceSegments.map(({ edge }) => edge))
   return [...new Set(player.pastures.flatMap(({ tiles }) => getEnclosingEdges(tiles, player)))].filter((edge) => !retained.has(edge))
-}
-
-export function* reconstructionLayouts(
-  player: PlayerState,
-  isOpen: (tile: FarmTilePosition) => boolean,
-  min: number,
-  max: number,
-): Generator<string[]> {
-  const layouts = createPastureLayouts(player, isOpen, () => '')
-  for (const { edges } of layouts.withAllPartitions(min, max)) yield edges
 }

@@ -143,6 +143,7 @@ const expectFarmSelect = (
   expect(resp.interaction.request.kind).toBe('farm-select')
   expect(resp.interaction.request.options).toEqual([
     { value: 'confirm', labelKey: 'ui.interactionFenceConfirm' },
+    { value: 'cancel', labelKey: 'ui.interactionFenceCancel' },
   ])
   expect(resp.interaction.request.farm?.farmType).toBe('fence')
   if (expected) {
@@ -150,7 +151,7 @@ const expectFarmSelect = (
   }
 }
 
-const snapshotAfterRaze = (state: GameState) => {
+const snapshotBeforeRebuild = (state: GameState) => {
   const player = state.players[0]!
   return {
     fenceSegments: clone(player.fenceSegments),
@@ -164,7 +165,7 @@ const snapshotAfterRaze = (state: GameState) => {
 
 const expectSnapshotUnchanged = (
   state: GameState,
-  before: ReturnType<typeof snapshotAfterRaze>,
+  before: ReturnType<typeof snapshotBeforeRebuild>,
 ) => {
   const player = state.players[0]!
   expect(player.fenceSegments).toEqual(before.fenceSegments)
@@ -181,17 +182,19 @@ describe('C1 Overhaul session', () => {
     const resp = buyC1(session)
     expectFarmSelect(resp)
 
-    const afterBuy = resp.state.players[0]!
-    expect(afterBuy.resources.wood).toBe(0)
-    expect(afterBuy.minorPlayed).not.toContain(CARD_ID)
-    expect(resp.state.players[1]!.minorHand).toContain(CARD_ID)
-    expect(getOwnOrdinaryFenceCount(afterBuy)).toBe(0)
+    const draft = resp.state.players[0]!
+    expect(draft.resources.wood).toBe(1)
+    expect(draft.minorPlayed).not.toContain(CARD_ID)
+    expect(resp.state.players[1]!.minorHand).not.toContain(CARD_ID)
+    expect(draft.minorHand).toContain(CARD_ID)
+    expect(getOwnOrdinaryFenceCount(draft)).toBe(4)
 
     const rebuild = session.commitSelectionChoice(0, {
       edges: TILE_00,
       palisadeEdges: [],
     })
     expect(rebuild.ok).toBe(true)
+    expect(rebuild.state.players[1]!.minorHand).toContain(CARD_ID)
     const buyer = rebuild.state.players[0]!
     expect(buyer.resources.wood).toBe(0)
     expect(getOwnOrdinaryFenceCount(buyer)).toBe(4)
@@ -288,26 +291,32 @@ describe('C1 Overhaul session', () => {
     expectFarmSelect(resp)
 
     const player = resp.state.players[0]!
-    expect(getOwnOrdinaryFenceCount(player)).toBe(0)
-    expect(getFenceCount(player)).toBe(1)
+    expect(getOwnOrdinaryFenceCount(player)).toBe(2)
+    expect(resp.interaction).toMatchObject({ request: { farm: {
+      selectableEdges: expect.arrayContaining(['H-1-0', 'V-0-1']),
+    } } })
+    const rebuilt = session.commitSelectionChoice(0, { edges: ['H-1-0', 'V-0-1'] })
+    expect(rebuilt.ok).toBe(true)
+    expect(getFenceCount(rebuilt.state.players[0]!)).toBe(3)
     expect(getPalisadeCount(player)).toBe(1)
-    expect(player.fenceSegments).toEqual([
+    expect(rebuilt.state.players[0]!.fenceSegments).toEqual(expect.arrayContaining([
       ownPalisade(player, 'H-0-0'),
       borrowedFence(resp.state.players[1]!, 'V-0-0'),
-    ])
+    ]))
   })
 
-  it('rejects cancel after raze and keeps pending state unchanged', () => {
+  it('cancels before razing and returns to the improvement menu', () => {
     const session = setup({ wood: 1, ownFenceEdges: TILE_00, animals: true })
     const pending = buyC1(session)
     expectFarmSelect(pending)
-    const beforeInteraction = cloneInteraction(pending)
-    const before = snapshotAfterRaze(session.getState().state)
+    const before = snapshotBeforeRebuild(session.getState().state)
 
     const cancel = session.commitSelectionChoice(0, { cancel: true })
-    expect(cancel.ok).toBe(false)
-    expect(cancel.error).toBe('action cancel is not allowed')
-    expectFarmSelect(cancel, beforeInteraction)
+    expect(cancel.ok).toBe(true)
+    expect(cancel.interaction).toMatchObject({ request: { kind: 'choice', options: [{ value: CARD_ID }] } })
+    if (cancel.interaction.stateId !== 'wait' || pending.interaction.stateId !== 'wait') throw new Error('Expected menu and draft')
+    expect(cancel.interaction.sourceCard).toBeUndefined()
+    expect(cancel.interaction.requestKey).not.toBe(pending.interaction.requestKey)
     expectSnapshotUnchanged(cancel.state, before)
   })
 
@@ -316,7 +325,7 @@ describe('C1 Overhaul session', () => {
     const pending = buyC1(session)
     expectFarmSelect(pending)
     const beforeInteraction = cloneInteraction(pending)
-    const before = snapshotAfterRaze(session.getState().state)
+    const before = snapshotBeforeRebuild(session.getState().state)
 
     const resp = session.commitSelectionChoice(0, {
       edges: ['H-0-0', 'H-1-0', 'V-0-0'],
@@ -333,7 +342,7 @@ describe('C1 Overhaul session', () => {
     const pending = buyC1(session)
     expectFarmSelect(pending)
     const beforeInteraction = cloneInteraction(pending)
-    const before = snapshotAfterRaze(session.getState().state)
+    const before = snapshotBeforeRebuild(session.getState().state)
 
     const resp = session.commitSelectionChoice(0, {
       edges: ['H-0-0', 'H-0-1', 'H-0-2', 'H-0-3', 'H-1-0', 'H-1-1', 'H-1-2', 'H-1-3'],
@@ -355,7 +364,7 @@ describe('C1 Overhaul session', () => {
     const pending = buyC1(session)
     expectFarmSelect(pending)
     const beforeInteraction = cloneInteraction(pending)
-    const before = snapshotAfterRaze(session.getState().state)
+    const before = snapshotBeforeRebuild(session.getState().state)
 
     const tooMany = session.commitSelectionChoice(0, {
       edges: [...MIXED_15, 'V-0-4'],
@@ -387,7 +396,7 @@ describe('C1 Overhaul session', () => {
     const pending = buyC1(session)
     expectFarmSelect(pending)
     const beforeInteraction = cloneInteraction(pending)
-    const before = snapshotAfterRaze(session.getState().state)
+    const before = snapshotBeforeRebuild(session.getState().state)
 
     const tooMany = session.commitSelectionChoice(0, {
       edges: [...TOP_ROW_14, 'V-0-3'],
@@ -416,7 +425,7 @@ describe('C1 Overhaul session', () => {
     const pending = buyC1(session)
     expectFarmSelect(pending)
     const beforeInteraction = cloneInteraction(pending)
-    const before = snapshotAfterRaze(session.getState().state)
+    const before = snapshotBeforeRebuild(session.getState().state)
 
     const resp = session.commitSelectionChoice(0, {
       edges: ['H-1-0', 'V-0-1'],
@@ -454,14 +463,15 @@ describe('ae-negative-03-multi-step', () => {
   const { sessions, OVERHAUL, one, two, ok, wait, play, fenceSetup } = audit03MultiStep
   afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
   describe('Overhaul mandatory reconstruction', () => {
-    it('C001 N1 raze cannot be canceled or add four fences and legal reconstruction keeps animals', () => {
+    it('C001 N1 draft can be canceled but cannot add four fences and legal reconstruction keeps animals', () => {
       const s = fenceSetup(one, true)
       const before = undoRuleSnapshot(s.getState())
       let r = play(s, OVERHAUL)
       assert.equal(wait(r).request.kind, 'farm-select')
-      assert.equal(r.state.players[0]!.fenceSegments.length, 0)
+      assert.equal(r.state.players[0]!.fenceSegments.length, 4)
       assert.equal(r.state.players[0]!.resources.sheep, 2)
-      assertRejectedUnchanged(s, () => s.commitSelectionChoice(0, { cancel: true }))
+      ok(s.commitSelectionChoice(0, { cancel: true }))
+      ok(s.resolveChoice(0, OVERHAUL))
       const eight = ['H-0-1', 'H-0-2', 'H-0-3', 'H-1-1', 'H-1-2', 'H-1-3', 'V-0-1', 'V-0-4']
       assertRejectedUnchanged(s, () => s.commitSelectionChoice(0, { edges: eight, palisadeEdges: [] }))
       r = ok(s.commitSelectionChoice(0, { edges: one, palisadeEdges: [] }))

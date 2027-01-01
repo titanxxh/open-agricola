@@ -145,7 +145,7 @@ Leaf helpers live in `shared/cards/helpers/pay-gain-node.ts`:
 
 For a mandatory on-play action, project any unavoidable changes on a copy before testing its target. `prerequisiteCheck` has no `actionHooks`. Use a domain validator for geometry and supply. If the validator cannot assess a source such as palisade wood, let the action check it. If no plan exists there, the step blocks until undo. When other cards can change the price, check the improvement in a `zones: ['hand']` listener on `improvement` at `isDoable`. Match `choice === CARD_ID`, use the available hooks, and return `{ doable: false }` if no plan can start. Use `reserveResources` to keep the required goods available when pricing the purchase (`G002_BorrowedPlow`).
 
-`C001_Overhaul` removes only the owner's ordinary fences in the projection. Keep borrowed fences and palisades. Find a legal rebuild within the printed limits that houses every animal. Two layouts at the same price can have different capacities. If none works, refuse the purchase before charging, passing the card or removing any fence. See [ADR 0074](adr/0074-fence-boundaries-and-adjacency.md).
+For a mandatory fence purchase, `effect.purchaseFence` projects the farm and fence policy. The player can cancel to return to the menu. Check the submitted layout and reserve its payment before charging or passing the card. Forward `ctx.preparedFence` to the fence leaf in `onBuy`. Overhaul removes only the owner's ordinary fences in the projection and requires room for all animals. See [ADR 0074](adr/0074-fence-boundaries-and-adjacency.md).
 
 | `meta` field | Effect |
 |---|---|

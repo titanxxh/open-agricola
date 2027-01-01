@@ -147,7 +147,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 若打出时必须执行行动，先在副本上模拟必然发生的变化。再检查行动目标。`prerequisiteCheck` 没有 `actionHooks`，用领域校验器检查布局与库存。若此处无法判断围篱所需的木材，留给行动计价。若行动找不到可行方案，该步骤会阻塞到玩家撤销。若其他卡能改变价格，给改良卡注册手牌监听器（`zones: ['hand']`）。在 `improvement` 的 `isDoable` 阶段匹配 `choice === CARD_ID`。用当前 hook 检查方案。若没有能启动的方案，返回 `{ doable: false }`。购买计价时用 `reserveResources` 留出必需的资源（`G002_BorrowedPlow`）。
 
-`C001_Overhaul` 在副本上只移除自己的普通栅栏。保留借来的栅栏和围篱。按卡面数量限制寻找能安置全部动物的合法围法。同价围法的容量可能不同。若无解，拒绝购买，不扣费、不传牌、不拆栏。见 [ADR 0074](adr/0074-fence-boundaries-and-adjacency.md)。
+购卡后必须围栏时，可用 `effect.purchaseFence` 生成农场副本和围栏规则。玩家可取消摆放，返回购卡菜单。服务器验证玩家提交的布局，预留围栏费用后再扣费、传牌。`onBuy` 把 `ctx.preparedFence` 传给围栏动作。C001 只在副本中拆除自己的普通栅栏。新布局必须能安置全部动物。见 [ADR 0074](adr/0074-fence-boundaries-and-adjacency.md)。
 
 | `meta` 字段 | 作用 |
 |---|---|

@@ -1,5 +1,11 @@
 import type { ActionHookRegistry } from '../hooks'
 import type { ActionAvailabilityContext, ActionDefinition, ActionExecutionContext, ActionExecutionResult, ActionChoiceOption, ChoiceEffectPreview, ExactCost, GameState, ImprovementPurchase, InternalActionChild, InternalActionChildren, PaymentResourceMap, PlayerState } from '../../contract/types'
+import { getCardEffect } from '../../cards/card-effects'
+import { isFarmyardEdge } from '../../domain/farm'
+import { buildFenceFarmInteraction } from '../../domain/farmyard-interaction'
+import { parseFenceSelectionPayload } from '../../contract/protocol/farm-selection'
+import type { FenceSelectionPayload, FenceSelectionQuote } from '../../contract/protocol/game'
+import { quoteFenceSelection, readFenceActionPolicy } from './fencing'
 import { payAction } from './pay'
 import { MAX_DETAILED_CARD_CHOICES, readTrueAction } from '../helpers/card-choice'
 import { refreshChoiceOptions } from '../helpers/refresh-choice-options'
@@ -449,6 +455,56 @@ const describeImprovementCandidates = (
 const improvementChoiceOptions = (context: ActionExecutionContext): ActionChoiceOption[] =>
   describeImprovementCandidates(context, improvementCandidates(context))
 
+const prepareImprovement = (context: ActionAvailabilityContext, choice: string) => {
+  const { state, player, sourceCard, params, actionContext, actionHooks } = context
+  const { id: improvementId } = parseImprovementChoice(choice)
+  const purchase = improvementOptions(context).find(candidate => candidate.value === choice && !candidate.disabled)?.improvementPurchase
+  if (!purchase || !createImprovementChoiceQuery(context).canBuy(purchase.sourceKind, improvementId)) return
+  const internalChildren = buildImprovementInternalChildren(
+    state, player, improvementId, purchase, purchaseActionCardId(context), readTrueAction(params, actionContext),
+    sourceCard, actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined,
+    improvementExactCost(context), actionHooks, improvementReturnOnly(context, improvementId),
+  )
+  if (!internalChildren) return
+  const projection = getCardEffect(improvementId)?.purchaseFence?.(player)
+  const fence = projection && {
+    ...projection, sourceCard: improvementId, actionHooks, space: context.space,
+    state: { ...state, players: state.players.map(p => p === player ? projection.player : p) },
+  }
+  return { improvementId, purchase, internalChildren, fence }
+}
+
+const quotePurchaseFence = (
+  context: ActionAvailabilityContext,
+  prepared: NonNullable<ReturnType<typeof prepareImprovement>>,
+  requestKey: string,
+  payload: FenceSelectionPayload,
+): FenceSelectionQuote => {
+  const { internalChildren, fence } = prepared
+  const payment = internalChildren.beforeHostListeners?.[0]
+  const activation = internalChildren.afterHostCommitListeners?.[0]
+  if (!fence || !payment || !activation) throw new Error('Missing fence purchase')
+  const quote = quoteFenceSelection(fence, requestKey, payload, reserveResources => {
+    const params = { ...payment.params, reserveResources }
+    if (!payAction.costPreview?.canExecute?.({ ...context, params })) return false
+    payment.params = params
+    return true
+  })
+  if (quote.valid) activation.params = { ...activation.params, preparedFence: payload }
+  return quote
+}
+
+export const quoteImprovementFence = (
+  context: ActionAvailabilityContext, requestKey: string, payload: FenceSelectionPayload,
+): FenceSelectionQuote => {
+  const choice = context.actionContext?.fencePurchaseChoice
+  const prepared = typeof choice === 'string' && prepareImprovement(context, choice)
+  if (!prepared || !prepared.fence) {
+    return { requestKey, valid: false, affordable: false, woodCost: 0, error: 'log.improvementFail' }
+  }
+  return quotePurchaseFence(context, prepared, requestKey, payload)
+}
+
 export const improvementAction: ActionDefinition = {
   id: 'improvement',
   authoritativeChoiceOptions: true,
@@ -497,28 +553,51 @@ export const improvementAction: ActionDefinition = {
       promptKey: 'ui.interactionChooseImprovement',
     }
   },
-  resolveChoice: ({ state, player, space, sourceCard, params, actionContext, actionHooks }, choice) => {
-    const context = { state, player, actionHooks, sourceCard, space, params, actionContext }
-    const { id: improvementId } = parseImprovementChoice(choice)
-    const option = improvementOptions(context).find(candidate => candidate.value === choice && !candidate.disabled)
-    const purchase = option?.improvementPurchase
-    if (!purchase || !createImprovementChoiceQuery(context).canBuy(purchase.sourceKind, improvementId)) {
-      return { type: 'fail', errorKey: 'log.improvementFail', recoverable: true }
+  resolveChoice: (context, value, payload) => {
+    const { sourceCard, params, actionContext } = context
+    const draft = actionContext?.fencePurchaseChoice
+    if (typeof draft === 'string' && value === 'cancel') {
+      const menu = improvementAction.execute(context)
+      return menu.type === 'request'
+        ? { ...menu, extraData: { actionContextWrite: { fencePurchaseChoice: null } } }
+        : { type: 'fail', errorKey: 'log.improvementFail', recoverable: true }
     }
-    const internalChildren = buildImprovementInternalChildren(
-      state,
-      player,
-      improvementId,
-      purchase,
-      purchaseActionCardId(context),
-      readTrueAction(params, actionContext),
-      sourceCard,
-      actionContext?.minimumResourcesPaid as PaymentResourceMap | undefined,
-      improvementExactCost({ params, actionContext }),
-      actionHooks,
-      improvementReturnOnly({ params }, improvementId),
-    )
-    if (!internalChildren) return { type: 'fail', errorKey: 'log.improvementFail' }
+    const choice = typeof draft === 'string' ? draft : value
+    const prepared = prepareImprovement(context, choice)
+    if (!prepared) return { type: 'fail', errorKey: 'log.improvementFail', recoverable: true }
+    const { improvementId, purchase, internalChildren, fence } = prepared
+    if (fence && !draft) {
+      const farm = buildFenceFarmInteraction(fence.player, fence.actionContext)
+      const allowed = readFenceActionPolicy(fence.actionContext).allowedSegmentTypes
+      return {
+        type: 'request',
+        request: {
+          kind: 'farm-select',
+          farm: { ...farm, purchasePreview: { cardId: improvementId, ordinaryOnly: !!allowed && !allowed.includes('palisade') } },
+          options: [
+            { value: 'confirm', labelKey: 'ui.interactionFenceConfirm' },
+            { value: 'cancel', labelKey: 'ui.interactionFenceCancel' },
+          ],
+        },
+        promptKey: 'ui.interactionFenceSelect',
+        promptParams: { purchasePreview: true },
+        extraData: { actionContextWrite: { fencePurchaseChoice: choice } },
+      }
+    }
+    let preparedFence: FenceSelectionPayload | undefined
+    if (draft) {
+      if (!fence) return { type: 'fail', errorKey: 'log.improvementFail', recoverable: true }
+      try {
+        preparedFence = parseFenceSelectionPayload(value === 'confirm' ? payload : actionContext?.purchaseFencePayload)
+      } catch {
+        return { type: 'fail', errorKey: 'log.fencingFail', recoverable: true }
+      }
+      if ([...preparedFence.edges, ...preparedFence.palisadeEdges ?? []].some(edge => !isFarmyardEdge(fence.player, edge))) {
+        return { type: 'fail', errorKey: 'log.fencingFail', recoverable: true }
+      }
+      const quote = quotePurchaseFence(context, prepared, '', preparedFence)
+      if (!quote.valid) return { type: 'fail', errorKey: quote.error ?? 'log.fencingFail', recoverable: true }
+    }
     const actionContextForCommit = privateHandChangeContext(
       sourceCard,
       purchase.sourceKind,
@@ -528,6 +607,7 @@ export const improvementAction: ActionDefinition = {
     return {
       type: 'ok',
       extraData: {
+        ...(preparedFence ? { actionContextWrite: { purchaseFencePayload: preparedFence } } : {}),
         improvementCommit: {
           improvementId,
           purchase,

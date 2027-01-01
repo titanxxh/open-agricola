@@ -1,4 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Farmyard } from '../../shared/domain/farmyard'
+import { getEnclosingEdges } from '../../shared/domain/farmyard-regions'
+import { restoreSession } from './_helpers/card-play-lifecycle'
 import type { GameState, PlayerState } from '../../shared/contract/types'
 import { getFarmyardTilePositions, positionKey } from '../../shared/domain/farmyard-geometry'
 import { assertRejectedUnchanged } from './_helpers/session-assertions'
@@ -35,6 +38,44 @@ const overhaulMenu = (configure: (player: PlayerState, state: GameState) => void
 }
 
 describe('Overhaul checks reconstruction before charging, passing or razing', () => {
+  it('opens a three-species rebuild without trying layouts and restores the uncommitted draft', () => {
+    const animals = ['sheep', 'boar', 'cattle'] as const
+    const { session, offers } = overhaulMenu(player => {
+      player.fields = []
+      player.minorPlayed = ['G031_ScorchedEarth']
+      player.pastures = animals.map((animalType, index) => ({
+        id: String(index), animalType, animalCount: 2, tiles: [0, 1].map(row => ({ row, col: index + 1 })),
+      }))
+      const edges = new Set(player.pastures.flatMap(({ tiles }) => getEnclosingEdges(tiles, player)))
+      player.fenceSegments = [...edges].map(edge => ({ edge, type: 'fence' }))
+      Object.assign(player.resources, { sheep: 2, boar: 2, cattle: 2, food: 6 })
+    })
+    expect(offers).toContain(CARD)
+    const validate = vi.spyOn(Farmyard.prototype, 'canBuildFence')
+    try {
+      session.getState()
+      const draft = ok(session.resolveChoice(0, CARD))
+      expect(validate).not.toHaveBeenCalled()
+      const restored = restoreSession(session)
+      try {
+        const interaction = restored.getState().interaction
+        expect(interaction).toEqual(draft.interaction)
+        if (interaction.stateId !== 'wait') throw new Error('Expected draft')
+        const edges = draft.state.players[0]!.fenceSegments.map(segment => segment.edge)
+        expect(edges).toHaveLength(14)
+        expect(restored.quoteFenceSelection(0, interaction.requestKey, { edges }).valid).toBe(true)
+        const rebuilt = ok(restored.commitSelectionChoice(0, { edges }))
+        expect(rebuilt.state.players[0]!.resources).toMatchObject({ wood: 0, food: 0, sheep: 2, boar: 2, cattle: 2 })
+        expect(rebuilt.state.players[1]!.minorHand).toContain(CARD)
+        expect(validate.mock.calls.length).toBeLessThanOrEqual(8)
+      } finally {
+        restored.dispose()
+      }
+    } finally {
+      validate.mockRestore()
+    }
+  })
+
   it.each([
     { wood: 1, food: 0, payable: false },
     { wood: 1, food: 1, payable: false },
@@ -49,9 +90,16 @@ describe('Overhaul checks reconstruction before charging, passing or razing', ()
       Object.assign(player.resources, { wood, food })
     })
     expect(offers).toContain('A030_BakingSheet')
+    expect(offers).toContain(CARD)
+    const draft = ok(session.resolveChoice(0, CARD))
+    expect(draft.state.players[0]!.resources).toMatchObject({ wood, food })
+    expect(draft.state.players[1]!.minorHand).not.toContain(CARD)
+    if (draft.interaction.stateId !== 'wait') throw new Error('Expected draft')
+    const quote = session.quoteFenceSelection(0, draft.interaction.requestKey, { edges: FOUR })
+    expect(quote).toMatchObject({ valid: payable, affordable: payable, woodCost: 0 })
     if (!payable) {
-      expect(offers).not.toContain(CARD)
-      assertRejectedUnchanged(session, () => session.resolveChoice(0, CARD))
+      expect(quote.error).toBe('log.payFail')
+      assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { edges: FOUR }))
       const [owner, left] = session.getState().state.players
       expect(owner!.resources).toMatchObject({ wood, food })
       expect(owner!.minorHand).toContain(CARD)
@@ -59,13 +107,38 @@ describe('Overhaul checks reconstruction before charging, passing or razing', ()
       expect(owner!.fenceSegments.map(segment => segment.edge)).toEqual(FOUR)
       return
     }
-    expect(offers).toContain(CARD)
-    const bought = ok(session.resolveChoice(0, CARD))
-    expect(bought.state.players[0]!.resources).toMatchObject({ wood: 0, food: 2 })
-    expect(bought.state.players[1]!.minorHand).toContain(CARD)
-    const rebuilt = ok(session.commitSelectionChoice(0, { edges: FOUR })).state.players[0]!
+    const result = ok(session.commitSelectionChoice(0, { edges: FOUR }))
+    expect(result.state.players[1]!.minorHand).toContain(CARD)
+    const rebuilt = result.state.players[0]!
     expect(rebuilt.resources).toMatchObject({ wood: 0, food: 0 })
     expect(rebuilt.pastures).toHaveLength(1)
+  })
+
+  it('keeps the selected layout through a choice of purchase payments', () => {
+    const { session } = overhaulMenu(player => {
+      player.minorPlayed = ['G031_ScorchedEarth']
+      player.occupationPlayed.push('CWM011_Contractor')
+      player.fenceSegments = player.fenceSegments.slice(0, 4)
+      player.resources.food = 3
+    })
+    ok(session.resolveChoice(0, CARD))
+    const payment = ok(session.commitSelectionChoice(0, { edges: FOUR }))
+    expect(payment.state.players[0]!.minorHand).toContain(CARD)
+    const options = sessionOptions(payment)
+    expect(options).toHaveLength(2)
+    const outcomes = options.map(option => {
+      const restored = restoreSession(session)
+      try {
+        const result = ok(restored.resolveChoice(0, option.value))
+        expect(result.state.players[1]!.minorHand).toContain(CARD)
+        expect(result.state.events.filter(event => event.type === 'farm.fenceBuilt')).toHaveLength(1)
+        const { wood, food } = result.state.players[0]!.resources
+        return { wood, food }
+      } finally {
+        restored.dispose()
+      }
+    })
+    expect(outcomes).toEqual(expect.arrayContaining([{ wood: 1, food: 0 }, { wood: 0, food: 1 }]))
   })
 
   it('needs no food when rebuilding only the Eel Farm border of a pasture that stays closed', () => {
@@ -81,7 +154,7 @@ describe('Overhaul checks reconstruction before charging, passing or razing', ()
     })
     expect(offers).toContain(CARD)
     const bought = ok(session.resolveChoice(0, CARD))
-    expect(bought.state.players[0]!.fenceSegments).toHaveLength(3)
+    expect(bought.state.players[0]!.fenceSegments).toHaveLength(4)
     const rebuilt = ok(session.commitSelectionChoice(0, { edges: ['V-0-2'] })).state.players[0]!
     expect(rebuilt.resources.food).toBe(0)
     expect(rebuilt.pastures).toHaveLength(1)
@@ -103,8 +176,11 @@ describe('Overhaul checks reconstruction before charging, passing or razing', ()
   ] as const)('keeps the card in hand when %s', (_, configure) => {
     const { session, offers } = overhaulMenu(configure)
     expect(offers).toContain('A030_BakingSheet')
-    expect(offers).not.toContain(CARD)
-    assertRejectedUnchanged(session, () => session.resolveChoice(0, CARD))
+    expect(offers).toContain(CARD)
+    ok(session.resolveChoice(0, CARD))
+    assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { edges: SIX }))
+    const menu = ok(session.commitSelectionChoice(0, { cancel: true }))
+    expect(sessionOptions(menu).map(option => option.value)).toEqual(offers)
     const [owner, left] = session.getState().state.players
     expect(owner!.minorHand).toContain(CARD)
     expect(left!.minorHand).not.toContain(CARD)
@@ -116,11 +192,14 @@ describe('Overhaul checks reconstruction before charging, passing or razing', ()
     const { session, offers } = overhaulMenu()
     expect(offers).toContain(CARD)
     const bought = ok(session.resolveChoice(0, CARD))
-    expect(bought.state.players[0]!.resources.wood).toBe(0)
-    expect(bought.state.players[1]!.minorHand).toContain(CARD)
-    expect(bought.state.players[0]!.fenceSegments).toHaveLength(0)
+    expect(bought.state.players[0]!.resources.wood).toBe(1)
+    expect(bought.state.players[1]!.minorHand).not.toContain(CARD)
+    expect(bought.state.players[0]!.fenceSegments).toHaveLength(5)
     assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { edges: FIVE }))
-    const rebuilt = ok(session.commitSelectionChoice(0, { edges })).state.players[0]!
+    const result = ok(session.commitSelectionChoice(0, { edges }))
+    expect(result.state.players[1]!.minorHand).toContain(CARD)
+    const rebuilt = result.state.players[0]!
+    expect(rebuilt.resources.wood).toBe(0)
     expect(rebuilt.fenceSegments).toHaveLength(edges.length)
     expect(rebuilt.pastures).toHaveLength(edges.length === 6 ? 1 : 2)
   })
@@ -179,11 +258,11 @@ describe('Overhaul checks reconstruction before charging, passing or razing', ()
       Object.assign(player.resources, { sheep: 2, boar: 2 })
     })
     expect(offers).toContain(CARD)
-    const bought = ok(session.resolveChoice(0, CARD))
-    expect(bought.interaction).toMatchObject({ sourceCard: 'E074_AshTrees' })
-    ok(session.resolveChoice(0, '__skip__'))
+    ok(session.resolveChoice(0, CARD))
     assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, { edges: SIX }))
-    const rebuilt = ok(session.commitSelectionChoice(0, { edges: SEVEN })).state.players[0]!
+    const bought = ok(session.commitSelectionChoice(0, { edges: SEVEN }))
+    expect(bought.interaction).toMatchObject({ sourceCard: 'E074_AshTrees' })
+    const rebuilt = ok(session.resolveChoice(0, '__skip__')).state.players[0]!
     expect(rebuilt.cardStates.E074_AshTrees?.counters?.fences).toBe(0)
     expect(rebuilt.resources).toMatchObject({ sheep: 2, boar: 2 })
     expect(rebuilt.pastures).toHaveLength(2)
