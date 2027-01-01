@@ -90,11 +90,29 @@ describe('A174 Master Hora', () => {
     resp = session.resolveChoice(0, accept!.value)
 
     expect(resp.interaction.stateId).toBe('wait')
-    if (resp.interaction.stateId !== 'wait') throw new Error('expected blocked')
-    expect(resp.interaction.request.kind).toBe('engine-blocked')
+    expect(resp.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
     expect(resp.state.players[0]!.resources.food).toBe(0)
     expect(resp.state.players[0]!.resources.vegetable).toBe(1)
     expect(resp.state.players[0]!.occupationPlayed).not.toContain('A123_FrameBuilder')
+
+    resp = session.resolveChoice(0, 'continue')
+    expect(resp.interaction.stateId === 'wait' && resp.interaction.request.kind).toBe('engine-blocked')
+    expect(resp.state.players[0]!.occupationPlayed).not.toContain('A123_FrameBuilder')
+    resp = session.undoStep(0)
+    expect(resp.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+
+    resp = session.takeAnytimeAction(0, 'exchange')
+    if (resp.interaction.stateId !== 'wait' || resp.interaction.request.kind !== 'choice') throw new Error('expected an exchange choice')
+    const vegetable = resp.interaction.request.options!.find((option) => option.effectPreview?.resourcesPaid?.vegetable === 1)!
+    resp = session.resolveChoice(0, vegetable.value)
+    expect(resp.state.players[0]!.resources).toMatchObject({ food: 1, vegetable: 0 })
+    resp = session.resolveChoice(0, 'continue')
+    expect(resp.ok, resp.error).toBe(true)
+    if (!resp.state.players[0]!.occupationPlayed.includes('A123_FrameBuilder')) resp = session.resolveChoice(0, 'A123_FrameBuilder')
+    expect(resp.ok, resp.error).toBe(true)
+    expect(resp.state.players[0]!.occupationPlayed).toContain('A123_FrameBuilder')
+    expect(resp.state.players[0]!.resources).toMatchObject({ food: 0, vegetable: 0 })
+
     const undone = session.undoAction(0)
     expect(undone.state.players[0]!.resources).toMatchObject({ food: 1, vegetable: 0 })
   })

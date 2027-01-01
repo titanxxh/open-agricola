@@ -171,6 +171,7 @@ import {
   canAffordTrade,
   getMaxTradeTimes,
   getExchangesInWindow,
+  basicConversionFood,
   offersWindowOpeningExchange,
   getFeedExchangeCatalog,
   getExchangeCatalog,
@@ -178,6 +179,7 @@ import {
   type ExchangeBatchEntry,
 } from '../actions/effects/exchange.ts'
 import { BASIC_CONVERSION_SOURCE_ID } from '../cards/basic-conversion'
+import { evaluateWithGrantedResources } from '../cards/helpers/reserved-resources'
 import { getRemainingHarvestExchangeUses } from '../actions/helpers/exchange-recipes'
 import {
   getAvailableMajorImprovementIds,
@@ -1327,7 +1329,7 @@ export class GameCore {
   private canAnswerPrompt(frame: EngineFrame, host: EngineNode): boolean {
     if (hasNoAnswer(host.getPending()!.request)) return false
     const space = this.getSpaceById(frame.spaceId) ?? this.createSyntheticSpace(frame.spaceId)
-    return frame.engine.canStillStart(this.buildEngineExecutionContext(this.promptOwner(frame, host), space), host)
+    return frame.engine.canStillStart(this.buildEngineExecutionContext(this.promptOwner(frame, host), space), host.id)
   }
 
   private blockUnanswerablePrompt(frame: EngineFrame): boolean {
@@ -2265,8 +2267,7 @@ export class GameCore {
         : null)
   }
 
-  private getActiveInteractionContext() {
-    const playerIndex = this.readAnytimePlayerIndex()
+  private getActiveInteractionContext(playerIndex = this.readAnytimePlayerIndex()) {
     const spaceId = this.activeSpaceId ?? (this.engineStack.depth() === 0 ? subflowSpaceId('top-level') : null)
     if (playerIndex === null || !spaceId) return null
     const player = this.state.players[playerIndex]
@@ -2474,7 +2475,7 @@ export class GameCore {
   }
 
   private buildAnytimeEntries(
-    options: AnytimeEntryOptions & { preScoringOnly?: boolean; nestedWindow?: boolean } = {},
+    options: AnytimeEntryOptions & { preScoringOnly?: boolean; nestedWindow?: boolean; playerIndex?: number } = {},
   ): AnytimeEntry[] {
     if (!this.canInterleaveAnytimeAction()) {
       const frame = this.engineStack.current()
@@ -2485,7 +2486,7 @@ export class GameCore {
     if (hasPendingOrdinaryCardDrawChoice(this.state)) return []
     const policy = this.computeAnytimePolicySnapshot()
     if (!policy.allowed) return []
-    const context = this.getActiveInteractionContext()
+    const context = this.getActiveInteractionContext(options.playerIndex)
     if (!context) return []
     const { player, space } = context
     let unfinishedStep: boolean | undefined
@@ -2588,13 +2589,13 @@ export class GameCore {
     }))
   }
 
-  private hasPausingAnytimeEntry(): boolean {
-    return this.pausingAnytimeEntryIds().length > 0
+  private hasPausingAnytimeEntry(playerIndex?: number): boolean {
+    return this.pausingAnytimeEntryIds(playerIndex).length > 0
   }
 
-  private pausingAnytimeEntryIds(): string[] {
-    const player = this.getActiveInteractionContext()?.player
-    return this.buildAnytimeEntries().filter(({ descriptor, flow }) => {
+  private pausingAnytimeEntryIds(playerIndex?: number): string[] {
+    const player = this.getActiveInteractionContext(playerIndex)?.player
+    return this.buildAnytimeEntries({ playerIndex }).filter(({ descriptor, flow }) => {
       if (descriptor.id === 'discard-goods' || descriptor.id === 'rearrange-animals') return false
       if (descriptor.id === 'cut-fruit-trees' && player) return this.cuttingTreesOpensWindow(player)
       if (descriptor.id !== 'exchange' || !player) return true
@@ -2602,6 +2603,15 @@ export class GameCore {
       const actionContext = leaf?.type === 'leaf' ? leaf.actionContext : undefined
       return offersWindowOpeningExchange(this.state, player, actionContext, this.actionHooks)
     }).map(({ descriptor }) => descriptor.id)
+  }
+
+  private opensWindowForBlockedStep(frame: EngineFrame, nodeId: string, player: PlayerState, space: ActionSpace): boolean {
+    const playerIndex = this.state.players.indexOf(player)
+    if (this.hasPausingAnytimeEntry(playerIndex)) return true
+    const food = basicConversionFood(this.state, player)
+    if (food === 0 || !this.buildAnytimeEntries({ playerIndex }).some(({ descriptor }) => descriptor.id === 'exchange')) return false
+    return evaluateWithGrantedResources(this.state, player, { food }, (state, fed) =>
+      frame.engine.canStillStart({ ...this.buildEngineExecutionContext(fed, space), state }, nodeId))
   }
 
   private cuttingTreesOpensWindow(player: PlayerState): boolean {
@@ -4081,7 +4091,7 @@ export class GameCore {
 
       if (step.type === 'blocked' && step.mandatory === true) {
         if (!this.rehearsalTrace && this.markProvisionalHostBlocked(frame, step.continuationHostId ?? step.nodeId)) return
-        if (this.hasPausingAnytimeEntry() && frame.engine.offerBeforeAnytimeWindow(step.nodeId)) {
+        if (this.opensWindowForBlockedStep(frame, step.nodeId, player, space) && frame.engine.offerBeforeAnytimeWindow(step.nodeId)) {
           frame.engine.flushEventTransaction({ actionHooks: this.actionHooks, state: this.state, player, space })
           this.flushEngineLog()
           return

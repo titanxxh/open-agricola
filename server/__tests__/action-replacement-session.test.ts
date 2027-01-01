@@ -75,6 +75,7 @@ const customOpportunity = (session: GameSession, flow: ActionFlow) => {
 describe('explicit action replacement through GameSession', () => {
   it('blocks a frozen host when only a new replacement becomes doable during before', () => {
     const session = setup()
+    session.state.players[0]!.resources.grain = 0
     const actionId = 'receive'
     const registry = customOpportunity(session, { type: 'leaf', actionId, params: { wood: 1 } })
     registry.register({ ...gainAction, id: actionId, canBeExecutedByPlayer: (_state, player) => player.resources.food >= 2 })
@@ -452,6 +453,7 @@ describe('explicit action replacement through GameSession', () => {
   it.each(['undoStep', 'undoAction'] as const)('preserves mandatory replacement payments across reconnect and %s', (undo) => {
     const session = setup()
     session.state.players[0]!.resources.food = 1
+    session.state.players[0]!.resources.grain = 0
     customOpportunity(session, { type: 'leaf', actionId: 'gain', params: { wood: 1 } })
     registerListener(session, {
       id: '__pay_replacement__', cardIds: ['__pay_replacement__'], actions: ['gain'], phases: ['computeReplace'],
