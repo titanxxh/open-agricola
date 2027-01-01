@@ -1,3 +1,4 @@
+import { getPlowableTiles } from '../../../actions/effects/plow'
 import type { ActionFlow } from '../../../contract/types'
 import { defineMinorCard } from '../../card-source'
 import { isCardFlagged } from '../../helpers/card-state'
@@ -36,6 +37,7 @@ const cardImpl = {
       handler: (context) => {
         if (!isPlowSpaceBodyPlow(context.actionContext)) return
         if (isCardFlagged(context.player, CARD_ID)) return
+        if (getPlowableTiles(context.player).length === 0) return
         return {
           decline: true,
           sourceCard: CARD_ID,
