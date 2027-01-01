@@ -32,6 +32,6 @@ export const Major_Irrigation_BrineMill = defineMajorCard({
         { type: 'leaf', actionId: 'collect' },
         { type: 'leaf', actionId: 'build-canals', actionContext: { exactCost: { max: 1 } } },
       ],
-    }),
+    }, { collectsGoods: true }),
   }),
 })

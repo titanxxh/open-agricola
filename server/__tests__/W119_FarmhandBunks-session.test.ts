@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameState, PlayerState } from '../../shared/contract/types'
+import { CANAL_SUPPLY } from '../../shared/contract/irrigation'
 import { irrigationVariants, ownMill } from './_helpers/irrigation-fixtures'
 import {
   disposeIrrigationSessions, emptyHand, expectOffer, expectSameAfterUndoAndRestore, expectTurnEnd, farmer, irrigationGame,
@@ -39,5 +40,14 @@ describe.each(irrigationVariants)('W119 Farmhand Bunks: %s', (_name, options) =>
     expectTurnEnd(ok(emptyHand(bunks(['A114_Conjurer']), 'occupationHand').takeAction(0, 'clay-pit')))
     expectTurnEnd(ok(bunks(['A114_Conjurer']).takeAction(0, 'day-laborer')))
     expectTurnEnd(ok(bunks(['A114_Conjurer'], state => { state.currentPlayerIndex = 1 }).takeAction(1, 'clay-pit')))
+  })
+
+  it('negative: does not open an empty Fishing with nothing to do at the Brine Mill', () => {
+    const open = (canals: number) => bunks(['A114_Conjurer'], state => {
+      stock(state, 'fishing', { food: 0 })
+      ownMill(state, 1, 'Brine', 'fishing')
+      state.players[1]!.canals = Array.from({ length: canals }, () => 'H-1-4')
+    }).takeAction(0, 'fishing').ok
+    expect([open(CANAL_SUPPLY), open(0)]).toEqual([false, true])
   })
 })
