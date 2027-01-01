@@ -8,7 +8,6 @@ import type { ActionSpace, GameState, PlayerState } from '../../contract/types'
 import type { CardListenerContext } from '../card-listeners'
 
 import '../A/A065_SeedPellets'
-import '../A/A126_MasterWorkman'
 import '../B/B067_HandTruck'
 import '../B/B075_WoodWorkshop'
 import '../B/B094_StockProtector'
@@ -49,7 +48,6 @@ const player = (): PlayerState => ({
   ],
   occupationHand: [],
   occupationPlayed: [
-    'A126_MasterWorkman',
     'B067_HandTruck',
     'B094_StockProtector',
     'C112_Thresher',
@@ -100,7 +98,6 @@ const findListener = (id: string) => {
 
 const cases = [
   ['A65-seed-pellets-isdoable-sow', 'sow'],
-  ['A126-master-workman-isdoable', 'fencing'],
   ['B67-hand-truck-isdoable-bake', 'bake-bread'],
   ['B75-wood-workshop-isdoable-improvement', 'improvement'],
   ['B94-stock-protector-isdoable-fencing', 'fence'],

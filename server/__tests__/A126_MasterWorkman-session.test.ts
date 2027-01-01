@@ -82,6 +82,40 @@ const renovate = (session: GameSession): SessionResponse => {
 }
 
 describe('A126 Master Workman parity', () => {
+  function roundOneSpace(id: string, wood = 0) {
+    const session = setup({ resources: { wood } })
+    const state = session.getState().state
+    state.round = 5
+    state.roundActionOrder[0] = id
+    state.roundActionOrder[1] = 'sheep-market'
+    state.actionSpaces.find(space => space.id === id)!.roundAvailable = 1
+    session.loadState(state)
+    return session
+  }
+
+  it('offers only discard-goods while fencing with four wood', () => {
+    const session = roundOneSpace('fencing', 4)
+    const response = session.takeAction(0, 'fencing')
+    expect(response.ok, response.error).toBe(true)
+    assert.equal(response.interaction.stateId, 'wait')
+    expect(response.interaction.anytimeActions.map(action => action.id)).toEqual(['discard-goods'])
+  })
+
+  it.each(['fencing', 'major-improvement', 'grain-utilization'])(
+    'allows entry to %s for the wood but blocks the unaffordable action until undo',
+    (id) => {
+      const session = roundOneSpace(id)
+      expect(session.getActionAvailability(0)[id]).toBe(true)
+      const response = session.takeAction(0, id)
+      expect(response.ok, response.error).toBe(true)
+      expect(response.state.players[0]!.resources.wood).toBe(1)
+      expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'engine-blocked' } })
+      const undone = session.undoAction(0)
+      expect(undone.ok, undone.error).toBe(true)
+      expect(undone.state.players[0]!.resources.wood).toBe(0)
+    },
+  )
+
   it('keeps continue closed when the clay from Fencing does not pay for a fence', () => {
     const session = setup({ resources: { grain: 1 } })
     const response = session.takeAction(0, 'fencing')
