@@ -165,7 +165,9 @@ export const deriveInteractionState = ({
   const promptKey = view.promptKey
   const promptParams = view.promptParams
   const choiceOptions = view.choices ?? []
-  const sourceCard = view.sourceCard ?? choicesSourceCard(choiceOptions)
+  const preview = request.kind === 'farm-select' && request.farm.farmType === 'fence'
+    ? request.farm.purchasePreview : undefined
+  const sourceCard = preview?.cardId ?? view.sourceCard ?? choicesSourceCard(choiceOptions)
   const player = state.players[playerIndex]
   const projectedRequest = requestWithChoices(
     projectPendingRequest({
@@ -210,7 +212,7 @@ export const deriveInteractionState = ({
 
   return {
     stateId: 'wait',
-    requestKey: waitingStepKey(frame, cursor.hostNodeId),
+    requestKey: waitingStepKey(frame, preview ? `${cursor.hostNodeId}:fence:${preview.cardId}` : cursor.hostNodeId),
     playerIndex,
     spaceId,
     promptKey,

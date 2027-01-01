@@ -341,7 +341,7 @@ export const buildFarmPositionSelectionInteraction = (
 export const buildFenceFarmInteraction = (
   player: PlayerState,
   actionContext?: Record<string, unknown>,
-): InteractionFarmSelection => {
+): Extract<InteractionFarmSelection, { farmType: 'fence' }> => {
   const normalized = normalizePlayerFarm(player)
   const existing = new Set((normalized.fenceSegments ?? []).map((s) => s.edge))
   const selectableEdges = getAllEdgeIds(normalized).filter(

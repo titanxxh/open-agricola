@@ -1756,7 +1756,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
             !isExisting &&
             fenceSelectableSet.has(edgeId) &&
             !blockedForPalisade
-          const builtSegment = edgeId
+          const builtSegment = isExisting && edgeId
             ? displayPlayer.fenceSegments.find((s) => s.edge === edgeId)
             : undefined
           const segmentType: 'fence' | 'palisade' | null = builtSegment

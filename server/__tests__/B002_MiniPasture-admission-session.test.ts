@@ -100,13 +100,17 @@ describe('B002_MiniPasture admission', () => {
     expect(owner.pastures).toEqual(expect.arrayContaining([expect.objectContaining({ tiles: [{ row: 2, col: 4 }] })]))
   })
 
-  it('lets a palisade play through without pricing it; when the wood is short the fence blocks until undo', () => {
+  it('rejects unaffordable palisades before charging or passing and allows cancellation', () => {
     const session = setup(nearlyOutOfFences(0))
     expect(offeredMinors(session)).toContain(CARD)
     const bought = session.resolveChoice(0, CARD)
     expect(bought.ok, bought.error).toBe(true)
-    expect(bought.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'engine-blocked' } })
-    const undone = session.undoAction()
+    expect(bought.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select' } })
+    const invalid = session.commitSelectionChoice(0, { edges: ['V-2-4'], palisadeEdges: ['H-3-4', 'V-2-5'] })
+    expect(invalid.ok).toBe(false)
+    expect(invalid.interaction).toEqual(bought.interaction)
+    const undone = session.commitSelectionChoice(0, { cancel: true })
+    expect(sessionOptions(undone).map(option => option.value)).toContain(OTHER_MINOR)
     expect(undone.ok, undone.error).toBe(true)
     const owner = undone.state.players[0]!
     expect(owner.minorHand).toContain(CARD)
@@ -131,7 +135,11 @@ describe('B002_MiniPasture admission', () => {
   ])('fences with the fences held on Ash Trees when the player %s', (_label, pick) => {
     const session = setup(ashTreesHoldTheRest(5))
     expect(offeredMinors(session)).toContain(CARD)
-    const bought = session.resolveChoice(0, CARD)
+    const draft = session.resolveChoice(0, CARD)
+    expect(draft.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select' } })
+    const requestKey = draft.interaction.stateId === 'wait' ? draft.interaction.requestKey : ''
+    expect(session.quoteFenceSelection(0, requestKey, { edges: cornerEdges })).toMatchObject({ woodCost: 0, valid: true })
+    const bought = session.commitSelectionChoice(0, { edges: cornerEdges })
     expect(bought.ok, bought.error).toBe(true)
     expect(bought.interaction).toMatchObject({ stateId: 'wait', sourceCard: 'E074_AshTrees', request: { kind: 'choice' } })
     const [owner, left] = bought.state.players
@@ -141,13 +149,7 @@ describe('B002_MiniPasture admission', () => {
 
     const options = sessionOptions(bought).map((option) => option.value)
     expect(options).toContain('__skip__')
-    const chosen = session.resolveChoice(0, pick(options.filter((value) => value !== '__skip__')))
-    expect(chosen.ok, chosen.error).toBe(true)
-    expect(chosen.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select' } })
-    const requestKey = chosen.interaction.stateId === 'wait' ? chosen.interaction.requestKey : ''
-    expect(session.quoteFenceSelection(0, requestKey, { edges: cornerEdges })).toMatchObject({ woodCost: 0, valid: true })
-
-    const fenced = session.commitSelectionChoice(0, { edges: cornerEdges })
+    const fenced = session.resolveChoice(0, pick(options.filter((value) => value !== '__skip__')))
     expect(fenced.ok, fenced.error).toBe(true)
     const player = fenced.state.players[0]!
     expect(player.pastures).toHaveLength(2)

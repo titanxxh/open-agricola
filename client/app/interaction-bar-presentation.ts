@@ -399,7 +399,7 @@ const buildChoiceModel = (
   const visibleOptions =
     choice.promptKey === 'ui.interactionPlowSelect' && farm.hasPendingPlowSelection
       ? choice.options.filter((option) => option.value === 'confirm')
-      : isFarmSelectionPrompt
+      : isFarmSelectionPrompt && !choice.promptParams?.purchasePreview
         ? choice.options.filter((option) => option.value !== 'cancel')
         : choice.options
   const minSelections = (choice.promptParams?.minSelections as number | undefined) ?? 1

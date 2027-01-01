@@ -1276,6 +1276,7 @@ export type InteractionAnimalReorgZone = {
 export type InteractionFarmSelection =
   | {
       farmType: 'fence'
+      purchasePreview?: { cardId: string; ordinaryOnly: boolean }
       selectableEdges: string[]
       fenceSource?: { kind: 'borrowed'; donorCaps: Record<string, number> }
     }

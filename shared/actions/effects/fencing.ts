@@ -3,7 +3,7 @@ import type { FenceSelectionPayload, FenceSelectionQuote } from '../../contract/
 import { commitFarmOperation } from '../../domain/farm-operations'
 import { getPastureTileKeys, getNewlyEnclosedPastureTiles } from '../../domain/farmyard-usage'
 import { getPastureBorderKeys } from '../../domain/farmyard-space-states'
-import { createPastureLayouts, previousPastureEdges, type PastureLayout, type PastureLayoutFilter } from '../../domain/pasture-layouts'
+import { createPastureLayouts, previousPastureEdges, shortFenceLayouts, type PastureLayout, type PastureLayoutFilter } from '../../domain/pasture-layouts'
 import type {
   ActionCostAttribution,
   ActionDefinition,
@@ -317,6 +317,7 @@ export const canStartFencing = (
   actionContext?: Record<string, unknown>,
   source?: { space?: ActionSpace; sourceCard?: string },
 ): boolean => {
+  if (actionContext?.preparedFence) return true
   const space = source?.space ?? state.actionSpaces?.find((entry) => entry.id === 'fencing')
     ?? { ...fenceAction, resources: player.resources, takenBy: [] }
   return hasAffordableFencePlan({ actionHooks, state, player, space, actionContext, sourceCard: source?.sourceCard })
@@ -451,6 +452,7 @@ export const quoteFenceSelection = (
   ctx: FencePlanContext,
   requestKey: string,
   payload: FenceSelectionPayload,
+  canReserve?: (resources: PaymentResourceMap) => boolean,
 ): FenceSelectionQuote => {
   payload = parseFenceSelectionPayload(payload)
   const policy = borrowedPolicyWithCurrentCaps(ctx.state, ctx.player, readFenceActionPolicy(ctx.actionContext))
@@ -479,9 +481,14 @@ export const quoteFenceSelection = (
   })
   const payer = validated.ok ? validated.player : ctx.player
   const paymentCost = buildFencePaymentCost(baseWoodCost, adjustment, policy)
-  const affordable = canAffordFencePayment(payer, paymentCost, ctx.state)
+  const affordable = canReserve && validated.ok
+    ? PaymentSolver.computeOptions({ ...ctx.state, players: ctx.state.players.map(p => p === ctx.player ? payer : p) },
+      ctx.state.players.indexOf(ctx.player), paymentCost, { actionId: 'fence', costType: 'fencing' })
+      .some(solution => canReserve(solution.resourcesPaid))
+    : canAffordFencePayment(payer, paymentCost, ctx.state)
+  const paymentError = canReserve && !woodCost ? 'log.payFail' : 'NOT_ENOUGH_WOOD'
   return { requestKey, woodCost, affordable, valid: validated.ok && affordable,
-    error: !validated.ok ? validated.error?.code ?? 'log.fencingFail' : affordable ? null : 'NOT_ENOUGH_WOOD' }
+    error: !validated.ok ? validated.error?.code ?? 'log.fencingFail' : affordable ? null : paymentError }
 }
 
 const countBorrowedFenceSources = (
@@ -787,6 +794,15 @@ const hasAffordableFencePlan = (context: ActionExecutionContext): boolean => {
       fenceSources: lenders && Object.fromEntries(edges.map((edge, index) => [edge, lenders[index]!])),
     } }).ok
 
+  if (fewestSegments <= 2 &&
+    !numbersBetween(3, mostSegments).some(total => fewestPalisades(total, border.length) !== undefined && isTotalPossible(total))) {
+    for (const edges of shortFenceLayouts(player, selectable, mostSegments)) {
+      const plan = cheapestPlan(edges)
+      if (plan && canBuild(plan) && canAfford(priceOf(plan))) return true
+    }
+    return false
+  }
+
   const used = new Set([...player.roomTiles, ...player.fields, ...policy.allowTerrainInNewRegions ? [] : player.farmTerrain ?? []].map(positionKey))
   const isOpen = (tile: FarmTilePosition) => !used.has(positionKey(tile)) && !lockedKeys.has(positionKey(tile))
   if (policy.preserveAnimalTotals) {
@@ -884,6 +900,9 @@ export const fenceAction: ActionDefinition = {
   },
   execute: (context): ActionExecutionResult => {
     const { state, player, sourceCard, actionContext } = context
+    if (actionContext?.preparedFence) {
+      return fenceAction.resolveChoice!(context, 'confirm', readFencePayload(actionContext.preparedFence))
+    }
     const idx = state.players.indexOf(player)
     const policy = readFenceActionPolicy(actionContext)
     if (

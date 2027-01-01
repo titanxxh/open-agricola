@@ -179,6 +179,7 @@ type FlowEffectHandler = (
   ctx?: FlowEffectContext,
 ) => ActionFlow | void
 export type FlowEffectContext = {
+  preparedFence?: import('../contract/protocol/game').FenceSelectionPayload
   actionHooks: ActionHookRegistry | undefined
   transactionEvents?: readonly import('../contract/events').GameEvent[]
   purchaseActionCardId?: string
@@ -249,6 +250,7 @@ export type CardEffect = {
   preHarvestGoodsWanted?: ResourceKey[]
   preHarvestGoodsWantedBeforeReap?: ResourceKey[]
   maySkipHarvestFieldPhase?: boolean
+  purchaseFence?: (player: PlayerState) => { player: PlayerState; actionContext: Record<string, unknown> } | undefined
   onBuy?: FlowEffectHandlerWithPayment
   resolveChoice?: ResolveChoiceHandler
   contributeExtraTurn?: (state: GameState, player: PlayerState, ctx?: FlowEffectContext) => ActionFlow | void

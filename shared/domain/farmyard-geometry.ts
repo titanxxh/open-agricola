@@ -148,6 +148,15 @@ export const parseEdgeId = (edgeId: string) => {
   return { type: match[1] as 'H' | 'V', row, col }
 }
 
+export const edgeEnds = (edgeId: string): string[] => {
+  const edge = parseEdgeId(edgeId)
+  if (!edge) return []
+  return [
+    `${edge.row}:${edge.col}`,
+    edge.type === 'H' ? `${edge.row}:${edge.col + 1}` : `${edge.row + 1}:${edge.col}`,
+  ]
+}
+
 export const getAdjacentTilesForEdge = (edgeId: string): FarmTilePosition[] => {
   const parsed = parseEdgeId(edgeId)
   if (!parsed) return []

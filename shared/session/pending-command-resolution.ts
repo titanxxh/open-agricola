@@ -176,6 +176,7 @@ export const effectiveCommitSelectionKind = (
 }
 
 export const planCommitSelectionSubmission = (input: {
+  allowFarmCancel?: boolean
   requestKind: InteractionRequest['kind'] | undefined
   isFarmPrompt: boolean
   isSelectionPrompt: boolean
@@ -204,7 +205,7 @@ export const planCommitSelectionSubmission = (input: {
 
   const isFarmSelection = effectiveKind === 'farm-select'
   const isGenericSelection = effectiveKind === 'selection'
-  if (input.payload.cancel === true && (isFarmSelection || isGenericSelection)) {
+  if (input.payload.cancel === true && ((isFarmSelection && !input.allowFarmCancel) || isGenericSelection)) {
     return { ok: false, error: 'action cancel is not allowed' }
   }
   return {

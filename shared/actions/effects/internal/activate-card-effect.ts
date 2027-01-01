@@ -45,6 +45,7 @@ const readFlowEffectContext = (
     || params?.roundPreparation || reportProtectedObservation || transactionEvents
     ? {
         actionHooks,
+        preparedFence: params?.preparedFence as FlowEffectContext['preparedFence'],
         ...(typeof params?.purchaseActionCardId === 'string'
           ? { purchaseActionCardId: params.purchaseActionCardId }
           : {}),

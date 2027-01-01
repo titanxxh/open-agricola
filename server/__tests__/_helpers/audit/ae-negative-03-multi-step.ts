@@ -38,7 +38,7 @@ export function play(s: GameSession, card: string) {
   if (!r.state.players[0]!.minorHand.includes(card)) return r
   const improvement = options(r).find(o => o.value.startsWith('action-improvement-'))
   if (improvement) r = ok(s.resolveChoice(0, improvement.value))
-  if (r.state.players[0]!.minorHand.includes(card)) r = ok(s.resolveChoice(0, card))
+  if (wait(r).request.kind === 'choice' && r.state.players[0]!.minorHand.includes(card)) r = ok(s.resolveChoice(0, card))
   return r
 }
 export function harvest(wood: number, grain: number) {

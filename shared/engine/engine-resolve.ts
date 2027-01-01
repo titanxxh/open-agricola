@@ -1003,7 +1003,7 @@ export function engineResolveChoice(
       executionContext,
       pendingEventReadContext(completedEvents).transactionEvents,
       pendingEventReadContext(completedEvents).actionEvents ?? completedEvents,
-      choice,
+      choice === 'confirm' ? committedAction.committedChoice?.(executionContext, result) ?? choice : choice,
     )
     deferredHostNode.deferredHostResultTargetNodeId =
       pendingCursor?.internalHostNodeId ?? pendingHost.internalHostNodeId
