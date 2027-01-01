@@ -2,6 +2,8 @@ import type { FieldCrop } from './field-crops'
 import type { CardResourceStats, CropStack, FutureMeepleResourceMap, Resource, ScoreCategoryKey, SupplyTokenKey } from './types'
 import type { AnimalKey } from './animals'
 
+export type FieldTileRules = { dryTilesSowable: boolean; wateredTilesStandAlone: boolean }
+
 export type CardRuleContributions = {
   reservedSupply?: Partial<Record<SupplyTokenKey, number>>
   freeFencesPerBuildAction?: number
@@ -15,6 +17,10 @@ export type CardRuleContributions = {
   heldCrops?: Partial<Record<'grain' | 'vegetable', number>>
   farmyardFieldCrops?: FieldCrop[]
   futureRoundFoodBonus?: number
+  fullTreeWood?: number
+  harvestFruitPerFullTree?: number
+  cropsSownLikeVegetable?: FieldCrop[]
+  fieldTileRules?: Partial<FieldTileRules>
 }
 
 export type CardInfoboxPart = { text: string } | { playerId: string }

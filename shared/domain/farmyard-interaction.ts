@@ -11,8 +11,9 @@ import { PaymentSolver } from '../actions/payment'
 import { collectLockedFarmTileKeys, computeExtraSowableFields } from '../cards/card-effects.ts'
 import { readCardExtraData } from '../cards/helpers/card-state.ts'
 import { getLogicalFields } from '../cards/helpers/card-field'
-import { getOrdinaryFieldCrops } from '../cards/card-rule-contributions'
+import { getOrdinaryFieldCrops, withCropsSownLikeVegetable } from '../cards/card-rule-contributions'
 import { getCanalEdgesInReach, hasCanalBetween, hasWaterForSowing } from './canals.ts'
+import { canSowFieldTile } from './field-tiles'
 import { getFarmyardTilePositions, positionKey } from './farm.ts'
 import {
   getAllEdgeIds,
@@ -242,7 +243,9 @@ export const getPermittedExtraSowableFields = (
     ? new Set(getLogicalFields(player).flatMap(field => field.kind === 'card'
       ? field.slots.map(slot => positionKey(slot.tile)) : []))
     : undefined
-  return computeExtraSowableFields(player).filter((extra) => {
+  return computeExtraSowableFields(player).map((extra) => ({
+    ...extra, allowedCrops: withCropsSownLikeVegetable(player, extra.allowedCrops),
+  })).filter((extra) => {
     const key = positionKey(extra.tile)
     if (excludedKeys.has(key)) return false
     if (allowedKeys && !allowedKeys.has(key)) return false
@@ -274,7 +277,7 @@ export const buildSowFarmInteraction = (
     sourceCard?: string
     groupKey?: string
   }[] = normalized.fields.flatMap((field) => {
-    if (field.stacks.length !== 0 || !hasWaterForSowing(normalized, field)) return []
+    if (field.stacks.length !== 0 || !canSowFieldTile(normalized as PlayerState, field)) return []
     const key = positionKey({ row: field.row, col: field.col })
     if (excludedKeys.has(key)) return []
     if (allowedKeys && !allowedKeys.has(key)) return []

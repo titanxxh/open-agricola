@@ -307,6 +307,21 @@ describe('buildFarmBoardProjection', () => {
     expect(selectableRooms([], [{ row: 1, col: 1 }])).toEqual(new Set(['0-1', '1-1', '2-1']))
   })
 
+  it('hides canals that a card has taken away while they are laid again', () => {
+    const player = createPlayer({ canals: ['H-1-4', 'H-1-3'] })
+    const other = createPlayer({ id: 'other', canals: ['H-1-4', 'H-1-3'] })
+    const shown = (removedEdges?: string[], displayPlayer = player) => [...buildFarmBoardProjection({
+      displayPlayer,
+      interaction: { stateId: 'wait', playerIndex: 0 } as ClientInteractionState,
+      selectionInteraction: null,
+      players: [player, other],
+      farmInteraction: { farmType: 'canal', step: removedEdges ? 'replace' : 'remove', selectableEdges: [], maxSelections: 1, removedEdges },
+    }).waterways].filter(([, kind]) => kind === 'canal').map(([edge]) => edge)
+    expect(shown()).toEqual(['H-1-4', 'H-1-3'])
+    expect(shown(['H-1-3'])).toEqual(['H-1-4'])
+    expect(shown(['H-1-3'], other)).toEqual(['H-1-4', 'H-1-3'])
+  })
+
   it('projects farm board selection display props', () => {
     const player: PlayerStateWithSpecialStables = {
       ...createPlayer({

@@ -1240,7 +1240,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
   }, [seasonActions, takeAction])
 
   const isSelectingFences = pendingChoice?.promptKey === 'ui.interactionFenceSelect'
-  const isSelectingCanals = pendingChoice?.promptKey === 'ui.interactionCanalSelect'
+  const isSelectingCanals = interactionPresentationPlan.kind === 'farm-canal-selection'
   const isSelectingStables = pendingChoice?.promptKey === 'ui.interactionStableSelect'
   const isSelectingRooms = pendingChoice?.promptKey === 'ui.interactionRoomSelect'
   const isSelectingPlow = pendingChoice?.promptKey === 'ui.interactionPlowSelect'
@@ -2211,6 +2211,7 @@ export const GameContainerApi = ({ workshopSandbox = false }: { workshopSandbox?
       pendingFenceEdgesLength: farmSelectionDraft.interactionBarDraft.pendingFenceEdgesLength,
       pendingCanalEdgesLength: farmSelectionDraft.interactionBarDraft.pendingCanalEdgesLength,
       maxCanalSelections: farmSelectionDraft.interactionBarDraft.maxCanalSelections,
+      minCanalSelections: farmSelectionDraft.interactionBarDraft.minCanalSelections,
       pendingStableTilesLength: farmSelectionDraft.interactionBarDraft.pendingStableTilesLength,
       maxStableSelections: farmSelectionDraft.interactionBarDraft.maxStableSelections,
       pendingSpecialStableSelected: farmSelectionDraft.interactionBarDraft.pendingSpecialStableSelected,

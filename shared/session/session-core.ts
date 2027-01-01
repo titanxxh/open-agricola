@@ -2287,6 +2287,8 @@ export class GameCore {
       case 'ui.interactionSowSelect':
         return 'sow' as const
       case 'ui.interactionCanalSelect':
+      case 'ui.interactionCanalRemoveSelect':
+      case 'ui.interactionCanalReplaceSelect':
         return 'canal' as const
       default:
         return null
@@ -2423,7 +2425,10 @@ export class GameCore {
       case 'sow':
         return this.buildSowInteraction(player)
       case 'canal':
-        return canalSelection({ state: this.state, player, actionContext: ctx })
+        return canalSelection({
+          state: this.state, player, actionContext: ctx,
+          actionHooks: this.actionHooks, space: this.getActiveInteractionContext()?.space, sourceCard: this.peekPendingSourceCard(),
+        })
       default:
         return null
     }
@@ -3202,6 +3207,8 @@ export class GameCore {
         case 'farm.stableBuilt':
           return event.actorPlayerId === playerId &&
             ((event.sourceActionId ?? latestPlacement?.sourceActionId ?? 'stables') === actionId)
+        case 'farm.canalsRerouted':
+          return event.actorPlayerId === playerId && actionId === 'reroute-canals'
         case 'farm.canalsBuilt':
           return event.actorPlayerId === playerId && (event.sourceActionId ?? 'build-canals') === actionId
         case 'farm.fruitTreesChanged':

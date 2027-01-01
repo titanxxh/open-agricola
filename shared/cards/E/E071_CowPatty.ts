@@ -1,5 +1,6 @@
 import { getAssignedAnimalsByType } from '../../domain/animals'
 import { defineMinorCard } from '../card-source'
+import { isCrop } from '../../contract/field-crops'
 import type { CardImpl } from '../registry'
 import type { PlayerState } from '../../contract/types'
 import { positionKey } from '../../domain/farm'
@@ -21,7 +22,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     modifySowAmount: ({ player, crop, target }) =>
-      (crop === 'grain' || crop === 'vegetable') && target.kind === 'farmyard'
+      isCrop(crop) && target.kind === 'farmyard'
         && isAdjacentToPasture(player, target.row, target.col)
         ? { delta: 1, optional: true }
         : undefined,

@@ -37,3 +37,18 @@ it('counts a newborn as the second person', () => {
   expect(ok(session.takeAction(0, 'wish-children')).state.actionSpaces.find(a => a.id === 'wish-children')!.takenBy).toHaveLength(2)
   expect(session.takeAction(0, 'wish-children').ok).toBe(false)
 })
+
+it('does not open an accumulation space that the first person emptied', () => {
+  const session = mixedSession(3, (s, p, opponent) => {
+    p.occupationPlayed = [id]
+    setActiveWorkerCount(p, 3)
+    setWorkersAtHome(s, p, 3)
+    setWorkersAtHome(s, opponent, 0)
+    s.actionSpaces.find(a => a.id === 'forest')!.resources.wood = 3
+  })
+  ok(session.takeAction(0, 'forest'))
+  ok(session.resolveChoice(0, 'confirm'))
+  expect(session.state.currentPlayerIndex).toBe(0)
+  expect(session.getActionAvailability(0).forest).toBe(false)
+  expect(session.takeAction(0, 'forest').ok).toBe(false)
+})

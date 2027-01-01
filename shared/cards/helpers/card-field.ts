@@ -4,13 +4,14 @@ import type { ExtraSowableField, ExtraSowableCrop } from '../card-effects'
 import type {
   ActionFlow, FarmTilePosition, Field, GameState, PlayerState,
 } from '../../contract/types'
-import type { DraftGameEvent, EventSink, FarmCropRemovedEvent } from '../../contract/events'
-import { readCardExtraData, writeCardExtraData } from './card-state'
+import type { DraftGameEvent, EventSink, FarmCropRemovedEvent, ResourceLocation } from '../../contract/events'
+import { incCounter, readCardExtraData, writeCardExtraData } from './card-state'
 import { defaultReapTrigger, type ReapTrigger } from '../../actions/helpers/reap-listener'
 import { appendImmediateEvents } from '../../events/append'
 import { BASE_SOW_AMOUNT } from '../../domain/sow-amount'
-import { discardFoodFromEmptiedField, takeFoodFromEmptiedField } from '../../domain/field'
-import { getOrdinaryFieldCrops } from '../card-rule-contributions'
+import { countFieldWater } from '../../domain/canals'
+import { discardFoodFromEmptiedField, harvestFieldFood, takeFoodFromEmptiedField } from '../../domain/field'
+import { getOrdinaryFieldCrops, withCropsSownLikeVegetable } from '../card-rule-contributions'
 
 type Crop = ExtraSowableCrop
 
@@ -43,19 +44,20 @@ export type CardFieldOptions = {
   onCropRemoved?: (ctx: CardFieldCropRemovedContext) => ActionFlow | void
   extraListeners?: CardListenerRegistration[]
   acceptsOrdinaryFieldCrops?: true
+  water?: number
 }
 
 const RHYTHM: Readonly<Record<Crop, number>> = BASE_SOW_AMOUNT
 
 const validAmount = (amount: number) => Number.isSafeInteger(amount) && amount > 0
 
-const DECK_ORDINAL: Record<string, number> = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8 }
+const DECK_ORDINAL: Record<string, number> = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, W: 9 }
 const cardFieldDefs = new Map<string, CardFieldDef>()
 
 const CLASSIC_SLOTS_PER_CARD = 1000
 
 export const deriveVirtualTileCol = (cardId: string, slotIdx: number): number => {
-  const revised = cardId.match(/^([A-H])(\d+)_/)
+  const revised = cardId.match(/^([A-HW])(\d+)_/)
   if (revised) return DECK_ORDINAL[revised[1]]! * 1000 + Number(revised[2]) + slotIdx
 
   const classic = cardId.match(/^C([A-Z]{1,3})(\d{3})_/)
@@ -105,11 +107,23 @@ const writeSlots = (player: PlayerState, cardId: string, slots: CardFieldSlot[])
 
 const cardFieldOptions = new Map<string, CardFieldOptions>()
 
+const cardFieldFood = (player: PlayerState, cardId: string): number =>
+  cardFieldOptions.get(cardId)?.water ? player.cardStates?.[cardId]?.counters?.food ?? 0 : 0
+
+const removeCardFieldFood = (player: PlayerState, cardId: string, limit = Infinity): number => {
+  const removed = Math.min(cardFieldFood(player, cardId), limit)
+  if (removed > 0) incCounter(player, cardId, 'food', -removed)
+  return removed
+}
+
 const cardFieldCrops = (cardId: string, player: PlayerState): readonly Crop[] => {
-  const crops = cardFieldDefs.get(cardId)?.allowedCrops ?? []
+  const crops = withCropsSownLikeVegetable(player, cardFieldDefs.get(cardId)?.allowedCrops ?? [])
   if (!cardFieldOptions.get(cardId)?.acceptsOrdinaryFieldCrops) return crops
   return [...new Set([...crops, ...getOrdinaryFieldCrops(player)])]
 }
+
+const acceptsCrop = (cardId: string, player: PlayerState, crop: Crop): boolean =>
+  cardFieldDefs.get(cardId)?.allowedCrops.includes(crop) === true || cardFieldCrops(cardId, player).includes(crop)
 
 const appendFlowChildren = (children: ActionFlow[], flow: ActionFlow | undefined) => {
   if (!flow) return
@@ -175,30 +189,35 @@ export type LogicalFieldMutationResult =
   | { ok: true; crop?: Crop; amount?: number; fieldFood?: number; flow?: ActionFlow; ownerCallback?: () => ActionFlow | undefined }
   | { ok: false; error: 'invalid-target' | 'invalid-amount' | 'invalid-crop' | 'occupied' | 'empty' }
 
+type FieldFoodSource = FarmTilePosition & { sourceCard?: string }
+
+const fieldFoodLocation = (playerId: string, { row, col, sourceCard }: FieldFoodSource): ResourceLocation =>
+  sourceCard ? { kind: 'card', playerId, cardId: sourceCard } : { kind: 'field', playerId, row, col }
+
 export const fieldFoodCollected = (
   playerId: string,
-  { row, col }: FarmTilePosition,
+  field: FieldFoodSource,
   food: number,
   sourceCardId?: string,
 ): DraftGameEvent<'resource.moved'> => ({
   type: 'resource.moved',
   ...(sourceCardId ? { sourceCardId } : {}),
   resources: { food },
-  from: { kind: 'field', playerId, row, col },
+  from: fieldFoodLocation(playerId, field),
   to: { kind: 'player', playerId },
   reason: 'cardEffect',
 })
 
 const fieldFoodDiscarded = (
   playerId: string,
-  { row, col }: FarmTilePosition,
+  field: FieldFoodSource,
   food: number,
   sourceCardId?: string,
 ): DraftGameEvent<'resource.moved'> => ({
   type: 'resource.moved',
   ...(sourceCardId ? { sourceCardId } : {}),
   resources: { food },
-  from: { kind: 'field', playerId, row, col },
+  from: fieldFoodLocation(playerId, field),
   to: { kind: 'supply' },
   reason: 'discard',
 })
@@ -279,7 +298,7 @@ const toFarmyardLogicalField = (field: Field): LogicalField => {
   })
 }
 
-export const getFarmyardFields = (player: PlayerState): readonly LogicalField[] =>
+export const getFarmyardFields = (player: Pick<PlayerState, 'fields'>): readonly LogicalField[] =>
   Object.freeze(
     [...player.fields]
       .sort((a, b) => a.row - b.row || a.col - b.col)
@@ -296,6 +315,7 @@ const getCardFields = (player: PlayerState): readonly LogicalField[] =>
     .sort()
     .map((cardId): LogicalField => {
       const slots = readSlots(player, cardId)
+      const food = cardFieldFood(player, cardId)
       const logicalSlots = Object.freeze(slots.map((slot, index) => {
         const stack = slot ? freezeStack({ kind: slot.crop, remaining: slot.remaining }) : null
         return Object.freeze({
@@ -317,6 +337,7 @@ const getCardFields = (player: PlayerState): readonly LogicalField[] =>
         sourceCard: cardId,
         groupKey: cardId,
         allowedCrops: Object.freeze([...cardFieldDefs.get(cardId)!.allowedCrops]),
+        ...(food > 0 ? { food } : {}),
       })
     })
 
@@ -325,6 +346,38 @@ export const getLogicalFields = (player: PlayerState): readonly LogicalField[] =
     ...[...getFarmyardFields(player), ...getCardFarmyardFields(player)].sort((a, b) => a.row - b.row || a.col - b.col),
     ...getCardFields(player),
   ])
+
+const findCardFieldSlot = (player: PlayerState, { row, col }: FarmTilePosition): { cardId: string; slot: number } | undefined => {
+  if (row !== -1) return
+  for (const cardId of playedCardIds(player)) {
+    const def = cardFieldDefs.get(cardId)
+    if (!def) continue
+    const slot = col - deriveVirtualTileCol(cardId, 0)
+    if (Number.isSafeInteger(slot) && slot >= 0 && slot < def.capacity) return { cardId, slot }
+  }
+}
+
+export const placeSownFieldFood = (player: PlayerState, tile: FarmTilePosition): void => {
+  const field = farmyardFieldAt(player, tile)
+  if (field) {
+    const water = countFieldWater(player, tile)
+    if (water > 0) field.food = (field.food ?? 0) + water
+    return
+  }
+  const cardId = findCardFieldSlot(player, tile)?.cardId
+  const water = cardId === undefined ? undefined : cardFieldOptions.get(cardId)?.water
+  if (cardId !== undefined && water) incCounter(player, cardId, 'food', water)
+}
+
+export const harvestLogicalFieldFood = (player: PlayerState, field: LogicalField): number => {
+  if (field.sourceCard === undefined) {
+    const farmyardField = farmyardFieldAt(player, field)
+    return farmyardField ? harvestFieldFood(player, farmyardField) : 0
+  }
+  const food = removeCardFieldFood(player, field.sourceCard, 1)
+  player.resources.food += food
+  return food
+}
 
 export const mutateLogicalFields = (
   state: GameState,
@@ -341,14 +394,8 @@ export const mutateLogicalFields = (
     if ('fieldId' in target) return target
     const farmyard = farmyardFieldAt(player, target)
     if (farmyard) return { fieldId: farmyardFieldId(farmyard) }
-    for (const cardId of playedCardIds(player)) {
-      const def = cardFieldDefs.get(cardId)
-      if (!def || target.row !== -1) continue
-      const slot = target.col - deriveVirtualTileCol(cardId, 0)
-      if (Number.isSafeInteger(slot) && slot >= 0 && slot < def.capacity) {
-        return { fieldId: `card:${cardId}`, slot }
-      }
-    }
+    const card = findCardFieldSlot(player, target)
+    return card && { fieldId: `card:${card.cardId}`, slot: card.slot }
   }
   const farmyardTarget = (target: LogicalFieldTarget) =>
     player.fields.find((field) => farmyardFieldId(field) === target.fieldId)
@@ -424,6 +471,19 @@ export const mutateLogicalFields = (
     if (food > 0) emit(fieldFoodCollected(player.id, field, food, options.sourceCard))
     return food
   }
+  const releaseCardFieldFood = (cardId: string, slots: CardFieldSlot[]): number => {
+    if (slots.some((slot) => slot !== null)) return 0
+    const food = removeCardFieldFood(player, cardId)
+    if (food === 0) return 0
+    const source = { row: -1, col: deriveVirtualTileCol(cardId, 0), sourceCard: cardId }
+    if (options.discardsFieldFood) {
+      emit(fieldFoodDiscarded(player.id, source, food, options.sourceCard))
+      return 0
+    }
+    player.resources.food += food
+    emit(fieldFoodCollected(player.id, source, food, options.sourceCard))
+    return food
+  }
   const cardRemovalCallback = (
     cardId: string,
     crop: Crop,
@@ -487,7 +547,7 @@ export const mutateLogicalFields = (
     }
     const card = cardTarget(target)
     if (!card) return { ok: false, error: 'invalid-target' }
-    if (!options.allowNonSowCrop && !cardFieldCrops(card.cardId, player).includes(crop)) {
+    if (!options.allowNonSowCrop && !acceptsCrop(card.cardId, player, crop)) {
       return { ok: false, error: 'invalid-crop' }
     }
     if (card.slots[card.slot]) return { ok: false, error: 'occupied' }
@@ -593,10 +653,12 @@ export const mutateLogicalFields = (
     }
     writeSlots(player, card.cardId, card.slots)
     emitRemoved(card, crop, amount)
+    const fieldFood = releaseCardFieldFood(card.cardId, card.slots)
+    const removed = { ok: true as const, crop, amount, ...(fieldFood > 0 ? { fieldFood } : {}) }
     const ownerCallback = cardRemovalCallback(card.cardId, crop, amount, card.slots)
-    if (options.deferOwnerCallbacks) return { ok: true, crop, amount, ownerCallback }
+    if (options.deferOwnerCallbacks) return { ...removed, ownerCallback }
     const flow = ownerCallback()
-    return { ok: true, crop, amount, ...(flow ? { flow } : {}) }
+    return { ...removed, ...(flow ? { flow } : {}) }
   }
   const replace = (
     requestedTarget: LogicalFieldMutationTarget,
@@ -621,12 +683,13 @@ export const mutateLogicalFields = (
     }
     const card = cardTarget(target)
     if (!card) return { ok: false, error: 'invalid-target' }
-    if (!cardFieldCrops(card.cardId, player).includes(crop)) return { ok: false, error: 'invalid-crop' }
+    if (!acceptsCrop(card.cardId, player, crop)) return { ok: false, error: 'invalid-crop' }
     const previous = card.slots[card.slot]
     if (!previous) return { ok: false, error: 'empty' }
     card.slots[card.slot] = { crop, remaining: amount, ...(previous.below ? { below: previous.below } : {}) }
     writeSlots(player, card.cardId, card.slots)
     emitRemoved(card, previous.crop, previous.remaining)
+    releaseCardFieldFood(card.cardId, card.slots.map((slot, index) => index === card.slot && !previous.below?.length ? null : slot))
     emitAdded(card, crop, amount)
     const flow = cardRemovalCallback(card.cardId, previous.crop, previous.remaining, card.slots)()
     return { ok: true, ...(flow ? { flow } : {}) }
@@ -692,7 +755,7 @@ export const makeCardFieldImpl = (
       onSowExtraField: (player, tile, crop, amount) => {
         const slotIdx = tileMatchesCard(tile)
         if (slotIdx === null) return false
-        if (!cardFieldCrops(cardId, player).includes(crop)) return false
+        if (!acceptsCrop(cardId, player, crop)) return false
         const slots = readSlots(player, cardId, def)
         if (slots[slotIdx]) return false
         if ((player.resources[crop] ?? 0) <= 0) return false

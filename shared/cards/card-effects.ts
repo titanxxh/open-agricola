@@ -76,6 +76,20 @@ export type BreedOffspringCountHandler = (
   ctx: BreedThresholdContext & { breedableCount: number },
 ) => number | undefined
 
+export type BreedingPlace = {
+  zoneId: string
+  water: number
+  parentsNeeded?: number
+  animalTypes?: readonly BreedAnimalType[]
+  oneBirthFor?: string
+}
+
+export type BreedingPlacesHandler = (
+  state: GameState,
+  player: PlayerState,
+  ctx: BreedThresholdContext,
+) => readonly BreedingPlace[]
+
 export type AnimalScoreAdjustmentHandler = (
   state: GameState,
   player: PlayerState,
@@ -147,7 +161,7 @@ export type CardEffectField = CardEffectHook
   | 'computeHarvestHeatingRoomDiscount'
   | 'computeHarvestFeedingOrderPriority'
   | 'enforceReorganizeOnLastHarvest'
-  | 'computeBreedThreshold' | 'computeBreedableAnimalCount' | 'computeBreedOffspringCount'
+  | 'computeBreedThreshold' | 'computeBreedableAnimalCount' | 'computeBreedOffspringCount' | 'computeBreedingPlaces'
   | 'computeAnimalScoreAdjustment'
   | 'onComputeAnimalZones' | 'onComputeSharedAnimalZones' | 'onComputeSowableFields' | 'onSowExtraField'
   | 'modifySowAmount'
@@ -286,6 +300,7 @@ export type CardEffect = {
   computeBreedThreshold?: BreedThresholdHandler
   computeBreedableAnimalCount?: BreedableAnimalCountHandler
   computeBreedOffspringCount?: BreedOffspringCountHandler
+  computeBreedingPlaces?: BreedingPlacesHandler
   computeAnimalScoreAdjustment?: AnimalScoreAdjustmentHandler
   consumeAnimalPayment?: AnimalPaymentHandler
   onAnimalRemoved?: AnimalRemovedHandler
@@ -526,6 +541,21 @@ export const getBreedOffspringCount = (
   }
   return count
 }
+
+export const getCardBreedingPlaces = (
+  state: GameState,
+  player: PlayerState,
+  ctx: BreedThresholdContext,
+): BreedingPlace[] =>
+  [...(player.improvements ?? []), ...(player.minorPlayed ?? []), ...(player.occupationPlayed ?? [])].flatMap(cardId => {
+    try {
+      return [...getCardEffect(cardId)?.computeBreedingPlaces?.(state, player, ctx) ?? []]
+    } catch (err) {
+      if (!isCustomCard(cardId)) throw err
+      console.warn(`[card-effects] custom card ${cardId} computeBreedingPlaces threw, skipping:`, err)
+      return []
+    }
+  })
 
 export const getAnimalScoreAdjustment = (
   state: GameState,

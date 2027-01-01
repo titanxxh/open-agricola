@@ -18,6 +18,7 @@ export type CanalSelectionError =
   | 'INVALID_EDGE'
   | 'CANAL_THROUGH_HOUSE'
   | 'CANAL_NOT_CONNECTED'
+  | 'MILL_WITHOUT_WATER'
 
 export type CanalSelectionResult = { ok: true } | { ok: false; code: CanalSelectionError }
 
@@ -142,3 +143,32 @@ export const validateCanalSelection = (
     ? { ok: true }
     : { ok: false, code: 'CANAL_NOT_CONNECTED' }
 }
+
+export type CanalNetworkFarm = CanalFarm & Pick<PlayerState, 'mills'>
+
+export const validateCanalNetwork = (farm: CanalNetworkFarm, canals: readonly string[]): CanalSelectionResult => {
+  const bare = { ...farm, canals: [] }
+  if (canals.length > 0) {
+    const laid = validateCanalSelection(bare, canals, canals.length)
+    if (!laid.ok) return laid
+  }
+  return (farm.mills ?? []).every(mill => countTileWater({ canals: [...canals] }, mill) > 0)
+    ? { ok: true }
+    : { ok: false, code: 'MILL_WITHOUT_WATER' }
+}
+
+const withoutEdges = (canals: readonly string[], edges: readonly string[]): string[] => {
+  const removed = new Set(edges)
+  return canals.filter(edge => !removed.has(edge))
+}
+
+export const canTakeCanalAway = (farm: CanalNetworkFarm): boolean => {
+  const canals = farm.canals ?? []
+  return canals.some(edge => validateCanalNetwork(farm, withoutEdges(canals, [edge])).ok)
+}
+
+export const rerouteCanals = (canals: readonly string[], removed: readonly string[], placed: readonly string[]): string[] =>
+  [...withoutEdges(canals, removed), ...placed]
+
+export const getCanalEdgesAfterRemoval = (farm: CanalFarm, removed: readonly string[]): string[] =>
+  getOpenCanalEdges({ ...farm, canals: withoutEdges(farm.canals ?? [], removed) })

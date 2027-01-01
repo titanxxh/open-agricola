@@ -748,9 +748,11 @@ export const buildFarmBoardProjection = ({
       ? farmInteraction.selectableEdges
       : [],
   )
+  const isAskedFarm = interaction.stateId === 'wait' && players[interaction.playerIndex]?.id === displayPlayer?.id
+  const removedCanals = new Set(isAskedFarm && farmInteraction?.farmType === 'canal' ? farmInteraction.removedEdges : undefined)
   const waterways = new Map<string, 'river' | 'canal'>(displayPlayer?.canals === undefined ? [] : [
     ...riverEdgeIds.map((edge) => [edge, 'river'] as const),
-    ...displayPlayer.canals.map((edge) => [edge, 'canal'] as const),
+    ...displayPlayer.canals.filter((edge) => !removedCanals.has(edge)).map((edge) => [edge, 'canal'] as const),
   ])
   const pastureTiles = buildPastureTiles(displayPlayer)
   const pastureDisplayMap = buildPastureDisplayMap(displayPlayer, animalReorg)
@@ -768,11 +770,7 @@ export const buildFarmBoardProjection = ({
   const farmTerrainMarkerMap = buildFarmTerrainMarkerMap(displayPlayer)
   const terrainMap = buildFarmTerrainMap(displayPlayer)
   const parentCardDisplays = buildParentCardDisplays(displayPlayer)
-  const activeSelection =
-    interaction.stateId === 'wait' &&
-    players[interaction.playerIndex]?.id === displayPlayer?.id
-      ? selectionInteraction
-      : null
+  const activeSelection = isAskedFarm ? selectionInteraction : null
   const playedCardDisplays = buildPlayedCardDisplays(displayPlayer, activeSelection, farmChoiceTargets)
   const cardFieldTargets = buildCardFieldTargets(displayPlayer, activeSelection, farmChoiceTargets)
   if (!displayPlayer) {

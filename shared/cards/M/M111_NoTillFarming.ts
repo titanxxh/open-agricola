@@ -6,6 +6,7 @@ import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import type { FarmTilePosition, PlayerState } from '../../contract/types'
 import type { ExtraSowableField } from '../card-effects'
+import { withCropsSownLikeVegetable } from '../card-rule-contributions'
 import { getFarmyardTilePositions, parsePositionKey, positionKey } from '../../domain/farm'
 import { getUsedFarmyardTileKeys } from '../../domain/farmyard-usage'
 import {
@@ -65,13 +66,13 @@ const cardImpl = {
     id: CARD_ID,
     onComputeSowableFields: (player) => availableExtraFields(player),
     onSowExtraField: (player, tile, crop, amount) => {
-      if (crop !== 'grain' && crop !== 'vegetable') return false
+      if (!withCropsSownLikeVegetable(player, ['grain', 'vegetable']).includes(crop)) return false
       const key = positionKey(tile)
       if (getUsedFarmyardTileKeys(player).has(key)) return false
       if (getPlacementBlockedFarmyardSpaceKeys(player).has(key)) return false
       if (cropSpaces(player).length >= 2) return false
       if ((player.resources[crop] ?? 0) <= 0) return false
-      player.resources[crop] -= 1
+      player.resources[crop] = (player.resources[crop] ?? 0) - 1
       addFarmyardSpaceState(player, {
         spaceKey: key,
         sourceCardId: CARD_ID,

@@ -554,6 +554,7 @@ export const filterSerializedStateForPlayer = (
     ...(base.soloHandSelection !== undefined ? { soloHandSelection: base.soloHandSelection && visiblePlayerIds.includes(base.soloHandSelection.playerId) ? base.soloHandSelection : null } : {}),
     parentSelection: base.phase === 'solo-hand-selection' ? null : filterParentSelectionForPlayer(base.parentSelection, visiblePlayerIds),
     ordinaryCardDecks: filteredOrdinaryCardDecks,
+    ...(base.irrigationMinorDeck ? { irrigationMinorDeck: Array(base.irrigationMinorDeck.length).fill('?') } : {}),
     ordinaryCardDrawChoices: filteredOrdinaryCardDrawChoices,
     engineStack: { frames: [] },
   }

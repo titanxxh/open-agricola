@@ -1,8 +1,24 @@
 import { defineMinorCard } from '../card-source'
+import { getFruitTreeTilesInReach } from '../../domain/fruit-trees'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'W033_GraftingScion'
+
+const cardImpl = {
+  prerequisiteCheck: player => player.fruitTrees?.length === 0 && getFruitTreeTilesInReach(player, 1).length > 0,
+  effect: {
+    id: CARD_ID,
+    onBuy: () => ({
+      type: 'leaf', actionId: 'plant-fruit-trees', sourceCard: CARD_ID,
+      actionContext: { exactCost: { max: 1 }, treeLevel: 3, autoResolveSingleSelection: true },
+    }),
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const W033_GraftingScion = defineMinorCard({
   meta: {
-    id: "W033_GraftingScion",
+    id: CARD_ID,
     name: "Grafting Scion",
     deck: "W",
     number: 33,
@@ -12,6 +28,8 @@ export const W033_GraftingScion = defineMinorCard({
     passing: true,
     prerequisite: "No Fruit Trees",
     requiresIrrigation: true,
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const W033_GraftingScion_impl = W033_GraftingScion.impl

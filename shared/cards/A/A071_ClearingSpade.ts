@@ -1,11 +1,12 @@
 import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookPhase, ActionHookResult } from '../../actions/hooks'
+import { CROPS } from '../../contract/field-crops'
 import { fieldOperationFlow, fieldOperationTargets } from '../../actions/plans/field-operation'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'A071_ClearingSpade'
-const operation = { kind: 'move', amount: 1, sourceCrops: ['grain', 'vegetable'] } as const
+const operation = { kind: 'move', amount: 1, sourceCrops: CROPS } as const
 
 const anytimeListener: CardListenerRegistration = {
   id: 'A71-clearing-spade-anytime',

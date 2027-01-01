@@ -1,8 +1,16 @@
 import { defineMinorCard } from '../card-source'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'W044_SpringBlossom'
+
+const cardImpl = {
+  effect: { id: CARD_ID, getRuleContributions: () => ({ harvestFruitPerFullTree: 2 }) },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const W044_SpringBlossom = defineMinorCard({
   meta: {
-    id: "W044_SpringBlossom",
+    id: CARD_ID,
     name: "Spring Blossom",
     deck: "W",
     number: 44,
@@ -12,6 +20,8 @@ export const W044_SpringBlossom = defineMinorCard({
     prerequisite: "4 Occupations",
     occupationPrerequisites: { min: 4 },
     requiresIrrigation: true,
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const W044_SpringBlossom_impl = W044_SpringBlossom.impl

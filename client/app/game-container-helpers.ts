@@ -47,6 +47,7 @@ const farmErrorKeys = {
     INVALID_EDGE: 'ui.canalErrorInvalid',
     CANAL_THROUGH_HOUSE: 'ui.canalErrorThroughHouse',
     CANAL_NOT_CONNECTED: 'ui.canalErrorNotConnected',
+    MILL_WITHOUT_WATER: 'ui.canalErrorMillDry',
   },
   room: {
     NO_SELECTION: 'ui.roomErrorNoSelection',

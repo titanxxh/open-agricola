@@ -51,6 +51,7 @@ import {
 } from './activation-action'
 import { applyComputeCostResults } from './compute-cost-results'
 import { pendingEnvelopeChoices } from './pending-validation'
+import { enteringSpace } from '../domain/space'
 import { findPlayerById } from '../domain/player'
 import {
   INJECTED_ANYTIME_ACTION_CONTEXT_KEY,
@@ -669,7 +670,9 @@ export function getActionEffectPreview(node: ActionNode, registry?: ActionRegist
       if (target) {
         const flow: ActionFlow = target.flow ?? { type: 'leaf', actionId: target.id }
         const targetNode = buildFlowNode({ registry, counterRef: { value: 0 } }, flow, previewContext.player.id)
-        return { ...preview, description: getNodeDescriptionPreview(targetNode, registry, { ...previewContext, space: target, params: undefined }, [...descriptionPath, target.id]) }
+        return { ...preview, description: getNodeDescriptionPreview(targetNode, registry, {
+          ...previewContext, space: target, params: undefined, actionContext: enteringSpace(previewContext.actionContext, target.id),
+        }, [...descriptionPath, target.id]) }
       }
     }
     if (preview || (node.actionId === 'collect' && definition?.previewEffect)) return preview

@@ -688,6 +688,7 @@ export type GameState = {
   classicDeckIds?: string[]
   deckIds?: string[]
   ordinaryCardDecks: OrdinaryCardDecks
+  irrigationMinorDeck?: string[]
   ordinaryCardDrawChoices: Record<string, OrdinaryCardDrawChoice>
   nextOrdinaryCardDrawChoiceSeq: number
   harvestReapSummary?: Record<string, HarvestReapSummary>
@@ -1001,7 +1002,7 @@ export type FarmOperationResult = {
   | { kind: 'rooms'; roomType: PlayerState['houseType'] }
   | { kind: 'stables'; stables: StableConstruction[] }
   | { kind: 'canals'; edges: string[] }
-  | { kind: 'fruit-trees' | 'mill' }
+  | { kind: 'fruit-trees' | 'mill' | 'reroute-canals' }
   | { kind: 'plow' | 'fence' | 'pastures' | 'space-states' | 'extension' | 'remove-stables' | 'remove-fences' | 'remove-fields' | 'remove-rooms' | 'crops' }
   | { kind: 'terrain'; terrainMode: FarmTerrainOperationMode; terrainChanges: FarmTerrainChange[] }
 )
@@ -1309,6 +1310,9 @@ export type InteractionFarmSelection =
       farmType: 'canal'
       selectableEdges: string[]
       maxSelections: number
+      minSelections?: number
+      step?: 'remove' | 'replace'
+      removedEdges?: string[]
     }
 
 export type FarmPositionSelectionTarget = FarmTilePosition & {

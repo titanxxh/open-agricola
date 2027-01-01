@@ -3,7 +3,7 @@ import type { GameEvent } from '../../contract/events'
 import { COLLECTABLE_RESOURCE_KEYS, type CollectableResource } from '../../contract/resource-keys'
 import { addResourcesFromBoard } from '../../session/stats'
 import { readCurrentSpaceUse, type SpaceUseHistory } from '../../domain/action-space-use'
-import { findActionSpaceById, type ActionSpaceQueryState } from '../../domain/space'
+import { findActionSpaceById, isUseOfSpace, type ActionSpaceQueryState } from '../../domain/space'
 
 export type CollectStepContext = SpaceUseHistory & {
   state: ActionSpaceQueryState & Partial<Pick<GameState, 'enableIrrigation'>>
@@ -56,11 +56,6 @@ const availableGoods = (stock: Partial<Resource>, types: readonly CollectableRes
     if (amount > 0) goods[key] = amount
   }
   return goods
-}
-
-const isUseOfSpace = (actionContext: Record<string, unknown> | undefined, spaceId: string): boolean => {
-  const location = actionContext?.sourceLocation as { kind?: unknown; spaceId?: unknown } | undefined
-  return location?.kind === 'actionSpace' && location.spaceId === spaceId
 }
 
 const isPrintedGoodsMove = (event: GameEvent): boolean =>

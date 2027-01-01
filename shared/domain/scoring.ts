@@ -9,6 +9,7 @@ import {
 } from '../cards/card-rule-contributions'
 import { getFencedStableCount } from './pasture'
 import type { GameState, PlayerState, Resource, ScoreCategoryKey } from '../contract/types.ts'
+import { isCrop } from '../contract/field-crops'
 import { getFarmyardTileCount } from '../domain/farm.ts'
 import { getLogicalFields } from '../cards/helpers/card-field.ts'
 import { getUsedFarmyardTileKeys } from './farmyard-usage.ts'
@@ -423,10 +424,10 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
       ],
     })
 
-    const cropsInFields = { grain: 0, vegetable: 0 }
+    const cropsInFields = { grain: 0, vegetable: 0, fruit: 0 }
     for (const field of getLogicalFields(player)) {
       for (const stack of field.stacks) {
-        if (stack.kind === 'grain' || stack.kind === 'vegetable') {
+        if (isCrop(stack.kind)) {
           cropsInFields[stack.kind] += stack.remaining
         }
       }
@@ -503,7 +504,7 @@ export const computeScores = (authoritativeState: GameState): PlayerScoreSummary
 
     if (state.enableIrrigation === true) {
       const quantities = {
-        fruits: [player.resources.fruit ?? 0, ['0', '1-2', '3-4', '5-6', '7+']],
+        fruits: [(player.resources.fruit ?? 0) + cropsInFields.fruit, ['0', '1-2', '3-4', '5-6', '7+']],
         fruitTrees: [player.fruitTrees?.length ?? 0, ['0', '1', '2', '3', '4+']],
         canals: [player.canals?.length ?? 0, ['0-2', '3-4', '5-6', '7-8', '9+']],
       } satisfies Partial<Record<ScoreCategoryKey, [number, string[]]>>

@@ -2,14 +2,14 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
-import { FIELD_CROPS } from '../shared/contract/field-crops'
+import { FIELD_CROPS, isCrop } from '../shared/contract/field-crops'
 import { isSourceFile, isTestFile } from './architecture-policy.mjs'
 import { parseSource, walkSourceFiles } from './source-files'
 
 export const FIELD_CROP_SCAN_ROOTS = ['shared', 'server', 'client', 'replay-viewer/src'] as const
 const SOURCE_OF_TRUTH = 'shared/contract/field-crops.ts'
 const fieldCrops: ReadonlySet<string> = new Set(FIELD_CROPS)
-const nonCropGoods = new Set(FIELD_CROPS.filter((crop) => crop !== 'grain' && crop !== 'vegetable'))
+const nonCropGoods = new Set(FIELD_CROPS.filter((crop) => !isCrop(crop)))
 
 export type FieldCropLiteralFinding = { file: string; line: number; literals: string[] }
 export type FieldCropLiteralResult = { findings: FieldCropLiteralFinding[]; scopeErrors: string[]; filesChecked: number }

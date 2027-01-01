@@ -179,6 +179,10 @@ export const useFarmSelectionDraftPresentation = ({
     }
   }, [farmInteraction, selectionInteraction, setPendingRoomTiles, setPendingStableTiles, setPendingSpecialStable,
     setPendingPlowTile, setPendingCanalEdges, setPendingFenceEdges, setPendingPalisadeEdges, setPendingSowSelections, setPendingPositionSelections])
+  const canalStep = farmInteraction?.farmType === 'canal' ? farmInteraction.step : undefined
+  useEffect(() => {
+    setPendingCanalEdges(selected => selected.length > 0 ? [] : selected)
+  }, [canalStep, setPendingCanalEdges])
   const borrowedFenceSource =
     farmInteraction?.farmType === 'fence' ? farmInteraction.fenceSource : undefined
   const isBorrowedFenceSelection = borrowedFenceSource?.kind === 'borrowed'
@@ -227,14 +231,17 @@ export const useFarmSelectionDraftPresentation = ({
     () => new Set(farmDraft.pendingCanalEdges),
     [farmDraft.pendingCanalEdges],
   )
+  const isBuildingCanals = farmInteraction?.farmType === 'canal' && farmInteraction.step === undefined
   const canalSelectableSet = useMemo(() => {
     if (farmInteraction?.farmType !== 'canal') return new Set<string>()
     const allowed = new Set(farmInteraction.selectableEdges)
+    const reachable = isBuildingCanals ? getNextCanalEdges(canalFarm, farmDraft.pendingCanalEdges) : farmInteraction.selectableEdges
     const next = farmDraft.pendingCanalEdges.length < farmInteraction.maxSelections
-      ? getNextCanalEdges(canalFarm, farmDraft.pendingCanalEdges).filter((edge) => allowed.has(edge))
+      ? reachable.filter((edge) => allowed.has(edge))
       : []
     return new Set([...farmDraft.pendingCanalEdges, ...next])
-  }, [canalFarm, farmDraft.pendingCanalEdges, farmInteraction])
+  }, [canalFarm, farmDraft.pendingCanalEdges, farmInteraction, isBuildingCanals])
+  const minCanalSelections = farmInteraction?.farmType === 'canal' ? farmInteraction.minSelections ?? 1 : 0
   const connectedTo = selectionInteraction?.kind === 'farm-position' ? selectionInteraction.connectedTo : undefined
   const connectedPositionSet = useMemo(() => {
     if (selectionInteraction?.kind !== 'farm-position' || !connectedTo) return undefined
@@ -349,6 +356,7 @@ export const useFarmSelectionDraftPresentation = ({
     pendingFenceEdgesLength,
     pendingCanalEdgesLength: farmDraft.pendingCanalEdges.length,
     maxCanalSelections,
+    minCanalSelections,
     pendingStableTilesLength: farmDraft.pendingStableTiles.length,
     maxStableSelections,
     pendingSpecialStableSelected: farmDraft.pendingSpecialStable !== null,
@@ -375,6 +383,7 @@ export const useFarmSelectionDraftPresentation = ({
     farmDraft.pendingStableTiles,
     fenceErrorText,
     maxCanalSelections,
+    minCanalSelections,
     maxPositionSelections,
     roomLimitToDisplay,
     maxStableSelections,
@@ -498,7 +507,7 @@ export const useFarmSelectionDraftPresentation = ({
           : { isBorderEdge: (candidate) => isFarmyardBorderEdge(displayPlayer ?? undefined, candidate) },
       ),
     toggleCanalEdge: (edgeId: string) =>
-      farmDraft.toggleCanalEdge(canalFarm, edgeId, maxCanalSelections),
+      farmDraft.toggleCanalEdge(isBuildingCanals ? canalFarm : null, edgeId, maxCanalSelections),
     setSelectedFenceSourcePlayerId: farmDraft.setSelectedFenceSourcePlayerId,
     setFencePlacementMode: farmDraft.setFencePlacementMode,
     toggleRoomTile: (tile: FarmTilePosition) =>
@@ -526,6 +535,7 @@ export const useFarmSelectionDraftPresentation = ({
     displayPlayer,
     farmDraft,
     groupKeyByTile,
+    isBuildingCanals,
     isBorrowedFenceSelection,
     maxCanalSelections,
     maxPositionSelections,

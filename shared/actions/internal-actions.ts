@@ -17,7 +17,7 @@ import { fenceAction } from './effects/fencing'
 import { stablesAction } from './effects/stables'
 import { plowAction } from './effects/plow'
 import { buildCanalsAction } from './effects/build-canals'
-import { cutFruitTreesAction, plantFruitTreesAction, pressFruitAction } from './effects/fruit'
+import { cutFruitTreesAction, growFruitTreesAction, plantFruitTreesAction, pressFruitAction } from './effects/fruit'
 import { sowAction } from './effects/sow'
 import { bakeBreadAction } from './effects/bake-bread'
 import { rearrangeAnimalsAction, reorganizeAction } from './effects/reorganize'
@@ -27,6 +27,7 @@ import { placeFarmerAction } from './effects/place-farmer'
 import { setFirstPlayerAction } from './effects/first-player'
 import { payAction } from './effects/pay'
 import { individualFoodCostAction } from './effects/individual-food-cost'
+import { rerouteCanalsAction } from './effects/internal/reroute-canals'
 import { returnToSpaceAction } from './effects/internal/return-to-space'
 import { bonusVpAction } from './effects/bonus-vp'
 import { breedAction } from './effects/breed'
@@ -93,6 +94,7 @@ export const createInternalActionDefinitions = (resolveAction: FlowActionResolve
   buildCanalsAction,
   plantFruitTreesAction,
   cutFruitTreesAction,
+  growFruitTreesAction,
   pressFruitAction,
   sowAction,
   bakeBreadAction,
@@ -103,6 +105,7 @@ export const createInternalActionDefinitions = (resolveAction: FlowActionResolve
   payAction,
   individualFoodCostAction,
   returnToSpaceAction,
+  rerouteCanalsAction,
   bonusVpAction,
   breedAction,
   takeFromCardAction,

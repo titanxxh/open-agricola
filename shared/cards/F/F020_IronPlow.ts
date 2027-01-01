@@ -1,34 +1,18 @@
 import { getPlowableTiles } from '../../actions/effects/plow'
-import type { FarmTilePosition, PlayerState } from '../../contract/types'
-import { getFarmyardTilePositions, getUsedFarmyardTileKeys, positionKey } from '../../domain/farm'
+import type { PlayerState } from '../../contract/types'
+import { validatePlowSelection } from '../../domain/farmyard'
 import { collectLockedFarmTileKeys } from '../card-effects'
 import { defineMinorCard } from '../card-source'
-import { getFarmyardFields } from '../helpers/card-field'
 import { isCardFlagged } from '../helpers/card-state'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'F020_IronPlow'
 
-const isOrthogonallyAdjacent = (a: FarmTilePosition, b: FarmTilePosition): boolean =>
-  Math.abs(a.row - b.row) + Math.abs(a.col - b.col) === 1
-
 const canPlowTwoFields = (player: PlayerState): boolean => {
-  const firstTiles = getPlowableTiles(player)
-  if (firstTiles.length === 0) return false
-  const used = getUsedFarmyardTileKeys(player)
   const locked = collectLockedFarmTileKeys(player)
-  const existingFields = getFarmyardFields(player)
-  const unusedUnlocked = getFarmyardTilePositions(player).filter(tile => {
-    const key = positionKey(tile)
-    return !used.has(key) && !locked.has(key)
-  })
-  return firstTiles.some(first => {
-    const firstKey = positionKey(first)
-    return unusedUnlocked.some(
-      second =>
-        positionKey(second) !== firstKey &&
-        (isOrthogonallyAdjacent(first, second) || existingFields.some(field => isOrthogonallyAdjacent(field, second))),
-    )
+  return getPlowableTiles(player).some(tile => {
+    const first = validatePlowSelection(player, tile, locked)
+    return first.ok && getPlowableTiles(first.player).length > 0
   })
 }
 

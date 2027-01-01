@@ -11,6 +11,7 @@ import type {
   CardStackChangedEvent,
   CardSwappedWithBoardEvent,
   CardPledgedEvent,
+  CardRevealedEvent,
   CardTriggeredEvent,
   ContinuationRestoredEvent,
   FarmAnimalMovedEvent,
@@ -628,6 +629,16 @@ const mapCardPassed = (event: CardPassedEvent, ctx: EventLogMapperContext): LogE
   },
 })
 
+const mapCardRevealed = (event: CardRevealedEvent, ctx: EventLogMapperContext): LogEntry => ({
+  key: event.kept ? 'log.cardRevealedAndKept' : 'log.cardRevealedAndDiscarded',
+  playerId: event.playerId,
+  params: {
+    player: playerName(ctx, event.playerId),
+    cardId: event.cardId,
+    ...(event.sourceCardId ? { sourceCardId: event.sourceCardId } : {}),
+  },
+})
+
 const mapFarmCropAdded = (event: FarmCropAddedEvent, ctx: EventLogMapperContext): LogEntry => ({
   key: 'log.farmCropAdded',
   playerId: event.actorPlayerId ?? event.targetPlayerId,
@@ -969,6 +980,10 @@ export const buildLogPresentationPlan = (
         return presentationRows(event, [mapCardPassed(event, ctx)])
       }
 
+      if (event.type === 'card.revealed') {
+        return presentationRows(event, [mapCardRevealed(event, ctx)])
+      }
+
       if (event.type === 'resource.moved') {
         const entry = mapResourceMoved(events, event, ctx)
         return entry ? presentationRows(event, [entry]) : []
@@ -1227,6 +1242,12 @@ export const buildLogPresentationPlan = (
           })],
           payment ? consumeEvent(event, payment, 'canalPayment') : [],
         )
+      }
+
+      if (event.type === 'farm.canalsRerouted') {
+        return presentationRows(event, [actionDetailLog(ctx, event.actorPlayerId, event.sourceActionId ?? 'reroute-canals', {
+          effects: event.placed.length > 0 ? { moveCanals: event.placed.length } : { removeCanals: event.removed.length },
+        })])
       }
 
       if (event.type === 'farm.fruitTreesChanged') {

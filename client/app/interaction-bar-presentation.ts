@@ -87,6 +87,7 @@ export type InteractionBarPresentationInput = {
     pendingFenceEdgesLength: number
     pendingCanalEdgesLength: number
     maxCanalSelections: number
+    minCanalSelections: number
     pendingStableTilesLength: number
     maxStableSelections: number
     pendingSpecialStableSelected: boolean
@@ -223,6 +224,8 @@ const textValue = (text: string): InteractionBarText => ({ text })
 const farmSelectionPrompts = new Set([
   'ui.interactionFenceSelect',
   'ui.interactionCanalSelect',
+  'ui.interactionCanalRemoveSelect',
+  'ui.interactionCanalReplaceSelect',
   'ui.interactionRoomSelect',
   'ui.interactionStableSelect',
   'ui.interactionPlowSelect',
@@ -450,9 +453,9 @@ const buildChoiceModel = (
         (choice.promptKey === 'ui.interactionFenceSelect' &&
           (farm.fence.submitting || (option.value === 'confirm' &&
             (isFenceConfirmDisabled || !!farm.fence.borrowedSources?.hasMissingSources)))) ||
-        (choice.promptKey === 'ui.interactionCanalSelect' &&
+        (farm.selecting.canals &&
           option.value === 'confirm' &&
-          farm.pendingCanalEdgesLength === 0) ||
+          farm.pendingCanalEdgesLength < farm.minCanalSelections) ||
         (choice.promptKey === 'ui.interactionStableSelect' &&
           option.value === 'confirm' &&
           isStableConfirmDisabled) ||

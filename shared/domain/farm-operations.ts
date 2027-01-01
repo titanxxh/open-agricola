@@ -21,6 +21,7 @@ export type FarmOperation = (
       standingSpecialStableCount: number; specialStables?: Array<FarmTilePosition & { sourceCardId: string }> }
   | { kind: 'plow'; position: FarmTilePosition; preparedPlayer: PlayerState }
   | { kind: 'canals'; edges: readonly string[] }
+  | { kind: 'reroute-canals'; canals: readonly string[]; edges: readonly string[] }
   | { kind: 'fruit-trees'; trees: readonly FruitTree[]; positions: readonly FarmTilePosition[] }
   | { kind: 'mill'; mill: Mill; positions: readonly FarmTilePosition[] }
   | { kind: 'fence'; positions: readonly FarmTilePosition[]; preparedPlayer: PlayerState }
@@ -53,7 +54,7 @@ const commitPreparedPlayer = (player: PlayerState, prepared: PlayerState): void 
 
 const operationPositions = (operation: FarmOperation, farmTiles: ReadonlySet<string>): readonly FarmTilePosition[] => {
   if (operation.kind === 'plow') return [operation.position]
-  if (operation.kind !== 'canals') return operation.positions
+  if (operation.kind !== 'canals' && operation.kind !== 'reroute-canals') return operation.positions
   const tiles = new Map(operation.edges.flatMap(getAdjacentTilesForEdge).map(tile => [positionKey(tile), tile]))
   return [...tiles].flatMap(([key, tile]) => farmTiles.has(key) ? [tile] : [])
 }
@@ -122,6 +123,9 @@ export function commitFarmOperation(player: PlayerState, operation: FarmOperatio
       break
     case 'canals':
       player.canals = [...(player.canals ?? []), ...operation.edges]
+      break
+    case 'reroute-canals':
+      player.canals = [...operation.canals]
       break
     case 'fruit-trees':
       player.fruitTrees = operation.trees.map(({ row, col, wood }) => ({ row, col, wood }))

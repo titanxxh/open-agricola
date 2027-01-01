@@ -2,6 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardListenerRegistration, CardListenerContext } from '../card-listeners'
 import type { ActionHookResult } from '../../actions/hooks'
 import { parsePositionKey, positionKey } from '../../domain/farm'
+import { isCrop } from '../../contract/field-crops'
 import type { ActionDefinition } from '../../contract/types'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
 import type { CardImpl } from '../registry'
@@ -18,7 +19,7 @@ const GROW_ACTION_ID = 'card_A072_CalciumFertilizers_growTopCrop'
 const growableTop = (field: LogicalField) => {
   const top = [...field.slots].reverse().find((slot) => slot.stack)
   return top?.stack
-    && (top.stack.kind === 'grain' || top.stack.kind === 'vegetable')
+    && isCrop(top.stack.kind)
     && field.stacks.every((stack) => stack.kind === top.stack!.kind)
     ? top
     : undefined

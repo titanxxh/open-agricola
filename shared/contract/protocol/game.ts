@@ -48,6 +48,8 @@ export type ActionDetailEffects = {
   buildCanals?: number
   plantFruitTrees?: number
   growFruitTrees?: number
+  removeCanals?: number
+  moveCanals?: number
   improvements?: string[]
   minorImprovements?: string[]
   startPlayer?: boolean

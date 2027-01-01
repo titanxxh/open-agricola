@@ -123,9 +123,12 @@ export const useFarmSelection = () => {
     setFenceError(null)
   }
 
-  const toggleCanalEdge = (farm: CanalFarm, edgeId: string, maxCanalSelections: number) => {
+  const toggleCanalEdge = (farm: CanalFarm | null, edgeId: string, maxCanalSelections: number) => {
     setPendingCanalEdges((prev) => {
-      if (prev.includes(edgeId)) return keepConnectedCanals(farm, prev.filter((edge) => edge !== edgeId))
+      if (prev.includes(edgeId)) {
+        const kept = prev.filter((edge) => edge !== edgeId)
+        return farm ? keepConnectedCanals(farm, kept) : kept
+      }
       return prev.length < maxCanalSelections ? [...prev, edgeId] : prev
     })
     setCanalError(null)

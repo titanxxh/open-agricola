@@ -1,9 +1,9 @@
 import type { ActionFlow, ChoiceEffectPreview, FarmTerrainOperationMode, FarmTilePosition, PlayerState, Resource } from '../contract/types'
 import {
   parsePositionKey,
-  positionKey,
 } from '../domain/farm'
 import { commitFarmOperation } from '../domain/farm-operations'
+import { canAddFieldTile } from '../domain/field-tiles'
 import { getUsableFarmyardTilePositions } from '../domain/farmyard-usage'
 import { registerSelectionCandidates, registerSelectionEffect, registerSelectionValidator } from '../actions/helpers/selection-effect-registry'
 import {
@@ -73,19 +73,8 @@ export const getTerrainTiles = (
 
 export const getUnusedTerrainTiles = getUsableFarmyardTilePositions
 
-const hasAdjacentField = (player: PlayerState, tile: FarmTilePosition): boolean => {
-  if ((player.fields ?? []).length === 0) return true
-  const fields = new Set((player.fields ?? []).map((field) => positionKey(field)))
-  return [
-    { row: tile.row - 1, col: tile.col },
-    { row: tile.row + 1, col: tile.col },
-    { row: tile.row, col: tile.col - 1 },
-    { row: tile.row, col: tile.col + 1 },
-  ].some((neighbor) => fields.has(positionKey(neighbor)))
-}
-
 export const getMoorToFieldTiles = (player: PlayerState): FarmTilePosition[] =>
-  getTerrainTiles(player, 'moor').filter((tile) => hasAdjacentField(player, tile))
+  getTerrainTiles(player, 'moor').filter((tile) => canAddFieldTile(player, tile))
 
 export const buildPlaceTerrainFlow = (
   sourceCard: string,

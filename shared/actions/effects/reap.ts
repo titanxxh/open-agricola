@@ -2,10 +2,10 @@ import type { FieldCrop } from '../../contract/field-crops'
 import type { ActionHookRegistry } from '../hooks'
 import type { ActionDefinition, ActionExecutionResult, ActionFlow, GameState, HarvestReapSummary, PlayerState } from '../../contract/types'
 import type { EventSink } from '../../contract/events'
-import { fieldTopStack, harvestFieldFood } from '../../domain/field'
+import { fieldTopStack } from '../../domain/field'
 import { growFruitTrees } from '../../domain/fruit-trees'
 import { computeHarvestCount, harvestSupplySource } from '../helpers/harvest-count-registry'
-import { farmyardFieldAt, fieldFoodCollected, getLogicalFields, mutateLogicalFields, type LogicalField } from '../../cards/helpers/card-field'
+import { fieldFoodCollected, getLogicalFields, harvestLogicalFieldFood, mutateLogicalFields, type LogicalField } from '../../cards/helpers/card-field'
 import { hasFieldPhaseYield, takeOneOfEachNonFieldCrop } from '../../cards/helpers/non-field-crops'
 import { grantCardEffectGain } from './gain'
 import {
@@ -155,13 +155,13 @@ const harvestFruitTrees = (
   reapedCropAmounts: ReapedCropAmounts,
   eventSink: EventSink | undefined,
   trigger: ReapTrigger,
-) => {
-  const { grown, levels, fruit } = growFruitTrees(player, eventSink)
+): number => {
+  const { grown, levels, fruit } = growFruitTrees(player, { harvest: trigger.phase === 'harvest' }, eventSink)
   if (grown.length > 0) eventSink?.emit<'farm.fruitTreesChanged'>({
     type: 'farm.fruitTreesChanged', actorPlayerId: player.id, targetPlayerId: player.id,
     change: 'grow', trees: grown, levels, trigger,
   })
-  if (fruit === 0) return
+  if (fruit === 0) return 0
   player.resources.fruit = (player.resources.fruit ?? 0) + fruit
   reapSummary.resources.fruit = (reapSummary.resources.fruit ?? 0) + fruit
   reapedCropAmounts.fruit = (reapedCropAmounts.fruit ?? 0) + fruit
@@ -169,6 +169,7 @@ const harvestFruitTrees = (
     type: 'resource.moved', resources: { fruit }, from: { kind: 'supply' }, to: { kind: 'player', playerId: player.id },
     reason: 'reap', trigger,
   })
+  return fruit
 }
 
 export const reap = (
@@ -177,7 +178,7 @@ export const reap = (
   eventSink?: EventSink,
   options: ReapOptions = {},
   actionHooks?: ActionHookRegistry,
-): ActionExecutionResult & { reapSummary: HarvestReapSummary; reactionFlow?: ActionFlow } => {
+): ActionExecutionResult & { reapSummary: HarvestReapSummary; treeFruit: number; reactionFlow?: ActionFlow } => {
   const trigger = options.trigger ?? defaultReapTrigger()
   const reapSummary: HarvestReapSummary = {
     resources: {},
@@ -241,8 +242,7 @@ export const reap = (
     }
 
     const harvested = planned.size > 0 || suppliedSlot !== undefined
-    const wateredField = harvested && logicalField.kind === 'farmyard' ? farmyardFieldAt(player, logicalField) : undefined
-    let fieldFood = wateredField ? harvestFieldFood(player, wateredField) : 0
+    let fieldFood = harvested ? harvestLogicalFieldFood(player, logicalField) : 0
     const collectFieldFood = () => {
       const collected = fieldFood
       fieldFood = 0
@@ -333,7 +333,7 @@ export const reap = (
     })
   }
 
-  if (!options.fieldsOnly) harvestFruitTrees(player, reapSummary, reapedCropAmounts, eventSink, trigger)
+  const treeFruit = options.fieldsOnly ? 0 : harvestFruitTrees(player, reapSummary, reapedCropAmounts, eventSink, trigger)
 
   const pendingCrops: Partial<Record<FieldCrop, number>> = {}
   for (const [sourceCard, crops] of suppliedCrops) {
@@ -346,7 +346,7 @@ export const reap = (
       pendingCrops[crop] = (pendingCrops[crop] ?? 0) + amount
     }
   }
-  appendReactionFlow(dispatchReapListeners(state, player, reapedCropAmounts, { ...options, fieldFood: reapSummary.fieldFood }, actionHooks))
+  appendReactionFlow(dispatchReapListeners(state, player, reapedCropAmounts, { ...options, fieldFood: reapSummary.fieldFood, treeFruit }, actionHooks))
   const shiftPendingCrops = (sign: 1 | -1) => {
     for (const [crop, amount] of Object.entries(pendingCrops) as [FieldCrop, number][]) {
       player.resources[crop] = (player.resources[crop] ?? 0) + sign * amount
@@ -366,6 +366,7 @@ export const reap = (
   return {
     type: 'ok',
     reapSummary,
+    treeFruit,
     ...(reactionChildren.length > 0 ? { reactionFlow: { type: 'parallel' as const, children: reactionChildren } } : {}),
   }
 }
@@ -423,6 +424,7 @@ export const reapAction: ActionDefinition = {
       reapSummary: result.reapSummary,
       reapedCropAmounts: result.reapSummary.resources,
       ...(result.reapSummary.fieldFood ? { fieldFood: result.reapSummary.fieldFood } : {}),
+      ...(result.treeFruit > 0 ? { treeFruit: result.treeFruit } : {}),
       trigger,
       sourceCard,
     } satisfies ReapReceipt & { reapSummary: HarvestReapSummary }

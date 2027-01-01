@@ -1,8 +1,13 @@
 import { defineMinorCard } from '../card-source'
+import { makeCardFieldImpl } from '../helpers/card-field'
+
+const CARD_ID = 'W034_Floodplain'
+
+const cardImpl = makeCardFieldImpl(CARD_ID, { allowedCrops: ['grain', 'vegetable'], capacity: 1 }, { water: 2 })
 
 export const W034_Floodplain = defineMinorCard({
   meta: {
-    id: "W034_Floodplain",
+    id: CARD_ID,
     name: "Floodplain",
     deck: "W",
     number: 34,
@@ -13,6 +18,11 @@ export const W034_Floodplain = defineMinorCard({
     prerequisite: "2 Occupations",
     occupationPrerequisites: { min: 2 },
     requiresIrrigation: true,
-    implemented: false,
+    isField: true,
+    cardField: { allowedCrops: ['grain', 'vegetable'], capacity: 1 },
   },
+  presentation: { cardFields: true, counters: ['food'] },
+  impl: cardImpl,
 })
+
+export const W034_Floodplain_impl = W034_Floodplain.impl
