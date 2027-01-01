@@ -608,6 +608,19 @@ export class Engine {
     return effectiveOwnerPlayerId(this._internals(), nodeId, frameOwnerPlayerId)
   }
 
+  pendingBeforeResponse(hostId: string, responderId: string) {
+    for (const node of this.tree.allNodes()) {
+      const pending = node.getPending()
+      if (!node.mandatory || !pending || continuationParentHostIdOf(this.tree, node) !== hostId) continue
+      if ((pending.effectiveOwnerPlayerId ?? this.getEffectiveOwnerPlayerId(node.id)) !== responderId) continue
+      for (let branch: EngineNode | null = node; branch; branch = this.tree.findParent(branch.id)) {
+        if (branch.optional && branch.optionalActive && branch.getState() !== 'resolved') {
+          return { offerId: branch.id, stepId: node.id }
+        }
+      }
+    }
+  }
+
   probeMandatoryContinuations(
     state: GameState,
     space: ActionSpace,

@@ -71,6 +71,8 @@ shared/engine/
 
 Continue 窗口（[blocked 恢复](hooks_zh.md#当前步骤准入与-blocked-恢复)）的提示会提交当前事务。`EventStore` 保留这些事件，存档与恢复后仍在，所以 Continue 之后 `isAlreadySatisfied` 仍能读到它们。下一次没有打开窗口的提交会释放它们。
 
+交接可能在宿主开始前提交事件。`isAlreadySatisfied` 也读取本宿主 `before` 步骤记录的事件。引擎合并当前事件和保留事件，按事件 ID 去重。因此，响应者拒绝后，原玩家仍保留本次行动已犁的田。
+
 ## EngineStack
 
 `engine-stack.ts` 中的 `EngineStack` 持有 `EngineFrame[]`：

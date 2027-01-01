@@ -67,6 +67,8 @@ Mutation callbacks receive `completedTransactionEvents` in `execute`, explicit `
 
 The prompt of a Continue window ([blocked recovery](hooks.md#current-step-admission-and-blocked-recovery)) commits the live transaction. `EventStore` holds those events, also across save and restore, so `isAlreadySatisfied` still reads them after Continue. The next flush without an open window releases them.
 
+A handoff can also commit events before the host starts. When checking `isAlreadySatisfied`, the engine merges the host's own `before` steps' recorded events with the current and held events, counting each event once. A declined response therefore preserves a field plowed earlier in the same space use.
+
 Tests: `shared/engine/__tests__/{engine,engine-flow,tree-selected-branch,restore-regressions,optional-node-context,resolve-choice-continuations,space-use-clone,moor-completion-clone}.test.ts`.
 
 ## EngineStack
