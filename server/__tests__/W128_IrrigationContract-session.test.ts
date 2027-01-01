@@ -34,6 +34,22 @@ describe.each(irrigationVariants)('W128 Irrigation Contract: %s', (_name, option
     })
   })
 
+  it('positive: answers each of the 2 minor improvements that H096_TravelingSalesman plays there', () => {
+    const session = shop((_state, player) => {
+      player.occupationPlayed = ['H096_TravelingSalesman']
+      player.minorHand = ['A012_DrinkingTrough', 'B059_FoodChest', '__test_placeholder__']
+      Object.assign(player.resources, { clay: 1, wood: 1 })
+    })
+    const gained = changedGoods(session)
+    const first = follow(session, session.takeAction(0, 'major-improvement'), 'H096_TravelingSalesman', 'A012_DrinkingTrough')
+    expectOffer(first, CARD_ID)
+    const second = skip(session, first)
+    expectOffer(second, CARD_ID)
+    expectTurnEnd(skip(session, second))
+    expect(farmer(session).minorPlayed).toEqual([CARD_ID, 'A012_DrinkingTrough', 'B059_FoodChest'])
+    expect(gained()).toEqual({ clay: -1, wood: -1, food: 1 + 1 + 4 })
+  })
+
   it('positive: the canal is optional, the food is not', () => {
     const session = shop()
     const gained = changedGoods(session)

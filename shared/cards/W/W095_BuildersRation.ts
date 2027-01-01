@@ -1,7 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import { parseImprovementChoice } from '../../actions/helpers/improvement-helpers'
 import type { CardListenerRegistration } from '../card-listeners'
-import { getCardPrimaryType } from '../helpers/card-type'
+import { cardCountsAs } from '../helpers/card-type'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -12,7 +12,7 @@ const listener: CardListenerRegistration = {
   cardIds: [CARD_ID],
   phases: ['immediatelyAfter'],
   actions: ['improvement'],
-  handler: ({ choice = '', player }) => getCardPrimaryType(parseImprovementChoice(choice).id, player) === 'major'
+  handler: ({ choice = '', player }) => cardCountsAs(parseImprovementChoice(choice).id, 'major', player)
     ? { flow: gainLeaf(CARD_ID, { cider: 1 }), sourceCard: CARD_ID }
     : undefined,
 }

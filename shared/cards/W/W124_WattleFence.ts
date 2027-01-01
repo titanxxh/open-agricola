@@ -1,21 +1,21 @@
 import { defineMinorCard } from '../card-source'
-import type { PlayerState } from '../../contract/types'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'W124_WattleFence'
 
-const countTrees = ({ fruitTrees = [] }: Readonly<PlayerState>) => fruitTrees.length
-
 const cardImpl = {
-  effect: { id: CARD_ID, getRuleContributions: player => ({ freeFencesPerBuildAction: countTrees(player) }) },
   listeners: [{
     id: 'W124-wattle-fence-discount',
     cardIds: [CARD_ID],
     actions: ['fence'],
     phases: ['computeCosts'],
-    fenceCostVariesBy: 'nothing',
-    handler: ({ player }) => countTrees(player) === 0 ? undefined : {
-      trades: [{ from: {}, to: { wood: 1 }, max: countTrees(player), scope: 'action', source: CARD_ID, sourceId: CARD_ID }],
+    fenceCostVariesBy: 'count',
+    handler: ({ player, params }) => {
+      const edges = params?.newFenceEdges
+      const free = Array.isArray(edges) ? Math.min(edges.length, player.fruitTrees?.length ?? 0) : 0
+      if (free === 0) return
+      const costs = { wood: -free }
+      return { costs, costAttribution: [{ sourceCard: CARD_ID, costs }] }
     },
   }],
   reaches: [] as readonly string[],

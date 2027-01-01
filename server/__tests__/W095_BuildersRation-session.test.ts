@@ -4,7 +4,7 @@ import type { GameState, PlayerState } from '../../shared/contract/types'
 import { irrigationVariants } from './_helpers/irrigation-fixtures'
 import { revealRoundSpaces } from './_helpers/session-fixtures'
 import {
-  changedGoods, disposeIrrigationSessions, expectSameAfterUndoAndRestore, expectTurnEnd, follow, irrigationGame,
+  changedGoods, disposeIrrigationSessions, expectSameAfterUndoAndRestore, expectTurnEnd, farmer, follow, irrigationGame,
 } from './_helpers/irrigation-card-session'
 import { ok } from './_helpers/single-card-session'
 
@@ -30,6 +30,18 @@ describe.each(irrigationVariants)("W095 Builder's Ration: %s", (_name, options) 
       expect(change()).toEqual({ clay: -2, cider: 1 })
     })
     expect(gained()).toEqual({})
+  })
+
+  it.each([['W080_FeastOven', []], ['A060_OrientalFireplace', ['Major_Fireplace1']]])('positive: %s is a major improvement as well', (cardId, improvements) => {
+    const session = shop((_state, player) => {
+      player.minorHand = [cardId, '__test_placeholder__']
+      player.improvements = [...improvements]
+      player.resources.clay = 9
+    })
+    const gained = changedGoods(session)
+    buy(session, cardId)
+    expect(farmer(session).minorPlayed).toContain(cardId)
+    expect(gained()).toMatchObject({ cider: 1 })
   })
 
   it('negative: nothing for a minor improvement or for the major of another player', () => {

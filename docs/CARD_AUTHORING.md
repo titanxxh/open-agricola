@@ -216,7 +216,7 @@ Tests: `E160_KelpGatherer-session.test.ts` (with `confirmPlayerSwitch`) and `A13
 |---|---|---|
 | Pastures hold more animals | `effect.computePastureCapacityModifiers` returning `{ sourceCard, kind: 'additive', apply }` | `A012_DrinkingTrough` |
 | Anything costs less, more or something else | the payment pipeline (§4.14) | `A088_HedgeKeeper`, `A143_Stonecutter` |
-| Harvest yields more | `registerHarvestCountModifier`; it does not filter ownership, so check the card is played and that its field choice carries this Harvest's round | `E073_Scythe` |
+| Harvest yields more | `registerHarvestCountModifier`; it does not filter ownership, so check the card is played, that its field choice carries this Harvest's round, and that `state.roundPhase` is `field`. Return `crop` when the card names one, because a card field can hold two crops; `harvestExtraFieldCrop` does all of this for "1 more of a crop from each chosen field" | `E073_Scythe`, `W022_VegetableCart` |
 | Take a field's crops from the general supply instead | `registerHarvestSupplySubstitution`; it does not filter ownership either. The crops stay on the field, the player gets the amount the field would yield, and those crops do not count as harvested. A choice offers only the fields `plannedReapCrops()` says the reap takes that crop from, asked in `onHarvestFieldPhase` so that start-of-phase count choices are settled | `G067_GiantScarecrow`, `H113_Gardener` |
 | Feeding costs less | `registerHarvestFeedingRequirementModifier` (played-only) | `E159_OldMiser` |
 | Breeding threshold | `effect.computeBreedThreshold`; the smallest wins | `E084_DollysMother` |

@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { PlayerState } from '../../shared/contract/types'
 import { answerHarvest, enterHarvestRound, irrigationVariants } from './_helpers/irrigation-fixtures'
 import {
-  at, canPlayFromHand, disposeIrrigationSessions, expectOffer, farmer, irrigationGame, offeredTiles, pickTiles, restored,
+  at, canPlayFromHand, disposeIrrigationSessions, expectOffer, farmer, follow, irrigationGame, offeredTiles, pickTiles, restored,
 } from './_helpers/irrigation-card-session'
-import { accept, field, ok, skip } from './_helpers/single-card-session'
+import { accept, field, ok, offersCard, skip } from './_helpers/single-card-session'
 
 const CARD_ID = 'W022_VegetableCart'
 afterEach(disposeIrrigationSessions)
@@ -52,6 +52,39 @@ describe.each(irrigationVariants)('W022 Vegetable Cart: %s', (_name, options) =>
     session.loadState(session.state)
     answerHarvest(session, skip(session, session.performRoundEnd()))
     expect(left(session)).toEqual([2])
+  })
+
+  it.each([
+    ['W022_VegetableCart', ['grain', 'vegetable'], { grain: 1, vegetable: 2 }],
+    ['W022_VegetableCart', ['vegetable', 'grain'], { grain: 1, vegetable: 2 }],
+    ['A112_ScytheWorker', ['grain', 'vegetable'], { grain: 2, vegetable: 1 }],
+    ['A112_ScytheWorker', ['vegetable', 'grain'], { grain: 2, vegetable: 1 }],
+  ])('%s takes its own crop from a Dual Field with %j', (cardId, crops, harvested) => {
+    const session = farm(player => {
+      Object.assign(player, { fields: [], occupationPlayed: [cardId], minorPlayed: [cardId, 'G071_DualField'] })
+      player.cardStates.G071_DualField = {
+        extraData: { cardFieldStacks: crops.map(crop => ({ crop, remaining: crop === 'grain' ? 3 : 2 })) },
+      }
+    })
+    const offered = ok(session.performRoundEnd())
+    expectOffer(offered, cardId)
+    answerHarvest(session, pickTiles(session, offeredTiles(accept(session, offered))))
+    expect(farmer(session).resources).toMatchObject(harvested)
+  })
+
+  it.each([['uses', 6, 5], ['declines', 7, 6]])('negative: 1 vegetable in the field phase of Bumper Crop after the player %s it', (answer, harvested, reaped) => {
+    const session = farm(player => {
+      player.occupationPlayed = ['F096_Wintercrafter']
+      player.minorHand = ['E025_BumperCrop']
+      player.fields = [field(0, 1, 'vegetable', 8), field(0, 2, 'grain', 5), field(0, 3, 'grain', 5)]
+    })
+    const offered = ok(session.performRoundEnd())
+    let response = answer === 'uses' ? (accept(session, offered), pickTiles(session, [at(0, 1)])) : skip(session, offered)
+    expect(left(session)[0]).toBe(harvested)
+    for (let step = 0; step < 8 && !offersCard(response, 'F096_Wintercrafter'); step += 1) response = skip(session, response)
+    follow(session, response, 'actions.improvement')
+    expect(farmer(session).minorPlayed).toContain('E025_BumperCrop')
+    expect(left(session)[0]).toBe(reaped)
   })
 
   it('needs 3 canal tokens to be played', () => {
