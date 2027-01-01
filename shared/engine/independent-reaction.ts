@@ -10,6 +10,7 @@ const BOOKKEEPING_SPECIAL_EFFECTS = new Set([
   'set-counter',
   'set-flag',
   'set-infobox',
+  'set-private-data',
 ])
 
 const hasNoAnimals = (params: Record<string, unknown> | undefined): boolean =>

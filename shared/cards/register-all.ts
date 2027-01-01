@@ -1686,12 +1686,19 @@ import { M130_Nosebag } from './M/M130_Nosebag'
 import { M131_CattleStall } from './M/M131_CattleStall'
 import { STUB_BeforeBakeGainClay } from './__stubs__/STUB_BeforeBakeGainClay'
 import { W015_FieldTrough } from './W/W015_FieldTrough'
+import { W016_OrchardSaw } from './W/W016_OrchardSaw'
 import { W017_StaffPole } from './W/W017_StaffPole'
+import { W018_FishingWeir } from './W/W018_FishingWeir'
+import { W020_CanalBlueprint } from './W/W020_CanalBlueprint'
 import { W021_DredgingRights } from './W/W021_DredgingRights'
+import { W023_HouseBrew } from './W/W023_HouseBrew'
 import { W025_GraftingKnife } from './W/W025_GraftingKnife'
 import { W026_Ditch } from './W/W026_Ditch'
+import { W028_OddBrew } from './W/W028_OddBrew'
 import { W029_SeasonalFruit } from './W/W029_SeasonalFruit'
+import { W030_WaterYoke } from './W/W030_WaterYoke'
 import { W031_StoneBarge } from './W/W031_StoneBarge'
+import { W032_DriveBelt } from './W/W032_DriveBelt'
 import { W033_GraftingScion } from './W/W033_GraftingScion'
 import { W034_Floodplain } from './W/W034_Floodplain'
 import { W035_MarshyPasture } from './W/W035_MarshyPasture'
@@ -1700,6 +1707,8 @@ import { W041_RiverPebbles } from './W/W041_RiverPebbles'
 import { W043_NaturalPhilosophy } from './W/W043_NaturalPhilosophy'
 import { W044_SpringBlossom } from './W/W044_SpringBlossom'
 import { W045_RiversideGranary } from './W/W045_RiversideGranary'
+import { W046_HollowedLogs } from './W/W046_HollowedLogs'
+import { W050_Sledgehammer } from './W/W050_Sledgehammer'
 import { W054_ArtisansLunch } from './W/W054_ArtisansLunch'
 import { W055_EmergencyOverflow } from './W/W055_EmergencyOverflow'
 import { W056_MarketTollRights } from './W/W056_MarketTollRights'
@@ -1713,10 +1722,13 @@ import { W065_ManuredPit } from './W/W065_ManuredPit'
 import { W066_CiderCellar } from './W/W066_CiderCellar'
 import { W067_FloatingHarvest } from './W/W067_FloatingHarvest'
 import { W068_FieldHedge } from './W/W068_FieldHedge'
+import { W069_WaterCaltrop } from './W/W069_WaterCaltrop'
 import { W070_MillExtension } from './W/W070_MillExtension'
 import { W071_GrainChute } from './W/W071_GrainChute'
+import { W072_HopperFloor } from './W/W072_HopperFloor'
 import { W073_DuckPool } from './W/W073_DuckPool'
 import { W075_PruningShears } from './W/W075_PruningShears'
+import { W076_ConveyorChute } from './W/W076_ConveyorChute'
 import { W077_AnchoringPegs } from './W/W077_AnchoringPegs'
 import { W078_ForcingJar } from './W/W078_ForcingJar'
 import { W080_FeastOven } from './W/W080_FeastOven'
@@ -1725,6 +1737,8 @@ import { W086_MerchantsCrate } from './W/W086_MerchantsCrate'
 import { W087_BerryBushes } from './W/W087_BerryBushes'
 import { W089_FertileSoil } from './W/W089_FertileSoil'
 import { W090_UpgradedStable } from './W/W090_UpgradedStable'
+import { W091_LiquidBribe } from './W/W091_LiquidBribe'
+import { W092_LocalMarket } from './W/W092_LocalMarket'
 import { W093_SolidSubstitute } from './W/W093_SolidSubstitute'
 import { W099_SharedOasis } from './W/W099_SharedOasis'
 import { W100_GamblingDen } from './W/W100_GamblingDen'
@@ -1739,8 +1753,13 @@ import { W112_EarlyHarvest } from './W/W112_EarlyHarvest'
 import { W113_Moat } from './W/W113_Moat'
 import { W114_FarmHands } from './W/W114_FarmHands'
 import { W116_PlumOrchard } from './W/W116_PlumOrchard'
+import { W117_ToolLoan } from './W/W117_ToolLoan'
 import { W118_Cidery } from './W/W118_Cidery'
+import { W119_FarmhandBunks } from './W/W119_FarmhandBunks'
 import { W120_WaterMeadows } from './W/W120_WaterMeadows'
+import { W126_SwineFattening } from './W/W126_SwineFattening'
+import { W127_MastersEndorsement } from './W/W127_MastersEndorsement'
+import { W130_AqueductConstruction } from './W/W130_AqueductConstruction'
 import { W131_EelTraps } from './W/W131_EelTraps'
 import { Major_ClayOven } from './major/clay-oven'
 import { Major_StoneOven } from './major/stone-oven'
@@ -3461,12 +3480,19 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'M131_CattleStall': M131_CattleStall.impl,
   'STUB_BeforeBakeGainClay': STUB_BeforeBakeGainClay.impl,
   'W015_FieldTrough': W015_FieldTrough.impl,
+  'W016_OrchardSaw': W016_OrchardSaw.impl,
   'W017_StaffPole': W017_StaffPole.impl,
+  'W018_FishingWeir': W018_FishingWeir.impl,
+  'W020_CanalBlueprint': W020_CanalBlueprint.impl,
   'W021_DredgingRights': W021_DredgingRights.impl,
+  'W023_HouseBrew': W023_HouseBrew.impl,
   'W025_GraftingKnife': W025_GraftingKnife.impl,
   'W026_Ditch': W026_Ditch.impl,
+  'W028_OddBrew': W028_OddBrew.impl,
   'W029_SeasonalFruit': W029_SeasonalFruit.impl,
+  'W030_WaterYoke': W030_WaterYoke.impl,
   'W031_StoneBarge': W031_StoneBarge.impl,
+  'W032_DriveBelt': W032_DriveBelt.impl,
   'W033_GraftingScion': W033_GraftingScion.impl,
   'W034_Floodplain': W034_Floodplain.impl,
   'W035_MarshyPasture': W035_MarshyPasture.impl,
@@ -3475,6 +3501,8 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'W043_NaturalPhilosophy': W043_NaturalPhilosophy.impl,
   'W044_SpringBlossom': W044_SpringBlossom.impl,
   'W045_RiversideGranary': W045_RiversideGranary.impl,
+  'W046_HollowedLogs': W046_HollowedLogs.impl,
+  'W050_Sledgehammer': W050_Sledgehammer.impl,
   'W054_ArtisansLunch': W054_ArtisansLunch.impl,
   'W055_EmergencyOverflow': W055_EmergencyOverflow.impl,
   'W056_MarketTollRights': W056_MarketTollRights.impl,
@@ -3488,10 +3516,13 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'W066_CiderCellar': W066_CiderCellar.impl,
   'W067_FloatingHarvest': W067_FloatingHarvest.impl,
   'W068_FieldHedge': W068_FieldHedge.impl,
+  'W069_WaterCaltrop': W069_WaterCaltrop.impl,
   'W070_MillExtension': W070_MillExtension.impl,
   'W071_GrainChute': W071_GrainChute.impl,
+  'W072_HopperFloor': W072_HopperFloor.impl,
   'W073_DuckPool': W073_DuckPool.impl,
   'W075_PruningShears': W075_PruningShears.impl,
+  'W076_ConveyorChute': W076_ConveyorChute.impl,
   'W077_AnchoringPegs': W077_AnchoringPegs.impl,
   'W078_ForcingJar': W078_ForcingJar.impl,
   'W080_FeastOven': W080_FeastOven.impl,
@@ -3500,6 +3531,8 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'W087_BerryBushes': W087_BerryBushes.impl,
   'W089_FertileSoil': W089_FertileSoil.impl,
   'W090_UpgradedStable': W090_UpgradedStable.impl,
+  'W091_LiquidBribe': W091_LiquidBribe.impl,
+  'W092_LocalMarket': W092_LocalMarket.impl,
   'W093_SolidSubstitute': W093_SolidSubstitute.impl,
   'W099_SharedOasis': W099_SharedOasis.impl,
   'W100_GamblingDen': W100_GamblingDen.impl,
@@ -3514,8 +3547,13 @@ export const ALL_CARD_IMPLS: Readonly<Record<string, CardImpl>> = {
   'W113_Moat': W113_Moat.impl,
   'W114_FarmHands': W114_FarmHands.impl,
   'W116_PlumOrchard': W116_PlumOrchard.impl,
+  'W117_ToolLoan': W117_ToolLoan.impl,
   'W118_Cidery': W118_Cidery.impl,
+  'W119_FarmhandBunks': W119_FarmhandBunks.impl,
   'W120_WaterMeadows': W120_WaterMeadows.impl,
+  'W126_SwineFattening': W126_SwineFattening.impl,
+  'W127_MastersEndorsement': W127_MastersEndorsement.impl,
+  'W130_AqueductConstruction': W130_AqueductConstruction.impl,
   'W131_EelTraps': W131_EelTraps.impl,
   'Major_ClayOven': Major_ClayOven.impl,
   'Major_StoneOven': Major_StoneOven.impl,

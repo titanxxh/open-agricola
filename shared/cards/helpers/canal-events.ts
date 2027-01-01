@@ -3,9 +3,9 @@ import { positionKey } from '../../domain/farmyard-geometry'
 import type { CardListenerContext } from '../card-listeners'
 import type { CardImpl } from '../registry'
 import type { CardGain } from './card-gain'
-import { readCardExtraData } from './card-state'
 import { getActionFarmOperations } from './farmyard-events'
 import { gainLeaf } from './pay-gain-node'
+import { isUsedThisRound, markUsedThisRoundLeaf } from './round-token'
 
 type CanalContext = Pick<CardListenerContext, 'player' | 'result'>
 
@@ -24,8 +24,6 @@ const builtCanalNextTo = (context: CanalContext, neighborTiles: NeighborTiles): 
     return neighborTiles(after).some(tile => beside.has(positionKey(tile)))
   })
 
-const USED_ROUND = 'usedRound'
-
 export const firstCanalNextToReward = (cardId: string, neighborTiles: NeighborTiles, gain: CardGain): CardImpl => ({
   listeners: [{
     id: `${cardId}-after-canals`,
@@ -34,19 +32,13 @@ export const firstCanalNextToReward = (cardId: string, neighborTiles: NeighborTi
     actions: ['build-canals'],
     handler: context => {
       const { player, state } = context
-      if (readCardExtraData<number>(player, cardId, USED_ROUND) === state.round) return
+      if (isUsedThisRound(state, player, cardId)) return
       if (!builtCanalNextTo(context, neighborTiles)) return
       return {
         sourceCard: cardId,
         flow: {
           type: 'seq',
-          children: [
-            {
-              type: 'leaf', actionId: 'special-effect', sourceCard: cardId,
-              params: { kind: 'set-extra-data', key: USED_ROUND, value: state.round },
-            },
-            gainLeaf(cardId, gain),
-          ],
+          children: [markUsedThisRoundLeaf(state, cardId), gainLeaf(cardId, gain)],
         },
       }
     },

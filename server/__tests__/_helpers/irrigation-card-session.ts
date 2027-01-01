@@ -93,5 +93,11 @@ export const expectSameAfterUndoAndRestore = (
   assertUndoRestored(before, session.undoAction())
 }
 
+export const emptyHand = (session: GameSession, hand: 'minorHand' | 'occupationHand'): GameSession => {
+  farmer(session)[hand] = []
+  session.loadState(session.state)
+  return session
+}
+
 export const canPlayFromHand = (session: GameSession, cardId: string): boolean =>
   JSON.stringify(ok(session.takeAction(0, 'meeting-place')).interaction).includes(cardId)

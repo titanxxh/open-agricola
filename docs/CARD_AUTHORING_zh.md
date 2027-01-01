@@ -228,7 +228,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 ### 4.7 每回合、每轮或每次收获一次
 
 - **每个 Turn 一次：** `helpers/turn-token.ts` 里的 `isUsedThisTurn` / `markUsedThisTurnLeaf`（`A074_StableTree`）。
-- **每轮一次：** 没有 helper。返回一个 `set-flag` 的 `special-effect` leaf，在 handler 里检查 `isCardFlagged`，并在 `onRoundStart` 重置（`D122_ClayCarrier`、`C143_StoneBuyer`）。其他 `special-effect` 种类有 `set-extra-data`、`increment-extra-data`、`set-counter` 和 `increment-counter`。
+- **每轮一次：** 检查 `helpers/round-token.ts` 的 `isUsedThisRound`，并把 `markUsedThisRoundLeaf` 与效果一起返回；记录的是轮次编号，不需要重置（`W023_HouseBrew`、`W076_ConveyorChute`）。其他 `special-effect` 种类有 `set-extra-data`、`increment-extra-data`、`set-counter` 和 `increment-counter`。
 - **每次收获一次的兑换：** `helpers/stage-effects.ts` 里的 `createSingleHarvestExchange`（`B101_FurnitureCarpenter`）。
 - 测试：`D122_ClayCarrier-session.test.ts`。
 
@@ -318,7 +318,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 ### 4.15 授予一个行动
 
-卡通过返回某个规则行动的 leaf 来授予它：`plow`、`sow`、`construct`、`stables`、`fence`、`renovate-house`、`family-growth`、`bake-bread`、`improvement` 或 `occupation`，Irrigation 对局中还有 `build-canals`、`plant-fruit-trees`、`grow-fruit-trees`、`cut-fruit-trees` 和 `press-fruit`。这个 leaf 只执行该行动，不会使用平时提供它的行动格（[actions：effect 与内部行动](architecture/actions_zh.md#effect-与内部行动)）。要执行某个行动格的全部效果而不算使用它，返回该格 `flow` 的副本，并给每个 leaf 带上 `targetSpaceId` 和 `purchaseActionCardId`（`W059_WaterWheel`）。
+卡通过返回某个规则行动的 leaf 来授予它：`plow`、`sow`、`construct`、`stables`、`fence`、`renovate-house`、`family-growth`、`bake-bread`、`improvement` 或 `occupation`，Irrigation 对局中还有 `build-canals`、`plant-fruit-trees`、`grow-fruit-trees`、`cut-fruit-trees` 和 `press-fruit`。这个 leaf 只执行该行动，不会使用平时提供它的行动格（[actions：effect 与内部行动](architecture/actions_zh.md#effect-与内部行动)）。要执行某个行动格的全部效果而不算使用它，返回 `helpers/space-effects.ts` 的 `spaceEffectsFlow`（`W059_WaterWheel`、`W030_WaterYoke`）。
 
 逐个检查分支。预检与执行使用相同的卡牌 ID、`actionId`、`params` 和 `actionContext`。预检的 `cardId` 对应 leaf 的 `sourceCard`。见[卡牌 helper](architecture/cards_zh.md#sharedcardshelpers-中的-helper)。
 
@@ -369,6 +369,8 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 这是本轮第几个人使用该行动格 | `getSpaceUsePersonPlacementOrdinal`，以及 `helpers/round-placement.ts` 里的其他查询 | `A163_BuildingExpert` |
 | 玩家场上的卡，按类型或能力查 | `helpers/card-type.ts`（`collectCardsAs`、`playerHasCardCapability`）；触发时冻结的数量用 `helpers/trigger-snapshot.ts` | `B133_VillagePeasant`、`B049_Scales` |
 | 某个行动格是不是 Lessons 格 | `helpers/lessons-spaces.ts` 里的 `isLessonsSpaceId` | `D171_SeniorTeacher` |
+| 某个行动格上有没有磨坊 | `helpers/action-space-categories.ts` 里的 `isMillSpace` | `W072_HopperFloor` |
+| 玩家 Drink with a Friend 时抽到的次要发展卡 | `helpers/drink-with-friend.ts` 里的 `recordHandBeforeDraw` 和 `getCardDrawnWithFriend` | `W117_ToolLoan` |
 | 卡自己的计数器、flag 和数据 | `helpers/card-state.ts`（`readCardExtraData`、`isCardFlagged`） | `D122_ClayCarrier` |
 | 已使用和未使用的农场格 | `shared/domain/farmyard-usage.ts` 里的 `getUsedFarmyardTileKeys`；卡从不自己数格子。要在未使用的格上放东西时，提供同一文件里 `getUsableFarmyardTilePositions(player)` 给出的格，它排除了被卡锁定的格 | `B038_FutureBuildingSite`、`CWM103_Raspberries`、`H118_LandscapeArchitect` |
 | 玩家已安置的各种动物数量 | `shared/domain/animals.ts` 里的 `getAssignedAnimalsByType(player, state)`，包含卡上的动物和由其他玩家的卡代养的动物。`helpers/farmyard-animals.ts` 里的 `farmyardAnimalCounts` 不含放在农场以外卡上的动物 | `B039_Loom` |
