@@ -1,10 +1,10 @@
 import { defineMinorCard } from '../card-source'
-import { peopleLeftToPlace } from '../../actions/guest-turns'
 import { computePersonPlacements } from '../../actions/helpers/placement-availability'
 import { workersAvailable } from '../../domain/player'
 import { isSpaceOccupied } from '../../domain/space'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import { isAccumulationSpace, isMillSpace } from '../helpers/action-space-categories'
+import { canStartGrantedAction } from '../helpers/granted-action'
 import { isUsedThisRound, markUsedThisRoundLeaf } from '../helpers/round-token'
 import type { CardImpl } from '../registry'
 
@@ -27,9 +27,10 @@ const listener: CardListenerRegistration = {
   handler: context => {
     const { state, player, space, actionHooks } = context
     if (state.roundPhase !== 'work' || !isMillSpace(space) || isUsedThisRound(state, player, CARD_ID)) return
-    if (peopleLeftToPlace(state, player, actionHooks) <= 0) return
     const constraints = openAccumulationSpaceIds(context)
     if (constraints.length === 0) return
+    const placement = { actionId: 'place-farmer', actionContext: { constraints } }
+    if (!canStartGrantedAction({ cardId: CARD_ID, ...placement }, state, player, actionHooks)) return
     return {
       sourceCard: CARD_ID,
       flow: {
@@ -37,7 +38,7 @@ const listener: CardListenerRegistration = {
         optional: true,
         children: [
           markUsedThisRoundLeaf(state, CARD_ID),
-          { type: 'leaf', actionId: 'place-farmer', sourceCard: CARD_ID, actionContext: { constraints } },
+          { type: 'leaf', ...placement, sourceCard: CARD_ID },
         ],
       },
     }

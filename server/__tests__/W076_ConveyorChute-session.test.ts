@@ -49,6 +49,17 @@ describe.each(irrigationVariants)('W076 Conveyor Chute: %s', (_name, options) =>
     expectTurnEnd(ok(chute(state => { stock(state, 'forest', { wood: 0 }) }).takeAction(0, 'clay-pit')))
   })
 
+  it('negative: a Guest that waits for the last turn is no person to place', () => {
+    const waitingGuest = (people: number) => chute((state, player) => {
+      state.round = 7
+      player.occupationPlayed = ['CFL040_Anatomist']
+      player.cardStates.CFL040_Anatomist = { extraData: { guestRound7: 7 } }
+      space(state, 'lessons').takenBy = [{ playerId: player.id, workerId: player.workers[1]!.id }].slice(people - 1)
+    })
+    expectTurnEnd(ok(waitingGuest(1).takeAction(0, 'clay-pit')))
+    expectOffer(ok(waitingGuest(2).takeAction(0, 'clay-pit')), CARD_ID)
+  })
+
   it('negative: no offer for a mill space used after the work phase', () => {
     const session = chute((state, player) => {
       player.minorPlayed.push('D018_SteamPlow')
