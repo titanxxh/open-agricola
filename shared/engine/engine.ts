@@ -236,11 +236,13 @@ const restoreTreeFromCursor = (cursors: NodeCursor[]): EngineNode | null => {
           data.internalPaymentInfoFrom as string | undefined,
         )
         if (data.resolvedReplacement && typeof data.resolvedReplacement === 'object') {
-          const replacement = data.resolvedReplacement as { actionId?: unknown; sourceCard?: unknown }
+          const replacement = data.resolvedReplacement as NonNullable<ActionNode['resolvedReplacement']>
           if (typeof replacement.actionId === 'string') {
             action.resolvedReplacement = {
               actionId: replacement.actionId,
               sourceCard: typeof replacement.sourceCard === 'string' ? replacement.sourceCard : undefined,
+              ...(Array.isArray(replacement.deferredAlternatives)
+                ? { deferredAlternatives: replacement.deferredAlternatives } : {}),
             }
           }
         }

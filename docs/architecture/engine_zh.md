@@ -73,6 +73,10 @@ Continue 窗口（[blocked 恢复](hooks_zh.md#当前步骤准入与-blocked-恢
 
 交接可能在宿主开始前提交事件。`isAlreadySatisfied` 也读取本宿主 `before` 步骤记录的事件。引擎合并当前事件和保留事件，按事件 ID 去重。因此，响应者拒绝后，原玩家仍保留本次行动已犁的田。交接后事务为空，不能据此认定原玩家放弃兑换。标记为 `alreadySatisfied` 的补费窗口沿用正常交接规则。原玩家可撤销自己的兑换。
 
+宿主已满足义务但缺少费用时，补费窗口保留无法启动的替换候选。私有游标用 `resolvedReplacement.deferredAlternatives` 保存候选的流程、来源和监听器守卫。玩家点「继续」后，引擎按当前资源复查原候选。已选分支保持不变。
+
+受守卫保护的旧菜单可能只剩一个先写使用标记的选项。若同一监听器已改为先执行原行动，`retained-replacement.ts` 可恢复补费窗口。玩家若已接受选项，须先主动撤销。
+
 ## EngineStack
 
 `engine-stack.ts` 中的 `EngineStack` 持有 `EngineFrame[]`：

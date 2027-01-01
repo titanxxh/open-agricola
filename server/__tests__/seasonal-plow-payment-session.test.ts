@@ -9,6 +9,8 @@ import { assertContinueLocked } from './_helpers/session-assertions'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import { confirmPlayerSwitch } from './_helpers/pending-confirms'
+import { sessionOptions } from './_helpers/card-regression-session'
+import { turnIntoFood } from './_helpers/single-card-session'
 import '../../shared/cards/C/C037_DwellingMound'
 import '../../shared/cards/A/A002_ShiftingCultivation'
 import '../../shared/cards/A/A018_WheelPlow'
@@ -454,18 +456,41 @@ describe('Farmland after a card plow took the last food in winter', () => {
   })
 
   it('asks again before the second F020_IronPlow field while grain is left', () => {
-    const session = reachWindow('F020_IronPlow', 2)
+    const session = restore(reachWindow('F020_IronPlow', 2))
     for (const fields of [2, 3]) {
       expect(session.getState().interaction.promptKey).toBe('ui.interactionBeforeAnytime')
       const menu = session.takeAnytimeAction(0, 'exchange')
       if (menu.interaction.stateId !== 'wait' || menu.interaction.request.kind !== 'choice') throw new Error('expected the exchange menu')
       const exchanged = session.resolveChoice(0, `bulk:${menu.interaction.request.options[0]!.value.split(':')[1]}=1`)
       expect(exchanged.state.players[0]!.resources).toMatchObject({ food: 1, grain: 3 - fields })
-      const plow = session.resolveChoice(0, 'continue')
+      let plow = session.resolveChoice(0, 'continue')
+      if (fields === 2) {
+        expect(plow.interaction).toMatchObject({ promptKey: 'ui.interactionSelectReplacement' })
+        const options = sessionOptions(plow)
+        const iron = options.find(option => option.sourceCard === 'F020_IronPlow')
+        expect(iron).toBeDefined()
+        expect(options.some(option => option.labelKey === 'ui.interactionDoNotReplace')).toBe(true)
+        plow = session.resolveChoice(0, iron!.value)
+      }
       if (plow.interaction.stateId !== 'wait' || plow.interaction.request.kind !== 'farm-select') throw new Error('expected the plow')
       const done = session.commitSelectionChoice(0, { tile: plow.interaction.request.farm.selectableTiles[0] })
       expect(done.state.players[0]!.fields).toHaveLength(fields)
     }
+  })
+
+  it('only rechecks replacement candidates captured before the exchange', () => {
+    const session = restore(reachWindow('F020_IronPlow', 1))
+    session.withCtx(() => requireActiveCardRegistry('late plow replacement').registerListener({
+      id: 'test:late-plow', actions: ['plow'], phases: ['computeReplace'],
+      handler: ({ player }) => player.resources.food === 0 ? undefined : {
+        decline: true, alternativeFlow: { type: 'leaf', actionId: 'gain', params: { wood: 1 } },
+      },
+    }))
+    turnIntoFood(session, { grain: 1 })
+    expect(sessionOptions(session.resolveChoice(0, 'continue'))).toMatchObject([
+      { sourceCard: 'F020_IronPlow' },
+      { labelKey: 'ui.interactionDoNotReplace' },
+    ])
   })
 
   const plowBeside = (

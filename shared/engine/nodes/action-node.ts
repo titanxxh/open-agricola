@@ -7,6 +7,7 @@ import type {
 } from '../../contract/types'
 import type { GameEvent } from '../../contract/events'
 import type { TriggerSnapshot } from '../../cards/helpers/trigger-snapshot'
+import type { ComputeReplaceResult } from '../dispatcher'
 import type { EngineContext, NodeStepResult } from '../types'
 import { BaseNode } from './base'
 
@@ -21,7 +22,11 @@ export class ActionNode extends BaseNode {
   public effectPreview?: ChoiceEffectPreview
   public choiceLabelKey?: string
   public choiceLabelParams?: Record<string, unknown>
-  public resolvedReplacement?: { actionId: string; sourceCard?: string }
+  public resolvedReplacement?: {
+    actionId: string
+    sourceCard?: string
+    deferredAlternatives?: ComputeReplaceResult['alternatives']
+  }
   public beforePhaseResolved = false
   public bodyStarted = false
   public selectedBranchChoice?: string

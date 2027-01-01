@@ -1,5 +1,8 @@
 import { expect, it, onTestFinished } from 'vitest'
+import { isCardFlagged } from '../../shared/cards/helpers/card-state'
+import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import { emptyResources } from '../../shared/contract/state-constants'
+import { sessionOptions } from './_helpers/card-regression-session'
 import { mixedSession } from './_helpers/classic-mixed-session'
 import { createWorkSession, forkSession } from './_helpers/session-fixtures'
 import { resolveNonSkipChoice, resolveSkipChoice } from './_helpers/trigger-select'
@@ -38,7 +41,7 @@ it.each(['both', 'actor full', 'owner full', 'one food'])('farmland %s', mode =>
   expect(r.state.players.map(p => p.resources.food)).toEqual([mode === 'both' ? 12 : 10, mode === 'both' ? 0 : mode === 'one food' ? 1 : 2])
 })
 
-const winterDeal = (food: number, grain = 0, actorGoods = { food: 1, grain: 0 }) => {
+const winterDeal = (food: number, grain = 0, actorGoods = { food: 1, grain: 0 }, extraMinors: string[] = []) => {
   const session = createWorkSession({
     options: { playerCount: 3, enableThroughTheSeasons: true },
     configure: state => {
@@ -46,7 +49,7 @@ const winterDeal = (food: number, grain = 0, actorGoods = { food: 1, grain: 0 })
       state.throughTheSeasons = { startSeason: 'winter', currentSeason: 'winter' }
       const actor = state.players[0]!
       actor.resources = { ...emptyResources, ...actorGoods }
-      actor.minorPlayed = ['G019_ScrapyardPlow']
+      actor.minorPlayed = ['G019_ScrapyardPlow', ...extraMinors]
       actor.minorHand = ['B068_Beanfield', 'A003_PaperKnife']
       state.players[1]!.occupationPlayed = [id]
       state.players[1]!.resources = { ...emptyResources, food, grain }
@@ -134,6 +137,94 @@ it.each([
   expect(done.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
   expect(done.state.players.map(p => p.fields.length)).toEqual([exchange ? 2 : 1, 0, 0])
   expect(goodsOf(done)).toMatchObject({ food: 0, grain: exchange ? 0 : 1 })
+})
+
+it.each([
+  { choice: 'finish', grain: 1, fields: 1 },
+  { choice: 'ordinary', grain: 1, fields: 2 },
+  { choice: 'iron', grain: 1, fields: 2 },
+  { choice: 'iron', grain: 2, fields: 3 },
+])('after a decline, restores the winter payment window before choosing $choice with $grain grain', ({ choice, grain, fields }) => {
+  const iron = 'F020_IronPlow'
+  const deal = winterDeal(3, 0, { food: 1, grain }, [iron])
+  ok(resolveSkipChoice(deal, deal.getState()))
+  const window = ok(confirmPlayerSwitch(deal))
+  expect(window.interaction).toMatchObject({ playerIndex: 0, promptKey: 'ui.interactionBeforeAnytime' })
+  const session = forkSession(deal)
+  onTestFinished(() => session.dispose())
+  if (choice !== 'finish') turnIntoFood(session, { grain: 1 })
+  let result = ok(session.resolveChoice(0, 'continue'))
+  if (choice !== 'finish') {
+    expect(result.interaction).toMatchObject({ promptKey: 'ui.interactionSelectReplacement' })
+    const options = sessionOptions(result)
+    const replacement = options.find(o => o.sourceCard === iron)
+    const ordinary = options.find(o => o.labelKey === 'ui.interactionDoNotReplace')
+    expect(replacement).toBeDefined()
+    expect(ordinary).toBeDefined()
+    result = ok(session.resolveChoice(0, replacement!.value))
+    expect(isCardFlagged(result.state.players[0]!, iron)).toBe(false)
+    if (choice === 'ordinary') {
+      expect(ok(session.undoStep()).interaction).toMatchObject({ promptKey: 'ui.interactionSelectReplacement' })
+      result = ok(session.resolveChoice(0, ordinary!.value))
+    }
+    expect(result.interaction).toMatchObject({ request: { kind: 'farm-select' } })
+    result = ok(session.commitSelectionChoice(0, { tile: { row: 0, col: 2 } }))
+    if (fields === 3) {
+      expect(result.interaction).toMatchObject({ promptKey: 'ui.interactionBeforeAnytime' })
+      turnIntoFood(session, { grain: 1 })
+      expect(ok(session.resolveChoice(0, 'continue')).interaction).toMatchObject({ request: { kind: 'farm-select' } })
+      result = ok(session.commitSelectionChoice(0, { tile: { row: 0, col: 3 } }))
+    }
+  }
+  expect(result.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+  expect(result.state.players.map(p => p.fields.length)).toEqual([fields, 0, 0])
+  expect(isCardFlagged(result.state.players[0]!, iron)).toBe(choice === 'iron')
+  expect(goodsOf(result)).toMatchObject({ food: 0, grain: choice === 'finish' ? 1 : 0 })
+})
+
+it.each([
+  { iron: 'F020_IronPlow', blocked: true },
+  { iron: 'CWM091_IronPlow', blocked: false },
+])('recovers the saved flag-first $iron replacement after a decline (blocked: $blocked)', ({ iron, blocked }) => {
+  const deal = winterDeal(3, 0, { food: 1, grain: 1 }, [iron])
+  deal.withCtx(() => requireActiveCardRegistry('retained replacement').registerListener({
+    id: `${iron}-replace-plow`, cardIds: [iron], actions: ['plow'], phases: ['computeReplace'],
+    handler: () => ({
+      decline: true, sourceCard: iron,
+      alternativeFlow: {
+        type: 'seq', choiceLabelKey: `cards.${iron}.name`,
+        children: [
+          { type: 'leaf', actionId: 'special-effect', params: { kind: 'set-flag', flag: true } },
+          { type: 'leaf', actionId: 'plow' },
+          { type: 'leaf', actionId: 'plow' },
+          { type: 'leaf', actionId: 'sow', optional: true },
+        ],
+      },
+    }),
+  }))
+  ok(resolveSkipChoice(deal, deal.getState()))
+  const menu = ok(confirmPlayerSwitch(deal))
+  expect(sessionOptions(menu)).toMatchObject([{ sourceCard: iron }])
+  if (blocked) {
+    expect(ok(resolveNonSkipChoice(deal, menu)).interaction).toMatchObject({ request: { kind: 'engine-blocked' } })
+  }
+  const recovered = forkSession(deal)
+  onTestFinished(() => recovered.dispose())
+  if (blocked) {
+    expect(isCardFlagged(recovered.state.players[0]!, iron)).toBe(true)
+    ok(recovered.undoStep())
+  }
+  const session = forkSession(recovered)
+  onTestFinished(() => session.dispose())
+  expect(session.getState().interaction).toMatchObject({ playerIndex: 0, promptKey: 'ui.interactionBeforeAnytime' })
+  expect(session.undoStep().ok).toBe(false)
+  turnIntoFood(session, { grain: 1 })
+  const options = sessionOptions(ok(session.resolveChoice(0, 'continue')))
+  expect(options).toMatchObject([{ sourceCard: iron }, { labelKey: 'ui.interactionDoNotReplace' }])
+  ok(session.resolveChoice(0, options[1]!.value))
+  const done = ok(session.commitSelectionChoice(0, { tile: { row: 0, col: 2 } }))
+  expect(done.state.players[0]!.fields).toHaveLength(2)
+  expect(isCardFlagged(done.state.players[0]!, iron)).toBe(false)
 })
 
 it.each([0, 2])('recovers a saved undo rejection with %i grain and publishes the restored offer', grain => {
