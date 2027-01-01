@@ -16,10 +16,20 @@ import '../../shared/cards/A/A110_Roughcaster'
 import '../../shared/cards/A/A116_WoodCutter'
 import '../../shared/cards/A/A125_Priest'
 import '../../shared/cards/B/B119_Lumberjack'
+import '../../shared/cards/C/C091_PlowHero'
+import '../../shared/cards/C/C115_Sower'
 import '../../shared/cards/C/C123_Freemason'
 import '../../shared/cards/B/B019_MoldboardPlow'
+import '../../shared/cards/B/B080_HardPorcelain'
 import '../../shared/cards/D/D042_EducationBonus'
+import '../../shared/cards/D/D090_PlowMaker'
+import '../../shared/cards/D/D124_Emissary'
+import '../../shared/cards/D/D159_ReedSeller'
+import '../../shared/cards/F/F020_IronPlow'
 import '../../shared/cards/F/F048_GoldenRose'
+import '../../shared/cards/G/G019_ScrapyardPlow'
+import '../../shared/cards/H/H125_Dockworker'
+import '../../shared/cards/classic/CFL/CFL036_VegetableSeller'
 
 const sessions: ReturnType<typeof createWorkSession>[] = []
 afterEach(() => { sessions.splice(0).forEach(session => session.dispose()) })
@@ -312,5 +322,189 @@ describe('winter plow payment explanation', () => {
     expect(done.state.players[0]!.resources.food).toBe(0)
     expect(done.state.events.filter(event => event.type === 'farm.fieldPlowed')).toHaveLength(1)
     expect(done.state.log.filter(entry => entry.key === 'log.actionDetail')).toHaveLength(1)
+  })
+})
+
+describe('Farmland after a card plow took the last food in winter', () => {
+  const GRAIN = { goods: { grain: 1 }, improvements: [] as string[] }
+  const VEGETABLE = { goods: { vegetable: 1 }, improvements: ['Major_Fireplace1'] }
+  const NOTHING = { goods: {}, improvements: [] as string[] }
+
+  const plowWithCard = (card: string, { goods, improvements }: typeof GRAIN | typeof VEGETABLE | typeof NOTHING, lastSpace = false) => {
+    const session = winterSession(state => {
+      const player = state.players[0]!
+      player.occupationPlayed = [card]
+      player.improvements = [...improvements]
+      Object.assign(player.resources, { food: 2, ...goods })
+      if (!lastSpace) return
+      for (let row = 0; row < 3; row++) for (let col = 0; col < 5; col++) {
+        if (player.roomTiles.some(tile => tile.row === row && tile.col === col) || (row === 0 && col === 4)) continue
+        player.fields.push({ row, col, stacks: [] })
+      }
+    })
+    const offer = session.takeAction(0, 'farmland')
+    expect(offer.interaction.sourceCard).toBe(card)
+    if (offer.interaction.stateId !== 'wait' || offer.interaction.request.kind !== 'choice') throw new Error('expected the card offer')
+    session.resolveChoice(0, offer.interaction.request.options.find(option => option.value !== '__skip__')!.value)
+    const before = session.state.players[0]!.fields.length
+    const response = session.commitSelectionChoice(0, { tile: { row: 0, col: 4 } })
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources.food).toBe(0)
+    expect(response.state.players[0]!.fields).toHaveLength(before + 1)
+    return { session, response }
+  }
+
+  it.each([
+    ['D090_PlowMaker', GRAIN], ['D090_PlowMaker', VEGETABLE], ['C091_PlowHero', GRAIN], ['C091_PlowHero', VEGETABLE],
+  ] as const)('%s leaves a window to convert %j and plow the Farmland field', (card, seat) => {
+    const { session, response } = plowWithCard(card, seat)
+    expect(response.interaction).toMatchObject({ promptKey: 'ui.interactionBeforeAnytime', request: { options: [{ value: 'continue' }] } })
+
+    const recovered = restore(session)
+    const menu = recovered.takeAnytimeAction(0, 'exchange')
+    if (menu.interaction.stateId !== 'wait' || menu.interaction.request.kind !== 'choice') throw new Error('expected the exchange menu')
+    recovered.resolveChoice(0, menu.interaction.request.options[0]!.value)
+    expect(recovered.state.players[0]!.resources.food).toBeGreaterThan(0)
+    const plow = recovered.resolveChoice(0, 'continue')
+    expect(plow.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select', farm: { farmType: 'plow' } } })
+    const done = recovered.commitSelectionChoice(0, { tile: { row: 0, col: 3 } })
+    expect(done.ok, done.error).toBe(true)
+    expect(done.state.players[0]!.fields).toHaveLength(2)
+    expect(done.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+  })
+
+  it('ends the action with one field when the player continues without converting', () => {
+    const session = restore(plowWithCard('D090_PlowMaker', GRAIN).session)
+    const ended = session.resolveChoice(0, 'continue')
+    expect(ended.ok, ended.error).toBe(true)
+    expect(ended.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+    expect(ended.state.players[0]!.fields).toHaveLength(1)
+    expect(ended.state.players[0]!.resources).toMatchObject({ food: 0, grain: 1 })
+    expect(session.undoStep(0).interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+  })
+
+  const reachWindow = (card: 'F020_IronPlow' | 'G019_ScrapyardPlow', grain: number) => {
+    const session = winterSession(state => {
+      const player = state.players[0]!
+      player.occupationPlayed = ['D090_PlowMaker']
+      player.minorPlayed = [card]
+      player.minorHand = ['A002_ShiftingCultivation']
+      Object.assign(player.resources, { food: 2, grain })
+    })
+    let response = session.takeAction(0, 'farmland')
+    for (let step = 0; step < 10 && response.interaction.promptKey !== 'ui.interactionBeforeAnytime'; step++) {
+      if (response.interaction.stateId !== 'wait') throw new Error('expected a prompt')
+      const request = response.interaction.request
+      response = request.kind === 'farm-select'
+        ? session.commitSelectionChoice(0, { tile: request.farm.selectableTiles[0] })
+        : session.resolveChoice(0, request.options!.find(option => !option.disabled && !['__skip__', '__pass__'].includes(option.value))!.value)
+      expect(response.ok, response.error).toBe(true)
+    }
+    expect(response.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+    expect(response.state.players[0]!.fields).toHaveLength(1)
+    return session
+  }
+  const finish = (session: GameSession) => {
+    let response = session.getState()
+    for (let step = 0; step < 6 && response.interaction.stateId === 'wait' &&
+      !['confirm-next-player', 'engine-blocked'].includes(response.interaction.request.kind); step++) {
+      const request = response.interaction.request
+      response = request.kind === 'farm-select'
+        ? session.commitSelectionChoice(0, { tile: request.farm.selectableTiles[0] })
+        : session.resolveChoice(0, request.options!.at(-1)!.value)
+      expect(response.ok, response.error).toBe(true)
+    }
+    return response
+  }
+
+  it.each(['F020_IronPlow', 'G019_ScrapyardPlow'] as const)('ends the action when %s left two plows without food and the player converts nothing', card => {
+    const session = restore(reachWindow(card, 1))
+    expect(session.takeAnytimeAction(0, 'exchange').ok).toBe(true)
+    expect(session.resolveChoice(0, 'cancel').interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+    const ended = finish(restore(session))
+    expect(ended.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+    expect(ended.state.players[0]!.fields).toHaveLength(1)
+    expect(ended.state.players[0]!.resources).toMatchObject({ food: 0, grain: 1 })
+  })
+
+  it('asks again before the second F020_IronPlow field while grain is left', () => {
+    const session = reachWindow('F020_IronPlow', 2)
+    for (const fields of [2, 3]) {
+      expect(session.getState().interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+      const menu = session.takeAnytimeAction(0, 'exchange')
+      if (menu.interaction.stateId !== 'wait' || menu.interaction.request.kind !== 'choice') throw new Error('expected the exchange menu')
+      const exchanged = session.resolveChoice(0, `bulk:${menu.interaction.request.options[0]!.value.split(':')[1]}=1`)
+      expect(exchanged.state.players[0]!.resources).toMatchObject({ food: 1, grain: 3 - fields })
+      const plow = session.resolveChoice(0, 'continue')
+      if (plow.interaction.stateId !== 'wait' || plow.interaction.request.kind !== 'farm-select') throw new Error('expected the plow')
+      const done = session.commitSelectionChoice(0, { tile: plow.interaction.request.farm.selectableTiles[0] })
+      expect(done.state.players[0]!.fields).toHaveLength(fields)
+    }
+  })
+
+  const plowBeside = (
+    played: { occupations?: readonly string[]; minors?: readonly string[]; stacks?: Record<string, string[]> }, goods: Record<string, number>,
+  ) => {
+    const session = winterSession(state => {
+      const player = state.players[0]!
+      player.occupationPlayed = ['D090_PlowMaker', ...played.occupations ?? []]
+      player.minorPlayed = [...played.minors ?? []]
+      for (const [card, stack] of Object.entries(played.stacks ?? {})) player.cardStates[card] = { ...player.cardStates[card], stack }
+      Object.assign(player.resources, { food: 2, ...goods })
+    })
+    const offer = session.takeAction(0, 'farmland')
+    if (offer.interaction.stateId !== 'wait' || offer.interaction.request.kind !== 'choice') throw new Error('expected the card offer')
+    session.resolveChoice(0, offer.interaction.request.options.find(option => option.value !== '__skip__')!.value)
+    const response = session.commitSelectionChoice(0, { tile: { row: 0, col: 4 } })
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.fields).toHaveLength(1)
+    return { session, response }
+  }
+
+  it.each([
+    ['the exchange of B080_HardPorcelain', { minors: ['B080_HardPorcelain'] }, { clay: 2 }],
+    ['the anytime action of D124_Emissary', { occupations: ['D124_Emissary'] }, { wood: 1, clay: 1 }],
+  ] as const)('opens no window when %s gives only stone', (_case, played, goods) => {
+    const { response } = plowBeside(played, goods)
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+    expect(response.state.players[0]!.resources).toMatchObject({ food: 0, ...goods })
+  })
+
+  it('leaves a window when food takes two exchanges', () => {
+    const { session, response } = plowBeside({ occupations: ['H125_Dockworker'] }, { stone: 2 })
+    expect(response.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+    for (const gained of ['grain', 'food'] as const) {
+      const menu = session.takeAnytimeAction(0, 'exchange')
+      if (menu.interaction.stateId !== 'wait' || menu.interaction.request.kind !== 'choice') throw new Error('expected the exchange menu')
+      const trade = menu.interaction.request.options.find(option =>
+        option.effectPreview?.kind === 'resourceExchange' && (option.effectPreview.resourcesGained?.[gained] ?? 0) > 0)
+      expect(session.resolveChoice(0, trade!.value).state.players[0]!.resources[gained]).toBe(1)
+    }
+    expect(session.resolveChoice(0, 'continue').interaction).toMatchObject({ request: { kind: 'farm-select', farm: { farmType: 'plow' } } })
+    expect(session.commitSelectionChoice(0, { tile: { row: 0, col: 3 } }).state.players[0]!.fields).toHaveLength(2)
+  })
+
+  it.each([
+    ['a sale by D159_ReedSeller', { occupations: ['D159_ReedSeller'] }, { reed: 1 }, true],
+    ['food on top of C115_Sower', { occupations: ['C115_Sower'], stacks: { C115_Sower: ['reed', 'food'] } }, {}, true],
+    ['reed on top of C115_Sower', { occupations: ['C115_Sower'], stacks: { C115_Sower: ['food', 'reed'] } }, {}, false],
+  ] as const)('with %s, the window depends on whether it gives food', (_case, played, goods, offered) => {
+    const { response } = plowBeside(played as Parameters<typeof plowBeside>[0], goods)
+    expect(response.interaction.promptKey).toBe(offered ? 'ui.interactionBeforeAnytime' : 'ui.confirmNextPlayer')
+  })
+
+  it('leaves a window when the anytime action of a card gives food', () => {
+    const { session, response } = plowBeside({ occupations: ['CFL036_VegetableSeller'] }, {})
+    expect(response.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+    expect(session.takeAnytimeAction(0, 'CFL036_VegetableSeller-borrow').state.players[0]!.resources.food).toBe(2)
+    expect(session.resolveChoice(0, 'continue').interaction).toMatchObject({ request: { kind: 'farm-select', farm: { farmType: 'plow' } } })
+    expect(session.commitSelectionChoice(0, { tile: { row: 0, col: 3 } }).state.players[0]!.fields).toHaveLength(2)
+  })
+
+  it.each([
+    ['nothing to convert', NOTHING, false], ['grain but no space left', GRAIN, true], ['a vegetable and a Fireplace but no space left', VEGETABLE, true],
+  ] as const)('opens no window for a player with %s', (_case, seat, lastSpace) => {
+    const { response } = plowWithCard('D090_PlowMaker', seat, lastSpace)
+    expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
   })
 })

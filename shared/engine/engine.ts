@@ -71,6 +71,7 @@ type EngineContext = {
   player: PlayerState
   space: ActionSpace
   continuationOwnerPlayerId?: string
+  reopensSatisfiedStep?: (nodeId: string) => boolean
   reportProtectedObservation?: (observation: ProtectedObservation) => void
   emitPrivateEvent?: ActionExecutionContext['emitPrivateEvent']
 }
@@ -574,11 +575,14 @@ export class Engine {
   }
 
   flushEventTransaction(context: EngineContext): void {
+    const windowOpen = this.tree.allNodes().some(isBeforeAnytimeWindow)
+    if (!windowOpen) this.events.releaseHeld()
     const snapshot = this.events.snapshot()
     if (!snapshot.inTransaction || snapshot.transactionEvents.length === 0) return
     context.state.events ??= []
     context.state.nextEventSeq ??= 1
     const committed = this.events.commitTransaction(context.state)
+    if (windowOpen) this.events.hold(committed)
     preserveContinuationEventScopes(this._internals(), committed)
     this.eventLogDerivations = []
     const playerNames = Object.fromEntries(

@@ -105,13 +105,26 @@ describe('G002_BorrowedPlow checks only that its first plow can be paid', () => 
     expect(response.state.players[0]!.resources).toMatchObject({ food: 1, clay: 2 })
   })
 
-  it.each(PRICES)('with a %s plow price, 4 food and 1 grain leave no window to cook the grain before the second plow', (price) => {
+  it.each(PRICES)('with a %s plow price, 4 food and 1 grain leave a window to convert the grain and plow the second field', (price) => {
     const session = setup(price, 4, (owner) => { owner.resources.grain = 1 })
     playMinor(session, 'G002_BorrowedPlow')
-    const response = plow(session, { row: 0, col: 0 })
-    expect(kind(response)).toBe('confirm-next-player')
-    expect(response.state.players[0]!.fields).toHaveLength(1)
-    expect(response.state.players[0]!.resources).toMatchObject({ food: 0, grain: 1 })
+    const offered = plow(session, { row: 0, col: 0 })
+    expect(offered.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+    expect(offered.state.players[0]!.resources).toMatchObject({ food: 0, grain: 1 })
+
+    const skipped = session.resolveChoice(0, 'continue')
+    expect(kind(skipped)).toBe('confirm-next-player')
+    expect(skipped.state.players[0]!.fields).toHaveLength(1)
+    expect(skipped.state.players[0]!.resources).toMatchObject({ food: 0, grain: 1 })
+    expect(session.undoStep(0).interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+
+    const menu = request(session.takeAnytimeAction(0, 'exchange'))
+    session.resolveChoice(0, menu!.options!.find((option) => option.effectPreview?.resourcesPaid?.grain === 1)!.value)
+    expect(kind(session.resolveChoice(0, 'continue'))).toBe('farm-select')
+    const done = plow(session, { row: 0, col: 1 })
+    expect(kind(done)).toBe('confirm-next-player')
+    expect(done.state.players[0]!.fields).toHaveLength(2)
+    expect(done.state.players[0]!.resources).toMatchObject({ food: 0, grain: 0 })
   })
 })
 
