@@ -7,7 +7,7 @@ import { setWorkersAtHome } from '../../shared/domain/player'
 import { payAction } from '../../shared/actions/effects/pay'
 import type { ActionRegistry } from '../../shared/engine/registry'
 import { deriveCanBeExecutedByFlow, initializeFlowDerivedCanBeExecutedByPlayer } from '../../shared/actions/flow'
-import { assertRejectedUnchanged } from './_helpers/session-assertions'
+import { assertContinueLocked, assertRejectedUnchanged } from './_helpers/session-assertions'
 
 
 const setup = (flow: ActionFlow, food = 0) => {
@@ -224,11 +224,8 @@ describe('action admission and blocked recovery through public Session commands'
     expect(response.state.players[0]!.resources.food).toBe(1)
     response = session.resolveChoice(0, value)
     expect(response.ok, response.error).toBe(true)
-    expect(response.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
-    response = session.resolveChoice(0, 'continue')
-    expect(response.interaction.request.kind).toBe('engine-blocked')
+    response = assertContinueLocked(session)
     expect(response.state.players[0]!.resources).toMatchObject({ food: 1, wood: 1 })
-    expect(session.undoStep(0).interaction.promptKey).toBe('ui.interactionBeforeAnytime')
     response = session.undoAction(0)
     expect(response.state.players[0]!.resources).toMatchObject({ food: 2, wood: 0 })
     expect(response.state.players[0]!.cardStates.A102_Grocer?.stack).toEqual(['reed', 'wood'])
@@ -256,15 +253,51 @@ describe('action admission and blocked recovery through public Session commands'
     expect(response.ok, response.error).toBe(true)
     expect(response.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
     expect(response.state.players[0]!.resources).toMatchObject({ food: 0, [resource]: 1 })
-    response = session.resolveChoice(0, 'continue')
-    expect(response.ok, response.error).toBe(true)
-    expect(response.interaction.request?.kind === 'engine-blocked').toBe(resource === 'wood')
-    expect(response.state.players[0]!.resources.reed).toBe(0)
-    expect(session.undoStep(0).interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+    if (resource === 'wood') assertContinueLocked(session)
+    else {
+      response = session.resolveChoice(0, 'continue')
+      expect(response.ok, response.error).toBe(true)
+      expect(response.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+      expect(response.state.players[0]!.resources.reed).toBe(0)
+      expect(session.undoStep(0).interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+    }
     response = session.undoAction(0)
     expect(response.state.players[0]!.resources).toMatchObject({ food: 2, reed: 0, wood: 0 })
     expect(response.state.players[0]!.cardStates.A102_Grocer?.stack).toEqual([resource])
     expect(response.state.actionSpaces.find((space) => space.id === 'forest')!.takenBy).toEqual([])
+  })
+
+  it('opens continue when food lets a card before the blocked renovation give the missing reed', () => {
+    const fee: ActionFlow = { type: 'leaf', actionId: 'pay', params: { cost: { food: 1 } } }
+    const { session } = setup({ type: 'seq', children: [fee, { type: 'leaf', actionId: 'renovate-house' }] }, 1)
+    const card = '__food_for_reed__'
+    session.state.players[0]!.occupationPlayed.push(card)
+    Object.assign(session.state.players[0]!.resources, { grain: 1, clay: 2 })
+    session.withCtx(() => requireActiveCardRegistry('completion session test').registerListener({
+      id: card, cardIds: [card], actions: ['renovate-house'], phases: ['before'],
+      handler: () => ({ sourceCard: card, flow: { type: 'seq', children: [fee, { type: 'leaf', actionId: 'gain', params: { reed: 1 } }] } }),
+    }))
+    expect(session.takeAction(0, 'forest').ok).toBe(true)
+    assertContinueLocked(session)
+
+    const menu = session.takeAnytimeAction(0, 'exchange')
+    let response = session.resolveChoice(0, menu.interaction.request.options!.find(option => option.effectPreview?.resourcesPaid?.grain === 1)!.value)
+    expect(response.interaction.request).toEqual({ kind: 'choice', options: [{ value: 'continue', labelKey: 'ui.interactionContinue' }] })
+    response = finishChoices(session, session.resolveChoice(0, 'continue'))
+    expect(response.state.players[0]!.houseType).toBe('clay')
+    expect(response.state.players[0]!.resources).toMatchObject({ food: 0, grain: 0, clay: 0, reed: 0 })
+  })
+
+  it.each(['a step whose card before it has already run', 'a renovation without a target'] as const)('keeps continue closed for %s', kind => {
+    const renovates = kind === 'a renovation without a target'
+    const fee: ActionFlow = { type: 'leaf', actionId: 'pay', params: { cost: { food: 1 } } }
+    const { session } = setup({ type: 'seq', children: [fee, renovates ? { type: 'leaf', actionId: 'renovate-house' } : pay(1)] }, 1)
+    const player = session.state.players[0]!
+    player.resources.grain = 1
+    if (renovates) player.houseType = 'stone'
+    before(session, '__wood_before__', renovates ? 'renovate-house' : 'construct', { type: 'leaf', actionId: 'gain', params: { wood: 1 } }, true)
+    expect(session.takeAction(0, 'forest').state.players[0]!.resources).toMatchObject({ food: 0, grain: 1, wood: renovates ? 0 : 1 })
+    assertContinueLocked(session)
   })
 
   it.each(['direct', 'parameterized', 'mutual'] as const)('rejects a %s recursive derived flow without overflowing availability', (kind) => {

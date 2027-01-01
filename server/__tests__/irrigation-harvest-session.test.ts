@@ -4,6 +4,7 @@ import type { GameState, PlayerState } from '../../shared/contract/types'
 import type { InitialStateOptions } from '../../shared/session/state-bootstrap'
 import { getLogicalFields } from '../../shared/cards/helpers/card-field'
 import { eventsToLogEntries } from '../../shared/events/log-mapper'
+import { choose } from './_helpers/card-play-lifecycle'
 import { answerHarvest, createIrrigationGame, enterHarvestRound, irrigationVariants, moorOptions } from './_helpers/irrigation-fixtures'
 import { createWorkSession, forkSession, revealRoundSpaces } from './_helpers/session-fixtures'
 
@@ -516,6 +517,23 @@ describe('breeding with other effects', () => {
     expect(moved.interaction.stateId).toBe('idle')
     expect(offered()).toBe(false)
     expect(session.takeAction(0, 'day-laborer').ok).toBe(true)
+  })
+
+  it('opens no window before an unpaid Farmland plow for a player who can only move animals', () => {
+    const session = game((state, player) => {
+      state.throughTheSeasons = { startSeason: 'winter', currentSeason: 'winter' }
+      player.occupationPlayed = ['D090_PlowMaker']
+      player.resources.food = 2
+      enclose(player, 'wet', null, 0)
+      enclose(player, 'dry', 'sheep', 2)
+    }, { enableThroughTheSeasons: true })
+    const offer = session.takeAction(0, 'farmland')
+    const plow = choose(session, offer, offer.interaction.request!.options!.find(option => option.value !== '__skip__')!.value)
+    if (plow.interaction.stateId !== 'wait' || plow.interaction.request.kind !== 'farm-select') throw new Error('expected the card plow')
+    const done = session.commitSelectionChoice(0, { tile: plow.interaction.request.farm.selectableTiles[0] })
+    expect(done.state.players[0]).toMatchObject({ resources: { food: 0 }, fields: [expect.anything()] })
+    expect(done.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'confirm-next-player' } })
+    expect(done.interaction.anytimeActions.map(action => action.id)).toContain('rearrange-animals')
   })
 
   it('lets a player move animals for a later breeding action, not only for the harvest', () => {

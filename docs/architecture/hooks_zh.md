@@ -84,7 +84,7 @@ anytime                  注册额外的 anytime 行动
 - 卡牌创建的行动格默认使用 Strict Action Entry；标准复合行动格显式 opt-in（[ADR 0018](../adr/0018-future-schedule-and-authoritative-action-entry.md)）。
 - 递归 key 包含已消费的替换 producer ID，同名替代可以推进，无进展的循环会终止。
 - 已接受的根与必选续行把义务传到复合后代；显式可选节点在接受前仍可跳过。XOR 选中可选子节点即视为接受，子节点不再重复询问。不可用的必选节点进入 `engine-blocked`，保留已发生的效果，等待 `undoStep` / `undoAction`。非法输入恢复命令检查点并保留交互；已发出菜单中过期的选项被可恢复地拒绝。
-- 本体开始前，不可用的必选宿主只在有合法 anytime 行动时提供 Continue 窗口。如果只有普通食物兑换，或宿主已满足，还要求随时行动得到的食物能让它开始。Continue 严格复查，不重放 `before`。
+- 本体开始前，如果必选宿主不能开始，或已满足的宿主只缺支付，并且有合法的 anytime 行动（丢弃货物和整理动物除外），就提供 Continue 窗口。宿主能开始之前，Continue 不可点；例外见 [ADR 0015](../adr/0015-provisional-cross-player-continuation-resolution.md)。
 
 测试：`server/__tests__/{anytime-admission-session,empty-accumulation-admission-session,moor-admission-deep-session}.test.ts`。
 

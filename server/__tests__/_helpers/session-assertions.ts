@@ -51,6 +51,17 @@ export function assertRejectedUnchanged(session: GameSession, command: () => Ses
   return response
 }
 
+export function assertContinueLocked(session: GameSession): SessionResponse {
+  const { interaction } = session.getState()
+  assert.ok(interaction.stateId === 'wait', JSON.stringify(interaction))
+  assert.equal(interaction.promptKey, 'ui.interactionBeforeAnytime')
+  assert.deepEqual(interaction.request, { kind: 'choice', options: [
+    { value: 'continue', labelKey: 'ui.interactionContinue', disabled: true, disabledReasonKey: 'ui.interactionTriggerUnavailable' },
+  ] })
+  assert.ok(interaction.allowedCommands.includes('undoStep') || interaction.allowedCommands.includes('undoAction'))
+  return assertRejectedUnchanged(session, () => session.resolveChoice(interaction.playerIndex, 'continue'))
+}
+
 export function undoRuleSnapshot(response: SessionResponse): string {
   const { publicEventArchive: _archive, nextPublicEventArchivePacketSeq: _sequence, ...state } = response.state
   return JSON.stringify({ state, scores: response.scores })

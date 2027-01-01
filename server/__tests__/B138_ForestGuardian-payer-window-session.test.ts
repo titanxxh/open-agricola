@@ -3,6 +3,7 @@ import type { GameState, PlayerState } from '../../shared/contract/types'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { rehydrateState, serializeSessionSnapshot } from '../../shared/session/serialization'
 import { readCardResourceStats } from '../../shared/cards/helpers/card-state'
+import { assertContinueLocked } from './_helpers/session-assertions'
 import { createWorkSession } from './_helpers/session-fixtures'
 
 const CARD = 'B138_ForestGuardian'
@@ -106,14 +107,11 @@ describe(`${CARD} payer owns the payment prompts`, () => {
     expect(promptedSeats([taken, cooked, paid])).not.toContain(0)
   })
 
-  it('addresses the blocked payment and its undo to the payer after continuing without food', () => {
+  it('keeps continue closed for a payer without food, who can undo', () => {
     const session = setup({ configure: giveFireplaceAndVegetable })
     const taken = session.takeAction(1, 'forest')
-    expect(isPaymentWindow(taken)).toBe(true)
-
-    const blocked = waitingRequest(session.resolveChoice(1, 'continue'))
-    expect(blocked.playerIndex).toBe(1)
-    expect(blocked.request.kind).toBe('engine-blocked')
+    expect(waitingRequest(taken).playerIndex).toBe(1)
+    assertContinueLocked(session)
 
     const undone = session.undoAction()
     expect(undone.ok, undone.error).toBe(true)
@@ -155,8 +153,7 @@ describe(`${CARD} payer owns the payment prompts`, () => {
     const restored = restore(original, snapshot => storeMainPaymentOwner(snapshot, original.state.players[0]!.id))
     expect(waitingRequest(restored.getState()).playerIndex).toBe(0)
 
-    const blocked = waitingRequest(restored.resolveChoice(0, 'continue'))
-    expect(blocked.request.kind).toBe('engine-blocked')
+    assertContinueLocked(restored)
     const undone = restored.undoAction()
     expect(undone.ok, undone.error).toBe(true)
     expect(undone.interaction.stateId).toBe('idle')

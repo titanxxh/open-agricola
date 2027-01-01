@@ -3,6 +3,7 @@ import { gunzipSync } from 'node:zlib'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GameState, InteractionRequest, ResourceKey } from '../../shared/contract/types'
 import { BASIC_CONVERSION_SOURCE_ID } from '../../shared/cards/basic-conversion'
+import { assertContinueLocked } from './_helpers/session-assertions'
 import { createMoorHarvestSession, createWorkSession, forkSession, startHarvestRoundEnd } from './_helpers/session-fixtures'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
 import { rehydrateState } from '../../shared/session/serialization'
@@ -157,12 +158,12 @@ describe('basic conversions in every anytime exchange window', () => {
 
   it.each(['grain', 'vegetable'] as const)('lets a player who paid the last food convert %s and continue the accepted step', resource => {
     const { session, response } = acceptSaddlerPlow({ [resource]: 1 })
-    expect(response.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
-    expect(choiceOf(response).map(option => option.value)).toEqual(['continue'])
     expect(anytimeIds(response)).toContain('exchange')
+    assertContinueLocked(session)
 
     const exchanged = session.resolveChoice(0, basicOption(session.takeAnytimeAction(0, 'exchange'), resource).value)
     expect(exchanged.state.players[0]!.resources).toMatchObject({ food: 1, [resource]: 0 })
+    expect(choiceOf(exchanged)).toEqual([{ value: 'continue', labelKey: 'ui.interactionContinue' }])
     const plow = session.resolveChoice(0, 'continue')
     if (plow.interaction.stateId !== 'wait' || plow.interaction.request.kind !== 'farm-select') throw new Error('Expected the plow')
     const done = session.commitSelectionChoice(0, { tile: plow.interaction.request.farm.selectableTiles[0] })
@@ -171,14 +172,37 @@ describe('basic conversions in every anytime exchange window', () => {
     expect(done.state.players[0]!.resources.food).toBe(0)
   })
 
-  it('blocks the accepted step when the player has nothing to convert or continues without converting', () => {
+  it('blocks the accepted step at once when the player has nothing to convert', () => {
     const { response } = acceptSaddlerPlow({})
     expect(response.interaction.stateId === 'wait' && response.interaction.request.kind).toBe('engine-blocked')
+  })
 
+  it('takes the player who converts nothing back to the offer through undo', () => {
     const { session } = acceptSaddlerPlow({ grain: 1 })
-    const blocked = session.resolveChoice(0, 'continue')
-    expect(blocked.interaction.stateId === 'wait' && blocked.interaction.request.kind).toBe('engine-blocked')
-    expect(session.undoStep(0).interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+    const offer = session.undoStep(0)
+    expect(offer.interaction.sourceCard).toBe(SADDLER)
+    expect(offer.state.players[0]!.resources).toMatchObject({ food: 1, grain: 1 })
+    const declined = session.resolveChoice(0, '__skip__')
+    expect(declined.ok, declined.error).toBe(true)
+    expect(declined.state.players[0]!.resources).toMatchObject({ food: 1, grain: 1 })
+    expect(declined.state.players[0]!.fields).toHaveLength(0)
+  })
+
+  it('leaves continue open while no undo leads out of the blocked step', () => {
+    const { session } = acceptSaddlerPlow({ grain: 1 })
+    const cursor = session.createSessionPrivateCursor()
+    const history = cursor.history.slice(-1).map(entry => ({ ...entry, actionStart: false }))
+    session.restoreSessionPrivateCursor({ ...cursor, history, actionStartIndex: null })
+    expect(assertContinueLocked(session).interaction.allowedCommands.filter(command => command.startsWith('undo'))).toEqual(['undoStep'])
+
+    session.restoreSessionPrivateCursor({ ...cursor, history: [], actionStartIndex: null })
+    const open = [{ value: 'continue', labelKey: 'ui.interactionContinue' }]
+    expect(session.getState().interaction.allowedCommands.filter(command => command.startsWith('undo'))).toEqual([])
+    expect(choiceOf(session.getState())).toEqual(open)
+    expect(session.resolveChoice(0, 'continue').interaction).toMatchObject({ stateId: 'wait', request: { kind: 'engine-blocked' } })
+    expect(choiceOf(session.undoStep(0))).toEqual(open)
+    session.resolveChoice(0, basicOption(session.takeAnytimeAction(0, 'exchange'), 'grain').value)
+    expect(session.resolveChoice(0, 'continue').interaction).toMatchObject({ request: { kind: 'farm-select', farm: { farmType: 'plow' } } })
   })
 
   type Seat = { goods?: Partial<Record<ResourceKey, number>>; improvements?: string[] }
@@ -214,8 +238,8 @@ describe('basic conversions in every anytime exchange window', () => {
     ['a vegetable at a Fireplace', FIREPLACE, 'vegetable'],
   ] as const)('lets the card owner convert %s and continue a step accepted on another turn', (_case, owner, resource) => {
     const { session, response } = acceptPlowsmithOnAnotherTurn({}, owner)
-    expect(response.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
     expect(anytimeIds(response)).toContain('exchange')
+    assertContinueLocked(session)
 
     const trade = choiceOf(session.takeAnytimeAction(1, 'exchange')).find(option => option.effectPreview?.resourcesPaid?.[resource] === 1)!
     const exchanged = session.resolveChoice(1, trade.value)

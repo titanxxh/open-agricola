@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { GameSession, type SessionResponse } from '../game/authoritative-session'
+import { assertContinueLocked } from './_helpers/session-assertions'
 import { createWorkSession as createFixtureWorkSession } from './_helpers/session-fixtures'
 import { withManualReactionOrder } from './_helpers/trigger-select'
 
@@ -551,8 +552,8 @@ describe('Moor primary body completion', () => {
       id: card, onBuy: () => payLeaf({ cardId: card, cost: { stone: 1 } }),
     }))
     let r = session.takeSpecialAction(0, 'moor-special-1-2-market-work', 'black-market')
-    if (r.interaction.stateId === 'wait' && r.interaction.promptKey === 'ui.interactionBeforeAnytime') r = choose(session, r, 'continue')
-    expect(r.interaction, JSON.stringify(r.interaction)).toMatchObject({ stateId: 'wait', request: { kind: 'engine-blocked', actionId: 'pay' } })
+    expect(r.ok, r.error).toBe(true)
+    r = assertContinueLocked(session)
     expect(r.state.players[0]!.resources).toMatchObject({ stone: 0, grain: 2, fuel: 0 })
     expect(r.state.events.filter(event => event.type === 'farm.sown')).toHaveLength(0)
     expect(r.interaction.stateId === 'wait' && r.interaction.sourceCard).not.toBe(MACHINE)

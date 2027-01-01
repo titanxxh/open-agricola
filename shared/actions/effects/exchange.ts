@@ -672,33 +672,6 @@ const buildExchangeOptions = (
   return { options, trades, harvestRounds }
 }
 
-const optionTrade = (trades: Trade[], option: ActionChoiceOption): { trade: Trade | undefined; times: number } => {
-  const [, index, times] = /^trade:(\d+):(\d+)$/.exec(option.value) ?? []
-  return { trade: trades[Number(index)], times: Number(times) }
-}
-
-export const reachableFood = (
-  state: GameState,
-  player: PlayerState,
-  gained: Partial<Resource>,
-  actionHooks?: ActionHookRegistry,
-): number => {
-  const trial: PlayerState = { ...player, resources: { ...player.resources, ...mergePositiveResources(player.resources, gained) } }
-  const trialState = { ...state, players: state.players.map((entry) => (entry.id === player.id ? trial : entry)) }
-  const granted = new Set<string>(['food'])
-  for (;;) {
-    const { options, trades } = buildExchangeOptions(trial, undefined, trialState, undefined, undefined, actionHooks)
-    const outputs = options.reduce<Partial<Resource>>((total, option) => {
-      const { trade, times } = optionTrade(trades, option)
-      return trade ? mergePositiveResources(total, scaleResources(trade.to, times)) : total
-    }, {})
-    const fresh = Object.entries(outputs).filter(([key, amount]) => amount > 0 && !granted.has(key))
-    if (fresh.length === 0) return (gained.food ?? 0) + (outputs.food ?? 0)
-    fresh.forEach(([key]) => granted.add(key))
-    trial.resources = { ...trial.resources, ...mergePositiveResources(trial.resources, Object.fromEntries(fresh)) }
-  }
-}
-
 export const offersWindowOpeningExchange = (
   state: GameState,
   player: PlayerState,
@@ -707,7 +680,7 @@ export const offersWindowOpeningExchange = (
 ): boolean => {
   const { options, trades } = buildExchangeOptions(player, undefined, state, undefined, actionContext, actionHooks)
   return options.some((option) => {
-    const { trade } = optionTrade(trades, option)
+    const trade = trades[Number(/^trade:(\d+):/.exec(option.value)?.[1])]
     return trade !== undefined && !isBasicFoodConversion(trade)
   })
 }

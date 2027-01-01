@@ -11,6 +11,7 @@ import { familySize, inactiveWorkersInSupply, setActiveWorkerCount, setWorkersAt
 import { serializeSessionSnapshot, rehydrateState } from '../../shared/session/serialization'
 import { startOrdinaryCardDrawChoice } from '../../shared/session/ordinary-card-draw'
 import { confirmNextPlayer } from './_helpers/pending-confirms'
+import { assertContinueLocked } from './_helpers/session-assertions'
 import { chooseSupplyWorkerTurn, takeNormalWorkerTurn } from './_helpers/supply-worker-turn'
 
 const GUEST_ROOM = 'E022_GuestRoom'
@@ -681,9 +682,8 @@ describe('supply placement uses existing before and recovery boundaries', () => 
     const detour = session.takeAnytimeAction(0, 'A102-grocer-anytime')
     expect(detour.ok, detour.error).toBe(true)
     expect(detour.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
-    const continued = session.resolveChoice(0, 'continue')
-    expect(continued.ok, continued.error).toBe(true)
-    expect(continued.interaction.request?.kind === 'engine-blocked').toBe(resource === 'wood')
+    const continued = resource === 'wood' ? assertContinueLocked(session) : session.resolveChoice(0, 'continue')
+    expect(continued.ok, continued.error).toBe(resource === 'reed')
     expect(getCardStack(continued.state.players[0]!, GUEST_ROOM)).toHaveLength(1)
     expect(continued.state.events.filter((event) => event.type === 'worker.placed' && event.workerId === '3')).toHaveLength(1)
     expect(continued.state.players[0]!.workers.find((worker) => worker.id === '3')?.supplyUse?.status).toBe('temporary')

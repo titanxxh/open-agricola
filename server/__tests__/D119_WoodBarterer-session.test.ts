@@ -9,6 +9,7 @@ import '../../shared/cards/B/B087_Cottager'
 import '../../shared/cards/D/D119_WoodBarterer'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
+import { assertContinueLocked } from './_helpers/session-assertions'
 import * as audit49Farm from './_helpers/audit/ae-negative-49-farm'
 
 const CARD_ID = 'D119_WoodBarterer'
@@ -287,7 +288,7 @@ describe('D119 Wood Barterer session', () => {
     expect(response.state.players[0]!.resources).toMatchObject({ food: 0, wood: 3, reed: 0, stone: 0 })
   })
 
-  it.each([false, true])('offers unrelated anytime and blocks a still-impossible continue, useAnytime=%s', (useAnytime) => {
+  it.each([false, true])('offers unrelated anytime and keeps a still-impossible continue closed, useAnytime=%s', (useAnytime) => {
     const session = setup({ houseType: 'clay', resources: { stone: 2, food: 1 } })
     const state = session.getState().state
     state.players[0]!.occupationPlayed.push('A102_Grocer')
@@ -300,10 +301,8 @@ describe('D119 Wood Barterer session', () => {
       expect(response.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
       expect(response.interaction.anytimeActions.map((action) => action.id)).toEqual(['discard-goods'])
     }
-    response = session.resolveChoice(0, 'continue')
-    expect(response.interaction.request.kind).toBe('engine-blocked')
+    response = assertContinueLocked(session)
     expect(response.state.players[0]!.resources).toMatchObject({ wood: useAnytime ? 3 : 2, reed: 0, stone: 2 })
-    expect(session.resolveChoice(0, 'continue').ok).toBe(false)
     response = session.undoAction(0)
     expect(response.state.players[0]!.resources).toMatchObject({ food: 1, wood: 0, reed: 0, stone: 2 })
     expect(response.state.players[0]!.cardStates.A102_Grocer?.stack).toEqual(['wood'])

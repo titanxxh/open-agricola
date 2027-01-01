@@ -9,7 +9,7 @@ import { parseRoomBody } from '../game/persistence/room-body-codec'
 import { snapshotToRoom } from '../game/room'
 import { serializeSessionSnapshot } from '../../shared/session/serialization'
 import { createTestDatabase } from './_helpers/postgres'
-import { assertRejectedUnchanged, undoAvailability, undoHistorySeats } from './_helpers/session-assertions'
+import { assertContinueLocked, assertRejectedUnchanged, undoAvailability, undoHistorySeats } from './_helpers/session-assertions'
 import { forkSession } from './_helpers/session-fixtures'
 
 type CaseName = 'mid-action' | 'feeding-queue' | 'post-disclosure' | 'engine-blocked' | 'before-action-window' | 'turn-offer' | 'provisional-scope' | 'reorganize'
@@ -290,17 +290,12 @@ describe('migration 55 clears retained undo history', () => {
     expect(undoAvailability(response).undoCommands).toEqual(['undoStep'])
     expectRefused(session, 'undoAction', 'no action snapshot')
 
-    const blocked = session.resolveChoice(1, 'continue')
-    waitOf(blocked, 1, 'engine-blocked')
-    expect(undoHistorySeats(session)).toEqual([undefined, undefined])
-    expect(undoAvailability(blocked).undoCommands).toEqual(['undoStep'])
-    const window = session.undoStep()
-    expect(options(waitOf(window, 1, 'choice'))).toEqual(['continue'])
-    expect(undoAvailability(window).undoCommands).toEqual(['undoStep', 'undoAction'])
+    assertContinueLocked(session)
+    expect(undoHistorySeats(session)).toEqual([undefined])
 
     const reloaded = await saveAndLoad('before-action-window', session)
-    expect(undoAvailability(reloaded.getState())).toEqual(undoAvailability(window))
-    const idle = reloaded.undoAction()
+    expect(undoAvailability(reloaded.getState())).toEqual(undoAvailability(response))
+    const idle = reloaded.undoStep()
     expect(idle.ok, idle.error).toBe(true)
     expect(idle.interaction.stateId).toBe('idle')
     expect(idle.state.currentPlayerIndex).toBe(1)
@@ -446,7 +441,7 @@ describe('a room stored at an engine-blocked prompt with the retired undoAction 
     } else {
       const again = session.resolveChoice(0, play!)
       expect(undoAvailability(again).undoCommands).toEqual(['undoStep'])
-      waitOf(again, 0, 'engine-blocked')
+      assertContinueLocked(session)
       expect(again.state.players[0]!.occupationPlayed).not.toContain('B149_OpenAirFarmer')
       expect(session.createSessionPrivateCursor().provisionalContinuationScopes).toEqual([])
       waitOf(session.undoStep(), 0, 'choice')

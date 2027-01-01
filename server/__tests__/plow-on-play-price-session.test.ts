@@ -3,6 +3,7 @@ import type { GameSession, SessionResponse } from '../game/authoritative-session
 import type { GameState, PlayerState } from '../../shared/contract/types'
 import { emptyResources } from '../../shared/session/state-bootstrap'
 import { setWorkersAtHome } from '../../shared/domain/player'
+import { assertContinueLocked } from './_helpers/session-assertions'
 import { createWorkSession } from './_helpers/session-fixtures'
 import { playMinor } from './_helpers/card-regression-session'
 import { playOccupation } from './_helpers/card-play-lifecycle'
@@ -109,14 +110,8 @@ describe('G002_BorrowedPlow checks only that its first plow can be paid', () => 
     const session = setup(price, 4, (owner) => { owner.resources.grain = 1 })
     playMinor(session, 'G002_BorrowedPlow')
     const offered = plow(session, { row: 0, col: 0 })
-    expect(offered.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
     expect(offered.state.players[0]!.resources).toMatchObject({ food: 0, grain: 1 })
-
-    const skipped = session.resolveChoice(0, 'continue')
-    expect(kind(skipped)).toBe('confirm-next-player')
-    expect(skipped.state.players[0]!.fields).toHaveLength(1)
-    expect(skipped.state.players[0]!.resources).toMatchObject({ food: 0, grain: 1 })
-    expect(session.undoStep(0).interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+    assertContinueLocked(session)
 
     const menu = request(session.takeAnytimeAction(0, 'exchange'))
     session.resolveChoice(0, menu!.options!.find((option) => option.effectPreview?.resourcesPaid?.grain === 1)!.value)

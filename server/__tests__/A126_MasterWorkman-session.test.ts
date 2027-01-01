@@ -6,6 +6,7 @@ import { stabilizeRandomHands } from './_helpers/stabilize-random-hands'
 import '../../shared/cards/A/A126_MasterWorkman'
 import assert from 'node:assert/strict'
 import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
+import { assertContinueLocked } from './_helpers/session-assertions'
 import * as audit15Spaces from './_helpers/audit/ae-negative-15-spaces'
 
 const CARD_ID = 'A126_MasterWorkman'
@@ -16,7 +17,7 @@ const setup = ({
   played = true, resources = {}, houseType = 'wood' as 'wood' | 'clay',
 }: {
   played?: boolean
-  resources?: Partial<Record<'wood' | 'clay' | 'reed' | 'stone' | 'food', number>>
+  resources?: Partial<Record<'wood' | 'clay' | 'reed' | 'stone' | 'food' | 'grain', number>>
   houseType?: 'wood' | 'clay'
 } = {}) => {
   const session = new GameSession(6126, undefined, { playerCount: 2 })
@@ -81,6 +82,15 @@ const renovate = (session: GameSession): SessionResponse => {
 }
 
 describe('A126 Master Workman parity', () => {
+  it('keeps continue closed when the clay from Fencing does not pay for a fence', () => {
+    const session = setup({ resources: { grain: 1 } })
+    const response = session.takeAction(0, 'fencing')
+    expect(response.ok, response.error).toBe(true)
+    expect(response.state.players[0]!.resources).toMatchObject({ clay: 1, wood: 0, grain: 1 })
+    assertContinueLocked(session)
+    expect(session.undoAction(0).state.players[0]!.resources).toMatchObject({ clay: 0, grain: 1 })
+  })
+
   it('A126 S1: Master Workman is played as the first occupation without paying food', () => {
     const response = playOccupation(setup({ played: false }))
 

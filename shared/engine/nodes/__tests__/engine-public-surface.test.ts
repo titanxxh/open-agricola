@@ -28,6 +28,7 @@ describe('Engine surface guard', () => {
     'refreshPendingOptions',
     'interruptedPrompts',
     'canStillStart',
+    'outcomeOfContinue',
     'hasUnstartedMandatoryStep',
     'setEngineBlockedPending',
     'deferPendingActionCompletion',

@@ -5,8 +5,9 @@ import { inheritPrimaryBody } from './primary-body-nodes'
 import { inheritSpaceEffectSource } from './effect-source'
 import { captureSpaceUseEvents } from './space-use-runtime'
 import { preparePrimaryCompletions, executeCompletionPhase } from './completion-runtime'
-import { evaluateFlowDoable, isActionDoableInFlowContext, isActionVetoedInFlowContext, startableTargets } from '../actions/flow'
+import { canStartBefore, evaluateFlowDoable, isActionDoableInFlowContext, isActionVetoedInFlowContext, startableTargets } from '../actions/flow'
 import type {
+  ActionDefinition,
   ActionExecutionContext,
   ActionExecutionResult,
   ActionFlow,
@@ -93,7 +94,7 @@ type EngineContext = {
   player: ActionExecutionContext['player']
   space: ActionExecutionContext['space']
   continuationOwnerPlayerId?: string
-  reopensSatisfiedStep?: (nodeId: string) => boolean
+  canUseAnytimeAction?: () => boolean
   emitPrivateEvent?: ActionExecutionContext['emitPrivateEvent']
   reportProtectedObservation?: ActionExecutionContext['reportProtectedObservation']
 }
@@ -1011,6 +1012,29 @@ export const canStillStart = (int: EngineInternals, context: EngineContext, host
   }, actionId)
 }
 
+const isStepSatisfied = (int: EngineInternals, context: ActionExecutionContext, action: ActionDefinition): boolean =>
+  action.isAlreadySatisfied?.({ ...context, transactionEvents: int.events.currentAndHeldEvents() }) === true
+
+const lacksOnlyPayment = (int: EngineInternals, context: ActionExecutionContext, action: ActionDefinition): boolean =>
+  action.costPreview?.isStructurallyPossible?.(context) === true
+  && !isActionVetoedInFlowContext({ ...context, ...currentEventReadContext(int), actionHooks: int.hooks.actionHooks, actionId: action.id })
+
+const canRunBeforePhase = (int: EngineInternals, context: ActionExecutionContext, action: ActionDefinition): boolean => {
+  const current = { ...context, ...currentEventReadContext(int), actionHooks: int.hooks.actionHooks }
+  return action.chooseBeforeTriggers
+    ? startableTargets(int.hooks, current, action, id => int.registry.get(id)).length > 0
+    : canStartBefore(action.id, current, id => int.registry.get(id))
+}
+
+export const outcomeOfContinue = (int: EngineInternals, context: EngineContext, host: EngineNode): 'starts' | 'completes' | 'blocks' => {
+  if (canStillStart(int, context, host)) return 'starts'
+  const action = host instanceof ActionNode ? int.registry.get(host.resolvedReplacement?.actionId ?? host.actionId) : undefined
+  if (!(host instanceof ActionNode) || !action) return 'blocks'
+  const executionContext = nodeExecutionContext(int, context, host)
+  if (canRunBeforePhase(int, executionContext, action)) return 'starts'
+  return host.mandatory === true && isStepSatisfied(int, executionContext, action) ? 'completes' : 'blocks'
+}
+
 export function engineProceed(
   int: EngineInternals,
   context: EngineContext,
@@ -1402,12 +1426,9 @@ export function engineProceed(
       resolveAction: actionId => int.registry.get(actionId),
     })
     if (!doable) {
-      if (node.mandatory === true && action.isAlreadySatisfied?.({
-        ...executionContext,
-        transactionEvents: int.events.currentAndHeldEvents(),
-      })) {
+      if (node.mandatory === true && isStepSatisfied(int, executionContext, action)) {
         const declined = node.beforeAnytimeAvailable === false || doabilityEventReadContext.transactionEvents.length === 0
-        if (!declined && context.reopensSatisfiedStep?.(node.id)) {
+        if (!declined && lacksOnlyPayment(int, executionContext, action) && context.canUseAnytimeAction?.()) {
           return { type: 'blocked', nodeId: node.id, actionId: replacedActionId, mandatory: true, alreadySatisfied: true }
         }
         const result = { type: 'ok' as const }
