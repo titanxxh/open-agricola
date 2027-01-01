@@ -1,28 +1,21 @@
 import { defineMinorCard } from '../card-source'
-import type { ActionFlow } from '../../contract/types'
 import { countCanalsLeftInSupply, getCanalEdgesInReach } from '../../domain/canals'
-import { payLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
 const CARD_ID = 'W114_FarmHands'
 const MAX_FOOD = 3
-
-const payForCanals = (food: number): ActionFlow => ({
-  type: 'seq',
-  children: [
-    payLeaf({ cardId: CARD_ID, cost: { food } }),
-    { type: 'leaf', actionId: 'build-canals', sourceCard: CARD_ID, optional: true, actionContext: { exactCost: { max: food + 1 } } },
-  ],
-})
+const canalsFor = (food: number): number => food + 1
 
 const cardImpl = {
-  prerequisiteCheck: player => player.resources.food > 0,
+  getBaseCosts: ({ state, player }) => {
+    const buildable = Math.min(countCanalsLeftInSupply(state.players), getCanalEdgesInReach(player, canalsFor(MAX_FOOD)).length)
+    return [1, 2, MAX_FOOD].filter(food => food === 1 || buildable > canalsFor(food - 1)).map(food => ({ food }))
+  },
   effect: {
     id: CARD_ID,
-    onBuy: ({ players }, player) => {
-      const buildable = Math.min(countCanalsLeftInSupply(players), getCanalEdgesInReach(player, MAX_FOOD + 1).length)
-      const children = [1, 2, MAX_FOOD].filter(food => food === 1 || buildable > food).map(payForCanals)
-      return children.length === 1 ? children[0]! : { type: 'xor', children }
+    onBuy: (_state, _player, payment) => {
+      const food = (payment?.originalFeeIndex ?? payment?.feeIndex ?? 0) + 1
+      return { type: 'leaf', actionId: 'build-canals', sourceCard: CARD_ID, optional: true, actionContext: { exactCost: { max: canalsFor(food) } } }
     },
   },
   reaches: [] as readonly string[],

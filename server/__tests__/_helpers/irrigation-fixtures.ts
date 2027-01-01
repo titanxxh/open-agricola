@@ -62,7 +62,8 @@ export const playFromHand = (session: GameSession, cardId: string): SessionRespo
     if (option) response = choose(session, response, option.value)
   }
   expect(response.ok, response.error).toBe(true)
-  expect(inHand(), JSON.stringify(response.interaction)).toBe(false)
+  const choosesPayment = response.interaction.stateId === 'wait' && response.interaction.promptKey === 'prompt.selectPayment'
+  expect(inHand(), JSON.stringify(response.interaction)).toBe(choosesPayment)
   return response
 }
 
