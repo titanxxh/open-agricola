@@ -133,7 +133,7 @@ Irrigation 农场板右边界的固定水源。对每个与它相邻的农场格
 _Avoid_: 初始水渠
 
 **Fruit（水果）**:
-Irrigation 的第三种作物，也是资源和货物。它不能播种，只来自行动格、卡牌和 Fruit Tree，可随时 1 换 1 食物。
+Irrigation 的第三种作物，也是资源和货物。它来自行动格、卡牌和 Fruit Tree，可随时 1 换 1 食物。没有卡牌允许时不能播种。
 _Avoid_: 第三种田地作物
 
 **Fruit Tree（果树）**:

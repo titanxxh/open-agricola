@@ -30,7 +30,8 @@ import {
 import { isOwnOrdinaryFenceSegment } from './fence-segments.ts'
 import { keepConnectedPositions } from './farmyard-geometry.ts'
 import { computeFencedRegions, getPhysicalEnclosingEdges, needsPhysicalFence, regionKey } from './farmyard-regions.ts'
-import { hasCanalBetween, hasWaterForSowing } from './canals.ts'
+import { hasCanalBetween } from './canals.ts'
+import { canAddFieldTile, canSowFieldTile, isBesideFieldTile } from './field-tiles'
 import { BASE_SOW_AMOUNT } from './sow-amount.ts'
 
 export { computeFencedRegions } from './farmyard-regions.ts'
@@ -445,27 +446,11 @@ export const validatePlowSelection = <T extends PlayerFarmState>(
   if (lockedKeys?.has(targetKey)) {
     return { ok: false, error: { code: 'LOCKED' } }
   }
-  if (normalized.fields.length > 0) {
-    const fieldKeys = new Set(
-      normalized.fields.map((field) =>
-        localPositionKey({ row: field.row, col: field.col }),
-      ),
-    )
-    const deltas = [
-      { dr: -1, dc: 0 },
-      { dr: 1, dc: 0 },
-      { dr: 0, dc: -1 },
-      { dr: 0, dc: 1 },
-    ]
-    const adjacent = deltas.some((delta) =>
-      fieldKeys.has(`${tile.row + delta.dr}-${tile.col + delta.dc}`),
-    )
-    if (options.adjacencyPolicy === 'notAdjacentToFields' && adjacent) {
-      return { ok: false, error: { code: 'NOT_ADJACENT' } }
-    }
-    if ((options.adjacencyPolicy ?? 'default') === 'default' && !adjacent) {
-      return { ok: false, error: { code: 'NOT_ADJACENT' } }
-    }
+  if (options.adjacencyPolicy === 'notAdjacentToFields' && isBesideFieldTile(normalized.fields, tile)) {
+    return { ok: false, error: { code: 'NOT_ADJACENT' } }
+  }
+  if ((options.adjacencyPolicy ?? 'default') === 'default' && !canAddFieldTile(normalized as unknown as PlayerState, tile)) {
+    return { ok: false, error: { code: 'NOT_ADJACENT' } }
   }
   const updated = {
     ...normalized,
@@ -537,7 +522,7 @@ export const validateSowSelection = <T extends PlayerFarmState>(
     if (!isExtraField && (!field || field.stacks.length !== 0)) {
       return { ok: false, error: { code: 'NOT_EMPTY' } }
     }
-    if (!isExtraField && !hasWaterForSowing(normalized, pos)) {
+    if (!isExtraField && !canSowFieldTile(normalized as unknown as PlayerState, pos)) {
       return { ok: false, error: { code: 'NO_WATER' } }
     }
     used.add(key)

@@ -34,6 +34,7 @@ const PLACES_FUTURE_ROUND_GOODS = [
   'H104_KitchenMaid', 'H117_WoodDeliveryman', 'H144_ReedCollector', 'H164_MasterShepherd',
   'M056_PeatCuttingRights', 'M075_FuelStorage', 'M076_Flatboat', 'M077_DryingField', 'M078_Barge', 'M079_PeatSled',
   'M094_PeatBath', 'M131_CattleStall',
+  'W041_RiverPebbles',
   'CFL004_EducationalBuilding',
   'CWM008_BreadCarrier', 'CWM043_ResourceLender', 'CWM044_SiloGirl', 'CWM062_BackyardWell', 'CWM073_DiamondMine',
   'CWM082_FlowerPots', 'CWM089_HomeGarden', 'CWM100_PlumPatch', 'CWM111_UndisturbedPond', 'CWM114_WineCloset',

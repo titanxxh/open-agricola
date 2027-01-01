@@ -134,6 +134,13 @@ export const publicEventMappingPolicy = {
     resourceAnimation: silent(noAnimation),
     replay: 'replayable',
   },
+  'farm.canalsRerouted': {
+    log: mapped(),
+    notification: silent('moved canals are represented by board highlight and log'),
+    highlight: mapped(),
+    resourceAnimation: silent(noAnimation),
+    replay: 'replayable',
+  },
   'farm.fruitTreesChanged': {
     log: conditional('trees were planted or grew', 'cut trees are logged by the wood they yield'),
     notification: silent('fruit trees are represented by board highlight and log'),
@@ -309,6 +316,13 @@ export const publicEventMappingPolicy = {
   },
   'card.destroyed': silentPublicCues(mapped()),
   'card.passed': silentPublicCues(mapped()),
+  'card.revealed': {
+    log: mapped(),
+    notification: mapped(),
+    highlight: silent('a revealed card has no board target'),
+    resourceAnimation: silent('a revealed card does not move resources'),
+    replay: 'replayable',
+  },
   'futureMeeple.queued': {
     log: conditional('sourceSummary present', 'queue events without sourceSummary are replay/notification metadata only'),
     notification: mapped(),

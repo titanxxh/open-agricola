@@ -23,6 +23,8 @@ export type PromptKey =
   | 'ui.interactionRoom' | 'ui.interactionRoomSelect'
   | 'ui.interactionStable' | 'ui.interactionStableSelect'
   | 'ui.interactionCanalSelect'
+  | 'ui.interactionCanalRemoveSelect'
+  | 'ui.interactionCanalReplaceSelect'
   | 'ui.interactionSelection'
   | 'ui.interactionOccupationHand'
   | 'ui.interactionCardDraft'

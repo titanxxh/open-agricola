@@ -16,7 +16,7 @@
 
 F/G/H 的 504 张卡（`F001`–`H168`）已全部实现，在所有发布中开放（ADR 0072），并进入修订版发牌池。与 classic 的映射和移植记录见 [#2315](https://github.com/titanxxh/open-agricola/issues/2315)。
 
-Irrigation 的 W 牌组（`W015`–`W134`，120 张次要发展卡）已按印刷内容登记，尚无对局发这些卡（ADR 0073）。已实现 7 张：`W017_StaffPole`、`W021_DredgingRights`、`W054_ArtisansLunch`、`W061_Brushwood`、`W066_CiderCellar`、`W112_EarlyHarvest` 和 `W118_Cidery`。其余 113 张标记为 `implemented: false`。
+Irrigation 的 W 牌组（`W015`–`W134`，120 张次要发展卡）已按印刷内容登记，尚无对局发这些卡（ADR 0073）。已实现 37 张：`W017_StaffPole`、`W021_DredgingRights`、`W025_GraftingKnife`、`W026_Ditch`、`W033_GraftingScion`、`W034_Floodplain`、`W039_MillwrightsTools`、`W041_RiverPebbles`、`W043_NaturalPhilosophy`、`W044_SpringBlossom`、`W054_ArtisansLunch`、`W057_SurveyorsChain`、`W059_WaterWheel`、`W060_BreedingStable`、`W061_Brushwood`、`W064_Rushes`、`W065_ManuredPit`、`W066_CiderCellar`、`W067_FloatingHarvest`、`W068_FieldHedge`、`W075_PruningShears`、`W078_ForcingJar`、`W082_DrainageGrate`、`W087_BerryBushes`、`W089_FertileSoil`、`W090_UpgradedStable`、`W093_SolidSubstitute`、`W100_GamblingDen`、`W101_SaucerOfMilk`、`W104_TreeCare`、`W108_BeatenPath`、`W111_CanalRealignment`、`W112_EarlyHarvest`、`W113_Moat`、`W116_PlumOrchard`、`W118_Cidery` 和 `W131_EelTraps`。其余 83 张标记为 `implemented: false`。
 
 ## 2. 已接受差异
 

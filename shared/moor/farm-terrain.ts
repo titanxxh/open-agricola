@@ -1,6 +1,7 @@
-import type { FarmOperationResult, FarmTerrainChange, FarmTilePosition, Field, PlayerState } from '../contract/types'
+import type { FarmOperationResult, FarmTerrainChange, FarmTilePosition, PlayerState } from '../contract/types'
 import type { DraftGameEvent } from '../contract/events'
 import { commitFarmOperation, type FarmOperation } from '../domain/farm-operations'
+import { canAddFieldTile } from '../domain/field-tiles'
 import { getUsableFarmyardTilePositions } from '../domain/farmyard-usage'
 import { isWithinFarmyard, positionKey } from '../domain/farm'
 import type { FarmTerrainKind, FarmTerrainTile } from './types'
@@ -85,13 +86,6 @@ type TerrainPlan =
   | { ok: true; operation: Extract<FarmOperation, { kind: 'terrain' }> }
   | { ok: false; code: 'INVALID_POSITION' | 'DUPLICATE_POSITION' | 'OCCUPIED' | 'NO_TERRAIN' | 'WRONG_TERRAIN' | 'NOT_ADJACENT' }
 
-const hasAdjacentField = (fields: readonly Field[], tile: FarmTilePosition): boolean => {
-  const fieldKeys = new Set(fields.map(positionKey))
-  return [{ row: tile.row - 1, col: tile.col }, { row: tile.row + 1, col: tile.col },
-    { row: tile.row, col: tile.col - 1 }, { row: tile.row, col: tile.col + 1 }]
-    .some(neighbor => fieldKeys.has(positionKey(neighbor)))
-}
-
 export function planTerrainOperation(player: PlayerState, request: TerrainOperation): TerrainPlan {
   let terrain = (player.farmTerrain ?? []).map(tile => ({ ...tile }))
   const fields = player.fields.map(field => ({ ...field, stacks: field.stacks.map(stack => ({ ...stack })) }))
@@ -131,7 +125,7 @@ export function planTerrainOperation(player: PlayerState, request: TerrainOperat
           break
         case 'replace-with-field':
           if (tile.covered !== undefined) return { ok: false, code: 'WRONG_TERRAIN' }
-          if (fields.length > 0 && !hasAdjacentField(fields, position)) return { ok: false, code: 'NOT_ADJACENT' }
+          if (!canAddFieldTile({ ...player, fields }, position)) return { ok: false, code: 'NOT_ADJACENT' }
           terrain = terrain.filter((_, candidate) => candidate !== index)
           fields.push({ ...position, stacks: [] })
           fieldCreated = true

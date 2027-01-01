@@ -176,3 +176,14 @@ export const removeWorkerRef = (
   releaseWorkerFromBoard(state, playerId, worker.workerId)
   return worker
 }
+
+export const isUseOfSpace = (actionContext: Record<string, unknown> | undefined, spaceId: string): boolean => {
+  const location = actionContext?.sourceLocation as { kind?: unknown; spaceId?: unknown } | undefined
+  return location?.kind === 'actionSpace' && location.spaceId === spaceId
+}
+
+export const enteringSpace = (actionContext: Record<string, unknown> | undefined, spaceId: string): Record<string, unknown> =>
+  ({ ...actionContext, enteredSpaceId: spaceId })
+
+export const isPartOfSpaceUse = (actionContext: Record<string, unknown> | undefined, spaceId: string): boolean =>
+  actionContext?.enteredSpaceId === spaceId || isUseOfSpace(actionContext, spaceId)

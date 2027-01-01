@@ -1,8 +1,8 @@
 import { commitFarmOperation } from '../domain/farm-operations'
+import { canAddFieldTile } from '../domain/field-tiles'
 import type { ActionHookRegistry } from '../actions/hooks'
-import type { ActionFlow, FarmOperationResult, FarmTilePosition, Field, GameState, PlayerState, Resource } from '../contract/types'
+import type { ActionFlow, FarmOperationResult, FarmTilePosition, GameState, PlayerState, Resource } from '../contract/types'
 import type { DraftGameEvent, EventSink } from '../contract/events'
-import { positionKey } from '../domain/farm'
 import { getMoorSpecialActionEffectPlan, moorSpecialActionBorrowCost } from './special-action-plan'
 import { improvementAction } from '../actions/effects/improvement'
 import {
@@ -21,16 +21,6 @@ import { isMoorTerrainAction } from '../projections/moor-special-actions'
 import { isMoorSpecialActionCardUsableByPlayer } from './special-action-availability'
 export { isMoorSpecialActionCardUsableByPlayer } from './special-action-availability'
 export { isMoorSpecialActionId, isMoorTerrainAction } from '../projections/moor-special-actions'
-
-const hasAdjacentField = (fields: readonly Field[], tile: FarmTilePosition): boolean => {
-  const fieldKeys = new Set(fields.map((field) => positionKey(field)))
-  return [
-    { row: tile.row - 1, col: tile.col },
-    { row: tile.row + 1, col: tile.col },
-    { row: tile.row, col: tile.col - 1 },
-    { row: tile.row, col: tile.col + 1 },
-  ].some((neighbor) => fieldKeys.has(positionKey(neighbor)))
-}
 
 const improvementFlow = (types: readonly ('major' | 'minor')[]): ActionFlow => ({
   type: 'leaf',
@@ -146,7 +136,7 @@ export const validateMoorTerrainActionEffect = (
   if (!terrain) return { ok: false, error: 'special action unavailable' }
   if (terrain.operation === 'remove' && !hasVisibleTerrain(player, terrain.tile, terrain.from)) return { ok: false, error: 'terrain unavailable' }
   if (terrain.requiresUncovered && (!terrain.tile || !hasVisibleTerrainWithoutCovered(player, terrain.tile, terrain.from))) return { ok: false, error: 'terrain unavailable' }
-  if (terrain.adjacentFieldRequiredWhenPresent && (!terrain.tile || (player.fields.length > 0 && !hasAdjacentField(player.fields, terrain.tile)))) return { ok: false, error: 'terrain unavailable' }
+  if (terrain.adjacentFieldRequiredWhenPresent && (!terrain.tile || !canAddFieldTile(player, terrain.tile))) return { ok: false, error: 'terrain unavailable' }
   return { ok: true }
 }
 

@@ -28,7 +28,7 @@ export const CardName = defineOccupationCard({   // the constant shares the file
 - `scripts/build-cards-manifest.ts` 用 TypeScript AST 静态提取 `meta`，运行时从不导入 Card Source；`meta` 只含 JSON 类字面量和同文件的简单常量。
 - 卡牌百科是第二个构建期投影：`scripts/build-card-encyclopedia.ts` 在语言包之后运行，在 `public/card-encyclopedia/` 下写出内容寻址的文件。它读取已发布的官方来源（不含社区卡、工坊卡、stub 与测试 fixture）和扫描卡展示目录，不执行 Card Impl。官方条目文字引用语言包键，这些卡面与百科共用同一份文案。扫描卡文案跟展示目录走。产物只含公开展示数据，不含对局状态、座位、手牌或规则结果，因此公开路由与局内面板读取同一批文件（[client](client_zh.md)）。文件契约在 `shared/contract/card-encyclopedia.ts`；与版图共用的展示数据在 `shared/projections/`。测试：`scripts/__tests__/card-encyclopedia-*.test.ts`。
 - `FGH_DECKS_ENABLED` 让 F、G、H 牌组进入发牌和百科（ADR 0072）；卡牌目录、按 ID 查找和客户端 manifest 不受它影响，始终包含这些卡。
-- W 牌组是 Irrigation 的次要发展卡（[ADR 0073](../adr/0073-irrigation-variant-behind-a-switch.md)），全部带 `requiresIrrigation`。卡牌目录、按 ID 查找和客户端 manifest 包含它；发牌池和百科尚不包含。没有 impl 的卡标记为 `implemented: false`。测试：`shared/session/__tests__/irrigation-w-deck.test.ts`。
+- W 牌组是 Irrigation 的次要发展卡（[ADR 0073](../adr/0073-irrigation-variant-behind-a-switch.md)），全部带 `requiresIrrigation`。卡牌目录、按 ID 查找和客户端 manifest 包含它；发牌池和百科尚不包含。`shared/irrigation/minor-deck.ts` 是供卡牌翻开 W 牌的牌堆：`GameState.irrigationMinorDeck`，首次抽取时按对局种子洗牌，对所有客户端隐藏。每张翻开的牌由 `card.revealed` 报告。没有 impl 的卡标记为 `implemented: false`。测试：`shared/session/__tests__/irrigation-w-deck.test.ts`。
 - 百科构建读取 `CLASSIC_EDITION_ENABLED`。开关开启后，构建器将已移植的旧版卡牌放入一个顶层分组，并保留牌组代号供筛选。语言包缺少旧版卡文案时，百科显示源码英文。旧版卡面、百科文本及搜索均识别已知图标的小写写法。
 - 扫描卡（`shared/scan-cards/`）只给百科展示，不是 Card Source，不进发牌池。每个扩展的插图、框和徽记放在各自的 `assets/` 目录。客户端在这些框上绘制标题和正文。卡背不进正面渲染。
 - `definePlayerActionCard` 声明 `playerActionCardType`；发牌池与 UI 据此区分，不靠卡号或 i18n 猜测。
@@ -87,6 +87,7 @@ export const CardName = defineOccupationCard({   // the constant shares the file
 - `fence-admission.ts` 用临时预留检查卡上的免费围栏。建造时由玩家选择使用数量。
 - `reserved-resources.ts`：`evaluateWithReservedResources()` 在扣除资源预留后判断行动；`evaluateWithGrantedResources()` 在加入先行奖励后判断行动。两者向 evaluator 传入玩家副本和对应状态视图，不改变已存储资源。
 - `farmyard-events.ts`：`getActionFarmOperations()` 读取成功原始宿主的类型化农场 receipt，包含与实时状态分离的前后版图。占用和地形查询复用这些 receipt；只有未提供 receipt 时才回退事件，空 receipt 仍排除嵌套子流程事实。测试：`shared/cards/helpers/__tests__/farmyard-events.test.ts`。
+- `canal-events.ts` 与 `fruit-tree-events.ts` 从同一批农场 receipt 和事件读取一次行动建造、种植或砍下的内容。`mill.ts` 管理磨坊上的货物：`millImpl` 实现印刷的磨坊，`getLoadedMills` 列出有货的磨坊，`millBonusFlow` 装货，`unloadMillsFlow` 清空。它先清零存放的水渠，再用 `actionContext: { upToStored: true }` 取走货物，最后建造水渠，因为随时行动或反应可能先清空下一座磨坊。`upToStored` 让 `take-from-card` 最多取走卡上现存的数量。这样清空的磨坊要到下一次收获之后才能再装货。
 - `stage-effects.ts`：阶段效果标记，以及经现有兑换执行器的每卡一次可选收获兑换配方（不是先付后得的阶段 hook，那类见 `pay-gain-node.ts`）。配方提供函数支持动态资格；早期 offer 与后续目录兑换共用该来源的每轮使用次数。
 - `card-state.ts`、`round-placement.ts`：一次性状态、原始 Work Placement Chronology 与人员放置序号（[Turn Scope 与行动执行作用域](session_zh.md#turn-scope-与行动执行作用域)）。
 - `turn-token.ts`：活动 Turn Scope 身份与卡牌的“本 Turn 已用”记录。`isUsedThisTurnOrGap` / `markUsedThisTurnOrGapLeaf` 把放人前的空闲时段和 `confirm-next-player` 时段计入相邻的 Turn（`setTurnWindow()`，由 `shared/session/phases/round.ts` 的轮转调用；尚无 Turn 的玩家没有快照，按第一个 Turn 之前计），并把玩家两次自己 Turn 之间的间隔（其他玩家的 Turn、收获、回合结束与开始）视为单独一份记录；只有普通放人准入显式传入 `turnScopeProjection` 时才预览下一 Turn，间隔记录不计入其中。测试：`server/__tests__/once-per-turn-window-session.test.ts`。`action-snapshot.ts`：Turn 起点快照（[Turn Scope 与行动执行作用域](session_zh.md#turn-scope-与行动执行作用域)）。
@@ -104,7 +105,7 @@ cardField?: {
 }
 ```
 
-- `makeCardFieldImpl(cardId, def, options?)` 注册 Card Field owner 并派生播种接入；卡牌只添加配置与可选的 `onReap` / `onCropRemoved` 回调。`deriveVirtualTileCol(cardId, slotIdx)` 保留 A–E 卡田的已有坐标，F–H 排在其后。经典卡田按牌组和卡号分配独立区间，混用两个版本时各槽的坐标也互不冲突。
+- `makeCardFieldImpl(cardId, def, options?)` 注册 Card Field owner 并派生播种接入；卡牌只添加配置与可选的 `onReap` / `onCropRemoved` 回调。选项 `water: n` 让每次播下作物时在卡上放 `n` 食物，存在卡的 `food` 计数里，取走规则与田地板块相同。`deriveVirtualTileCol(cardId, slotIdx)` 保留 A–E 卡田的已有坐标，其后依次是 F–H 和 W。经典卡田按牌组和卡号分配独立区间，混用两个版本时各槽的坐标也互不冲突。
 - 面向卡牌的 interface 有三个入口：`getLogicalFields(player)`（Farmyard Field 加上每张已打出 Card Field 的不可变投影，含空的固定槽）、`getFarmyardFields(player)`（几何、围栏、相邻与占用），以及带具名 `place`、`insertBottom`、`grow`、`remove` 与原子 `replace` 的 `mutateLogicalFields(state, player, options?)`，它先校验目标，再通过所属 adapter 写入。
 - 存储接受所有合法田地货物。`allowedCrops` 是普通播种能力，不是存储 schema：`place` 默认执行该白名单，卡牌效果可显式绕过；播种与 `replace` 始终执行；`insertBottom` 在顶层之下加入规则授予的作物，不新增槽，也不受播种白名单限制。
 - 卡牌在某个农场格放有它的作物期间把该格视为田地时，调用 `registerCardFarmyardFields(cardId)`，并用 `plantCardFarmyardField` 播种。helper 把这种田存在该卡的状态里，`getLogicalFields` 按真实坐标返回它，且不带 `sourceCard`，所以所有卡都像对待 Farmyard Field 一样处理它。它不是田地板块，因此 `getFarmyardFields` 与基础田地计分不包含它。最后一个作物被移除后，它退出投影。卡牌声明 `presentation: { farmyardFields: true }`，把作物作为 `farmyardCrops` 公开；农场版图把它们画在对应格上，但不会把这些格显示成田地板块。卡面称为“不算田”的种植格仍是该 seam 之外的 `non-field-crop-space` 状态；农场版图从 `farmyardSpaceStates` 读取它们的作物，画在未使用的格上。所有作物都由 `reap` 收割：先收 Logical Field，再收 `helpers/non-field-crops.ts` 列出的田外作物。把田外作物存在自身状态里的卡用 `registerNonFieldCropStore` 登记，不自行收割。收割汇总把它们标为 `nonField`；针对田地的效果跳过这些条目，只收田地的收割设 `fieldsOnly: true`。

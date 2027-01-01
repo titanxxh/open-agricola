@@ -1,6 +1,7 @@
 import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import type { CardListenerContext } from '../card-listeners'
+import { CROPS, type Crop } from '../../contract/field-crops'
 import type { PlayerState } from '../../contract/types'
 import { registerSelectionEffect } from '../../actions/helpers/selection-effect-registry'
 import { positionKey } from '../../domain/farm'
@@ -10,11 +11,9 @@ import { getStoredResource, takeStoredResource } from '../helpers/card-storage'
 
 const CARD_ID = 'F073_Bathroom'
 const ADD_CROP = `${CARD_ID}-add-crop`
-const CROPS = ['grain', 'vegetable'] as const
-type StoredCrop = typeof CROPS[number]
-type SownCrops = Record<string, StoredCrop>
+type SownCrops = Record<string, Crop>
 
-const cropSlot = (player: PlayerState, key: string, crop: StoredCrop) => getLogicalFields(player)
+const cropSlot = (player: PlayerState, key: string, crop: Crop) => getLogicalFields(player)
   .flatMap(field => field.slots.map(slot => ({ field, slot })))
   .find(({ slot }) => positionKey(slot.tile) === key && slot.layers.some(layer => layer.kind === crop))
 
@@ -44,9 +43,11 @@ const cardImpl = {
       handler: ctx => {
         const eaten = createEventQuery(ctx.ownActionEvents ?? ctx.actionEvents ?? []).filter('resource.exchanged', event =>
           event.paidFrom.kind === 'player' && event.paidFrom.playerId === ctx.player.id && (event.gained.food ?? 0) > 0)
-        const [grain, vegetable] = CROPS.map(crop => eaten.reduce((sum, event) => sum + (event.paid[crop] ?? 0), 0))
-        if (grain || vegetable) return {
-          sourceCard: CARD_ID, flow: { type: 'leaf', actionId: 'store-on-card', sourceCard: CARD_ID, params: { grain, vegetable } },
+        const crops = Object.fromEntries(CROPS
+          .map(crop => [crop, eaten.reduce((sum, event) => sum + (event.paid[crop] ?? 0), 0)] as const)
+          .filter(([, count]) => count > 0))
+        if (Object.keys(crops).length > 0) return {
+          sourceCard: CARD_ID, flow: { type: 'leaf', actionId: 'store-on-card', sourceCard: CARD_ID, params: crops },
         }
       },
     },
@@ -81,6 +82,6 @@ export const F073_Bathroom = defineMinorCard({
     prerequisite: "1 Field tile",
     implemented: true,
   },
-  presentation: { counters: ['grain', 'vegetable'] },
+  presentation: { counters: ['grain', 'vegetable', 'fruit'] },
   impl: cardImpl,
 })

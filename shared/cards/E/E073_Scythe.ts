@@ -1,4 +1,5 @@
 import { defineMinorCard } from '../card-source'
+import { isCrop } from '../../contract/field-crops'
 import type { ActionDefinition, ActionFlow, CropStack } from '../../contract/types'
 import { fieldTotalRemaining } from '../../domain/field'
 import { registerAdHocAction } from '../../actions/helpers/ad-hoc-action-registry'
@@ -16,7 +17,7 @@ const FULL_REAP_ROUND_KEY = 'fullReapRound'
 const fieldKey = (row: number, col: number) => `${row}-${col}`
 
 const hasOnlyCrops = (stacks: readonly Readonly<CropStack>[]) =>
-  stacks.every(stack => stack.kind === 'grain' || stack.kind === 'vegetable')
+  stacks.every(stack => isCrop(stack.kind))
 
 const scytheHarvestFieldAction: ActionDefinition = {
   id: HARVEST_ACTION_ID,

@@ -1,8 +1,27 @@
 import { defineMinorCard } from '../card-source'
+import { isFullGrown } from '../../domain/fruit-trees'
+import { getStableCountForCards } from '../../domain/stables'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'W104_TreeCare'
+
+const cardImpl = {
+  prerequisiteCheck: player => getStableCountForCards(player) >= 2,
+  effect: {
+    id: CARD_ID,
+    onStartHarvestFieldPhase: (_state, player) => (player.fruitTrees ?? []).some(tree => !isFullGrown(player, tree))
+      ? {
+          type: 'leaf', actionId: 'grow-fruit-trees', sourceCard: CARD_ID, optional: true,
+          actionContext: { exactCost: { food: 1, max: 3 }, levels: 1, growingOnly: true, autoResolveSingleSelection: true },
+        }
+      : undefined,
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const W104_TreeCare = defineMinorCard({
   meta: {
-    id: "W104_TreeCare",
+    id: CARD_ID,
     name: "Tree Care",
     deck: "W",
     number: 104,
@@ -11,6 +30,8 @@ export const W104_TreeCare = defineMinorCard({
     cost: {},
     prerequisite: "2 Stables",
     requiresIrrigation: true,
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const W104_TreeCare_impl = W104_TreeCare.impl

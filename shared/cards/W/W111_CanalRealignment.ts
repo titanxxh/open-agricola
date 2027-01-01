@@ -1,8 +1,21 @@
 import { defineMinorCard } from '../card-source'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'W111_CanalRealignment'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onBuy: () => ({
+      type: 'leaf', actionId: 'reroute-canals', sourceCard: CARD_ID, optional: true, actionContext: { placeAgain: true, max: 6 },
+    }),
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const W111_CanalRealignment = defineMinorCard({
   meta: {
-    id: "W111_CanalRealignment",
+    id: CARD_ID,
     name: "Canal Realignment",
     deck: "W",
     number: 111,
@@ -11,6 +24,8 @@ export const W111_CanalRealignment = defineMinorCard({
     cost: {},
     passing: true,
     requiresIrrigation: true,
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const W111_CanalRealignment_impl = W111_CanalRealignment.impl

@@ -195,6 +195,11 @@ export type FarmCanalsBuiltEvent = GameEventBase<'farm.canalsBuilt'> & {
   edges: string[]
 }
 
+export type FarmCanalsReroutedEvent = GameEventBase<'farm.canalsRerouted'> & {
+  removed: string[]
+  placed: string[]
+}
+
 export type FarmFruitTreesChangedEvent = GameEventBase<'farm.fruitTreesChanged'> & {
   change: 'plant' | 'grow' | 'cut'
   trees: FruitTree[]
@@ -393,6 +398,13 @@ export type CardPassedEvent = GameEventBase<'card.passed'> & {
   fromPlayerId: string
   toPlayerId: string
   cardId: string
+  intoPlay?: true
+}
+
+export type CardRevealedEvent = GameEventBase<'card.revealed'> & {
+  playerId: string
+  cardId: string
+  kept: boolean
 }
 
 export type FutureMeepleQueuedEvent = GameEventBase<'futureMeeple.queued'> & {
@@ -522,6 +534,7 @@ export type GameEvent =
   | FarmStableBuiltEvent
   | FarmFenceBuiltEvent
   | FarmCanalsBuiltEvent
+  | FarmCanalsReroutedEvent
   | FarmFruitTreesChangedEvent
   | FarmFenceConsumedEvent
   | FarmAnimalMovedEvent
@@ -555,6 +568,7 @@ export type GameEvent =
   | CardPledgedEvent
   | CardDestroyedEvent
   | CardPassedEvent
+  | CardRevealedEvent
   | RoundStartedEvent
   | WorkStartedEvent
   | SnakeOpeningReversedEvent

@@ -11,6 +11,7 @@ import type {
 } from '../../contract/types'
 import { getFarmyardTilePositions, positionKey } from '../../domain/farm'
 import type { PlowAdjacencyPolicy, PlowValidationOptions } from '../../domain/farmyard'
+import { canAddFieldTile, isBesideFieldTile } from '../../domain/field-tiles'
 import { canExecuteWithCostPreview } from '../helpers/cost-preview'
 import { playerBoard } from '../../domain'
 import { collectLockedFarmTileKeys } from '../../cards/card-effects'
@@ -36,45 +37,18 @@ const getOccupiedKeys = (player: PlayerState) => {
   return keys
 }
 
-const isAdjacentToField = (
-  position: FarmTilePosition,
-  fieldKeys: Set<string>,
-) => {
-  const deltas = [
-    { dr: -1, dc: 0 },
-    { dr: 1, dc: 0 },
-    { dr: 0, dc: -1 },
-    { dr: 0, dc: 1 },
-  ]
-  return deltas.some((delta) =>
-    fieldKeys.has(`${position.row + delta.dr}-${position.col + delta.dc}`),
-  )
-}
-
 export const getPlowableTiles = (
   player: PlayerState,
   options: PlowValidationOptions = {},
 ) => {
   const occupied = getOccupiedKeys(player)
   const lockedKeys = collectLockedFarmTileKeys(player)
-  const fieldKeys = new Set(
-    player.fields.map((field) =>
-      positionKey({ row: field.row, col: field.col }),
-    ),
-  )
-  if (fieldKeys.size === 0 || options.adjacencyPolicy === 'ignore') {
-    return getFarmyardTilePositions(player).filter((pos) => {
-      const key = positionKey(pos)
-      return !occupied.has(key) && !lockedKeys.has(key)
-    })
-  }
   return getFarmyardTilePositions(player).filter((pos) => {
     const key = positionKey(pos)
-    if (occupied.has(key)) return false
-    if (lockedKeys.has(key)) return false
-    const adjacent = isAdjacentToField(pos, fieldKeys)
-    if (options.adjacencyPolicy === 'notAdjacentToFields') return !adjacent
-    return adjacent
+    if (occupied.has(key) || lockedKeys.has(key)) return false
+    if (options.adjacencyPolicy === 'ignore') return true
+    if (options.adjacencyPolicy === 'notAdjacentToFields') return !isBesideFieldTile(player.fields, pos)
+    return canAddFieldTile(player, pos)
   })
 }
 

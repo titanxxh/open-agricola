@@ -23,6 +23,9 @@ const canTakeFromCard = (
     return (counters?.[key] ?? 0) >= value
   })
 
+const limitToStored = (resources: Partial<Resource>, counters: Record<string, number> = {}): Partial<Resource> =>
+  positiveResources(Object.fromEntries(Object.entries(resources).map(([key, amount]) => [key, Math.min(amount ?? 0, counters[key] ?? 0)])))
+
 export const takeFromCardAction: ActionDefinition = {
   id: 'take-from-card',
   nameKey: 'actions.take-from-card.name',
@@ -34,15 +37,16 @@ export const takeFromCardAction: ActionDefinition = {
     kind: 'resourceMovement', resources: positiveResources(params),
     from: { kind: 'card', cardId: sourceCard }, to: { kind: 'player' },
   } : undefined,
-  execute: ({ player, params, sourceCard, eventSink }) => {
+  execute: ({ player, params, sourceCard, actionContext, eventSink }) => {
     if (!sourceCard) {
       return { type: 'fail', errorKey: 'log.exchangeFail' }
     }
-    const gain = positiveResources(params)
+    const counters = player.cardStates?.[sourceCard]?.counters
+    const wanted = positiveResources(params)
+    const gain = actionContext?.upToStored === true ? limitToStored(wanted, counters) : wanted
     if (Object.keys(gain).length === 0) {
       return { type: 'ok', resourcesGained: {} }
     }
-    const counters = player.cardStates?.[sourceCard]?.counters
     if (!canTakeFromCard(counters, gain)) {
       return { type: 'fail', errorKey: 'log.exchangeFail' }
     }

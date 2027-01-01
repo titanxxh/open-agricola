@@ -3,6 +3,7 @@ import { defineMinorCard } from '../card-source'
 import { getPastureSize } from '../../domain/pasture'
 import { positionKey } from '../../domain/farm'
 import type { ExtraSowableField } from '../card-effects'
+import { withCropsSownLikeVegetable } from '../card-rule-contributions'
 import type { FarmTilePosition, PlayerState } from '../../contract/types'
 import { plantCardFarmyardField, readCardFarmyardFields, registerCardFarmyardFields } from '../helpers/card-field'
 import type { CardImpl } from '../registry'
@@ -46,10 +47,10 @@ const cardImpl = {
       })),
 
     onSowExtraField: (player, tile, crop, amount) => {
-      if (crop !== 'grain' && crop !== 'vegetable' || player.resources[crop] <= 0) return false
+      if (!withCropsSownLikeVegetable(player, ['grain', 'vegetable']).includes(crop) || (player.resources[crop] ?? 0) <= 0) return false
       const target = sowablePastures(player).find((entry) => positionKey(entry.tile) === positionKey(tile))
       if (!target || !plantCardFarmyardField(player, CARD_ID, tile, crop, amount ?? BASE_SOW_AMOUNT[crop])) return false
-      player.resources[crop] -= 1
+      player.resources[crop] = (player.resources[crop] ?? 0) - 1
       return true
     },
 

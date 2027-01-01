@@ -15,6 +15,7 @@ import { getSuppressedBeforeListenerIds, suppressBeforeListeners } from '../engi
 import { getSkipComputeReplaceListenerIds, withSkippedComputeReplaceListeners } from '../engine/replace-guard'
 import { resolveCollection, transferCollection } from './effects/collect'
 import { getPlayerActionSpaceConfig } from '../cards/player-action-space'
+import { enteringSpace } from '../domain/space'
 
 const deferredFlowDoableFns = new WeakSet<CanBeExecutedByPlayer>()
 const flowDerivedDoableFns = new WeakMap<CanBeExecutedByPlayer, FlowActionResolver | undefined>()
@@ -75,6 +76,12 @@ export const isDeferredFlowDoable = (fn: CanBeExecutedByPlayer) =>
 
 export const isFlowDerivedDoable = (fn: CanBeExecutedByPlayer) =>
   flowDerivedDoableFns.has(fn)
+
+const outsideEntry = (
+  actionContext: FlowDoableContext['actionContext'],
+): FlowDoableContext['actionContext'] => actionContext?.enteredSpaceId === undefined
+  ? actionContext
+  : { ...actionContext, enteredSpaceId: undefined }
 
 const asActionSpace = (
   action: ActionDefinition,
@@ -168,7 +175,7 @@ const applyChildActionDoable = (
   const canStartAlternative = () => replacement.alternatives.some((alternative) => evaluateFlowDoable(alternative.flow, {
     ...context,
     sourceCard: alternative.sourceCard ?? context.sourceCard,
-    actionContext: withSkippedComputeReplaceListeners(context.actionContext, alternative.replacementListenerIds),
+    actionContext: withSkippedComputeReplaceListeners(outsideEntry(context.actionContext), alternative.replacementListenerIds),
   }, resolveAction, nextSeenActionIds))
   if (replacement.actionId !== actionId) {
     const replaced = resolveAction(replacement.actionId)
@@ -191,7 +198,10 @@ const applyChildActionDoable = (
     if (!originalFlow) return false
     return flowDoable ??= evaluateFlowDoable(originalFlow, {
       ...context,
-      actionContext: { ...context.actionContext, checkedReplaceAction: false },
+      actionContext: {
+        ...(actionId === context.space.id ? enteringSpace(context.actionContext, actionId) : context.actionContext),
+        checkedReplaceAction: false,
+      },
     }, flowDerivedDoableFns.get(action.canBeExecutedByPlayer) ?? resolveAction, nextSeenActionIds)
   }
   const initialDoable = () => {
@@ -258,7 +268,7 @@ export const canStartBefore = (
     const owner = context.state.players.find((candidate) => candidate.id === entry.ownerPlayerId) ?? context.player
     const actionContext = suppressBeforeListeners(context.actionContext, [id])
     const canStart = evaluateFlowDoable({ ...result.flow, optional: false }, {
-      ...context, player: owner, sourceCard: result.sourceCard ?? entry.cardId, actionContext,
+      ...context, player: owner, sourceCard: result.sourceCard ?? entry.cardId, actionContext: outsideEntry(actionContext),
     }, resolveAction, seenActionIds)
     if (!canStart || beforeAdmission !== 'afterCollect') return canStart
     const next = afterCollection({ ...context, actionContext }, result.flow)
@@ -377,7 +387,7 @@ export const initializeFlowDerivedCanBeExecutedByPlayer = (
         space,
         params: context?.params,
         sourceCard: context?.sourceCard,
-        actionContext: context?.actionContext,
+        actionContext: 'takenBy' in this ? enteringSpace(context?.actionContext, space.id) : context?.actionContext,
       },
       resolveAction,
       new Set([`${action.id}:${JSON.stringify(context?.params ?? {})}`]),

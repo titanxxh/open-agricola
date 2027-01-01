@@ -17,6 +17,8 @@ export const ACTION_SPACE_ATTACHMENTS_KEY = 'actionSpaceAttachments'
 
 export const BOARD_MARKERS_KEY = 'boardMarkers'
 
+export const ENTERED_PLAY_ROUND_KEY = 'enteredPlayRound'
+
 export type ActionSpaceAttachment = {
   spaceId: string
   resources: Partial<Resource>

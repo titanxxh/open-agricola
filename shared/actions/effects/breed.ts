@@ -19,11 +19,12 @@ import {
 } from '../../domain/animal-zones'
 import {
   getBreedableAnimals,
+  getCardBreedingPlaces,
   getBreedOffspringCount,
   getBreedThreshold,
   shouldEnforceReorganizeOnLastHarvest,
 } from '../../cards/card-effects'
-import type { BreedAnimalType, BreedThresholdContext } from '../../cards/card-effects'
+import type { BreedAnimalType, BreedingPlace, BreedThresholdContext } from '../../cards/card-effects'
 import { countPastureWater } from '../../domain/canals'
 import { hasUnsettledNonHarvestNewborns } from '../../domain/open-births'
 import { getPastureAnimalCounts } from '../../domain/pasture'
@@ -65,7 +66,7 @@ const breedingAnimalCount = (
   return { count: own.count + borrowed, virtual: own.virtual, borrowed }
 }
 
-type Litter = { type: BreedAnimalType; offspring: number; parents: number }
+type Litter = { type: BreedAnimalType; offspring: number; parents: number; births?: number }
 
 const ordinaryLitter = (
   state: GameState,
@@ -84,7 +85,7 @@ const ordinaryLitter = (
 
 const PAIR = 2
 
-const birthsInPasture = (animals: number, water: number, threshold: number): number =>
+const birthsAt = (animals: number, water: number, threshold: number): number =>
   animals < threshold ? 0 : Math.min(water, Math.max(1, Math.floor(animals / Math.max(PAIR, threshold))))
 
 const countStandingAnimals = (
@@ -97,51 +98,91 @@ const countStandingAnimals = (
   return Math.max(0, count - virtual)
 }
 
-const wateredLitter = (
+type OccupiedBreedingPlace = BreedingPlace & { animals: Partial<Record<BreedAnimalType, number>> }
+
+const cardBreedingZones = (state: GameState, player: PlayerState, ctx: BreedThresholdContext) => {
+  const places = getCardBreedingPlaces(state, player, ctx).filter(({ water }) => water > 0)
+  if (places.length === 0) return []
+  const zones = new Map(computeAnimalZones(player, state).map(zone => [zone.id, zone]))
+  return places.flatMap(place => {
+    const zone = zones.get(place.zoneId)
+    return zone ? [{ place, zone }] : []
+  })
+}
+
+const breedingPlaces = (state: GameState, player: PlayerState, ctx: BreedThresholdContext): OccupiedBreedingPlace[] => [
+  ...player.pastures.map(pasture => ({
+    zoneId: pasture.id, water: countPastureWater(player, pasture.tiles ?? []), animals: getPastureAnimalCounts(pasture),
+  })),
+  ...cardBreedingZones(state, player, ctx).map(({ place, zone }) => ({ ...place, animals: readAnimalCountsForZoneAssignment(zone) })),
+]
+
+const wateredLitters = (
   state: GameState,
   player: PlayerState,
-  type: BreedAnimalType,
+  types: readonly BreedAnimalType[],
   ctx: BreedThresholdContext,
-): Litter => {
-  const threshold = getBreedThreshold(state, player, type, ctx)
-  const breedableCount = countStandingAnimals(state, player, type, ctx)
-  let unpaired = breedableCount
-  let births = 0
-  let parents = 0
-  for (const pasture of player.pastures) {
-    const animals = Math.min(unpaired, getPastureAnimalCounts(pasture)[type] ?? 0)
-    const born = birthsInPasture(animals, countPastureWater(player, pasture.tiles ?? []), threshold)
-    if (born === 0) continue
-    const paired = born === 1 ? threshold : born * Math.max(PAIR, threshold)
-    births += born
-    parents += paired
-    unpaired -= paired
-  }
-  return {
-    type,
-    offspring: births === 0 ? 0 : births * getBreedOffspringCount(state, player, type, { ...ctx, breedableCount }),
-    parents,
-  }
+  isOpen: (place: BreedingPlace) => boolean = () => true,
+): Litter[] => {
+  const places = breedingPlaces(state, player, ctx)
+    .filter(isOpen)
+    .sort((left, right) => Number(left.oneBirthFor !== undefined) - Number(right.oneBirthFor !== undefined))
+  const parentsAt = new Map<string, number>()
+  const singleBirths = new Set<string>()
+  return types.map(type => {
+    const threshold = getBreedThreshold(state, player, type, ctx)
+    const breedableCount = countStandingAnimals(state, player, type, ctx)
+    let unpaired = breedableCount
+    let births = 0
+    let parents = 0
+    for (const { zoneId, water, animals, parentsNeeded = threshold, animalTypes, oneBirthFor } of places) {
+      if (animalTypes?.includes(type) === false || (oneBirthFor !== undefined && singleBirths.has(oneBirthFor))) continue
+      const key = `${zoneId}|${type}`
+      const needed = Math.min(threshold, parentsNeeded)
+      const possible = birthsAt(Math.min(unpaired, (animals[type] ?? 0) - (parentsAt.get(key) ?? 0)), water, needed)
+      if (possible <= 0) continue
+      const born = oneBirthFor === undefined ? possible : 1
+      const paired = born === 1 ? needed : born * Math.max(PAIR, needed)
+      if (oneBirthFor !== undefined) singleBirths.add(oneBirthFor)
+      parentsAt.set(key, (parentsAt.get(key) ?? 0) + paired)
+      births += born
+      parents += paired
+      unpaired -= paired
+    }
+    return {
+      type,
+      births,
+      offspring: births === 0 ? 0 : births * getBreedOffspringCount(state, player, type, { ...ctx, breedableCount }),
+      parents,
+    }
+  })
 }
+
+export const getAnimalTypesBredOnlyFor = (
+  state: GameState, player: PlayerState, oneBirthFor: string, ctx: BreedThresholdContext,
+): BreedAnimalType[] => animalKeysForState(state).filter(type => {
+  const births = (isOpen?: (place: BreedingPlace) => boolean) => wateredLitters(state, player, [type], ctx, isOpen)[0]?.births ?? 0
+  return births() > births(place => place.oneBirthFor !== oneBirthFor)
+})
 
 const breedingLitters = (state: GameState, player: PlayerState, opts: BreedOptions): Litter[] => {
-  const litterOf = state.enableIrrigation ? wateredLitter : ordinaryLitter
-  return (opts.animalTypes ?? animalKeysForState(state))
-    .map((type) => litterOf(state, player, type, { sourceCard: opts.sourceCard }))
-    .filter(({ offspring }) => offspring > 0)
+  const types = opts.animalTypes ?? animalKeysForState(state)
+  const ctx = { sourceCard: opts.sourceCard }
+  const litters = state.enableIrrigation
+    ? wateredLitters(state, player, types, ctx)
+    : types.map((type) => ordinaryLitter(state, player, type, ctx))
+  return litters.filter(({ offspring }) => offspring > 0)
 }
 
-const mostBirths = (
-  pastures: readonly { water: number; capacity: number }[],
-  animals: number,
-  threshold: number,
-): number => {
+type RoomyBreedingPlace = { zoneId: string; water: number; capacity: number; threshold: number; mostHere: number }
+
+const mostBirths = (places: readonly RoomyBreedingPlace[], animals: number): number => {
   let best = Array.from({ length: animals + 1 }, () => 0)
-  for (const { water, capacity } of pastures) {
+  for (const { water, capacity, threshold, mostHere } of places) {
     best = best.map((_, total) => {
       let most = 0
       for (let inside = 0; inside <= Math.min(total, capacity); inside += 1) {
-        most = Math.max(most, best[total - inside]! + birthsInPasture(inside, water, threshold))
+        most = Math.max(most, best[total - inside]! + Math.min(mostHere, birthsAt(inside, water, threshold)))
       }
       return most
     })
@@ -149,14 +190,14 @@ const mostBirths = (
   return best[animals]!
 }
 
-const wateredPastures = (state: GameState, player: PlayerState) => {
+const wateredZones = (state: GameState, player: PlayerState, ctx: BreedThresholdContext) => {
   const zones = computeAnimalZones(player, state)
-  const watered = zones.flatMap((zone) => {
+  const pastures = zones.flatMap((zone) => {
     const pasture = zone.pastureIndex === undefined ? undefined : player.pastures[zone.pastureIndex]
     const water = countPastureWater(player, pasture?.tiles ?? [])
-    return pasture && water > 0 ? [{ zone, pasture, water }] : []
+    return pasture && water > 0 ? [{ zone, place: { zoneId: zone.id, water } as BreedingPlace }] : []
   })
-  return { zones, watered }
+  return { zones, watered: [...pastures, ...cardBreedingZones(state, player, ctx)] }
 }
 
 const waysToKeepZonesEmpty = (zones: readonly AnimalZone[]): string[][] =>
@@ -168,31 +209,45 @@ const waysToKeepZonesEmpty = (zones: readonly AnimalZone[]): string[][] =>
     [[]],
   )
 
+const animalsIn = (zone: AnimalZone): number => sumAnimalCounts(readAnimalCountsForZoneAssignment(zone))
+
 export const canMoveAnimalsToWater = (state: GameState, player: PlayerState): boolean => {
   if (!state.enableIrrigation) return false
-  const { watered } = wateredPastures(state, player)
-  if (watered.length === 0) return false
+  const { watered } = wateredZones(state, player, { sourceCard: 'harvest' })
+  const besideWater = [...new Map(watered.map(({ zone }) => [zone.id, zone])).values()]
+  if (besideWater.length === 0) return false
   const owned = sumAnimalCounts(player.resources)
-  const besideWater = watered.reduce((sum, { pasture }) => sum + sumAnimalCounts(getPastureAnimalCounts(pasture)), 0)
-  return owned > besideWater || (owned > 0 && watered.length > 1)
+  return owned > besideWater.reduce((sum, zone) => sum + animalsIn(zone), 0) || (owned > 0 && besideWater.length > 1)
 }
 
 export const couldBreedMoreAfterMovingAnimals = (state: GameState, player: PlayerState): boolean => {
   if (!state.enableIrrigation) return false
   const ctx = { sourceCard: 'harvest' }
-  const types = animalKeysForState(state).flatMap((type) => {
+  const { zones, watered } = wateredZones(state, player, ctx)
+  if (watered.length === 0) return false
+  const current = new Map(wateredLitters(state, player, animalKeysForState(state), ctx).map(({ type, births = 0 }) => [type, births]))
+  const shared = new Set(watered.flatMap(({ place }) => place.oneBirthFor === undefined ? [] : [place.oneBirthFor]))
+  const placesFor = (type: BreedAnimalType, threshold: number): RoomyBreedingPlace[] => {
+    const toPlace = ({ place, zone }: typeof watered[number]): RoomyBreedingPlace => ({
+      zoneId: zone.id, water: place.water, capacity: zoneRoomFor(zone, {}, type),
+      threshold: Math.min(threshold, place.parentsNeeded ?? threshold), mostHere: place.oneBirthFor === undefined ? Infinity : 1,
+    })
+    const own = watered.filter(({ place }) => place.oneBirthFor === undefined && place.animalTypes?.includes(type) !== false)
+    const singles = [...shared].flatMap(group => {
+      const members = watered.filter(({ place }) => place.oneBirthFor === group && place.animalTypes?.includes(type) !== false)
+      const takenByAnother = members.some(({ zone }) => animalsIn(zone) > (readAnimalCountsForZoneAssignment(zone)[type] ?? 0))
+      const spare = members.find(({ zone }) => !own.some(entry => entry.zone.id === zone.id))
+      return takenByAnother || !spare ? [] : [spare]
+    })
+    return [...own, ...singles].map(toPlace)
+  }
+  const arrangements = waysToKeepZonesEmpty(zones)
+  return animalKeysForState(state).some((type) => {
     const animals = countStandingAnimals(state, player, type, ctx)
-    const threshold = getBreedThreshold(state, player, type, ctx)
-    return animals >= threshold ? [{ type, animals, threshold }] : []
-  })
-  if (types.length === 0) return false
-  const { zones, watered } = wateredPastures(state, player)
-  const arrangements = waysToKeepZonesEmpty(zones).map((empty) => watered.filter(({ zone }) => !empty.includes(zone.id)))
-  return types.some(({ type, animals, threshold }) => {
-    const current = watered.reduce((births, { pasture, water }) =>
-      births + birthsInPasture(getPastureAnimalCounts(pasture)[type] ?? 0, water, threshold), 0)
-    return arrangements.some((pastures) =>
-      mostBirths(pastures.map(({ zone, water }) => ({ water, capacity: zoneRoomFor(zone, {}, type) })), animals, threshold) > current)
+    if (animals === 0) return false
+    const places = placesFor(type, getBreedThreshold(state, player, type, ctx))
+    return arrangements.some((empty) =>
+      mostBirths(places.filter(({ zoneId }) => !empty.includes(zoneId)), animals) > (current.get(type) ?? 0))
   })
 }
 

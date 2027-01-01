@@ -522,6 +522,12 @@ export const prepareLogEntry = (
     if (effectData.plantFruitTrees) {
       effects.push(t(locale, 'log.effectPlantFruitTrees', { count: effectData.plantFruitTrees }))
     }
+    if (effectData.removeCanals) {
+      effects.push(t(locale, 'log.effectRemoveCanals', { count: effectData.removeCanals }))
+    }
+    if (effectData.moveCanals) {
+      effects.push(t(locale, 'log.effectMoveCanals', { count: effectData.moveCanals }))
+    }
     if (effectData.growFruitTrees) {
       effects.push(t(locale, 'log.effectGrowFruitTrees', { count: effectData.growFruitTrees }))
     }

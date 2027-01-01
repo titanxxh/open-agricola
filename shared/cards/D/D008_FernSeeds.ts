@@ -1,4 +1,5 @@
 import { defineMinorCard } from '../card-source'
+import { isCrop } from '../../contract/field-crops'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import { getLogicalFields } from '../helpers/card-field'
 import type { CardImpl } from '../registry'
@@ -11,7 +12,7 @@ const cardImpl = {
     const empty = fields.filter((field) =>
       field.stacks.length === 0 && (field.allowedCrops?.includes('grain') ?? true)).length
     const planted = fields.filter((field) =>
-      field.stacks.some((stack) => stack.kind === 'grain' || stack.kind === 'vegetable'),
+      field.stacks.some((stack) => isCrop(stack.kind)),
     ).length
     return empty >= 1 && planted >= 2
   },

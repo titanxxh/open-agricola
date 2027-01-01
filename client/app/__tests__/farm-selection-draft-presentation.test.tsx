@@ -66,6 +66,36 @@ describe('useFarmSelectionDraftPresentation', () => {
     expect(result.current.submitDraft.canalEdges).toEqual([])
   })
 
+  it('lets a card take away any canals and asks for the same number again', () => {
+    const canals = ['H-1-4', 'H-1-3', 'H-1-2']
+    const remove: InteractionPresentationPlan = { kind: 'farm-canal-selection', pendingChoice,
+      farm: { farmType: 'canal', step: 'remove', selectableEdges: canals, maxSelections: 2 } }
+    const replace: InteractionPresentationPlan = { kind: 'farm-canal-selection', pendingChoice,
+      farm: { farmType: 'canal', step: 'replace', selectableEdges: ['H-1-3', 'H-1-2', 'V-0-4', 'V-1-4'], minSelections: 2, maxSelections: 2, removedEdges: ['H-1-3', 'H-1-2'] } }
+    const { result, rerender } = renderHook(({ plan }) => useFarmSelectionDraftPresentation({
+      interactionPresentationPlan: plan, locale: 'en', displayPlayer: { ...player('p1'), canals },
+    }), { initialProps: { plan: remove } })
+    const offered = () => [...result.current.farmBoardDraft.canalSelectableSet].toSorted()
+    const toggle = (edge: string) => act(() => result.current.controls.toggleCanalEdge(edge))
+    expect(offered()).toEqual(canals.toSorted())
+    expect(result.current.interactionBarDraft).toMatchObject({ minCanalSelections: 1, maxCanalSelections: 2 })
+
+    toggle('H-1-3')
+    toggle('H-1-2')
+    expect(result.current.submitDraft.canalEdges).toEqual(['H-1-3', 'H-1-2'])
+    expect(offered()).toEqual(['H-1-2', 'H-1-3'])
+    toggle('H-1-3')
+    expect(result.current.submitDraft.canalEdges).toEqual(['H-1-2'])
+
+    rerender({ plan: replace })
+    expect(result.current.submitDraft.canalEdges).toEqual([])
+    expect(offered()).toEqual(['H-1-2', 'H-1-3', 'V-0-4', 'V-1-4'])
+    expect(result.current.interactionBarDraft).toMatchObject({ minCanalSelections: 2, maxCanalSelections: 2 })
+    toggle('V-1-4')
+    toggle('V-0-4')
+    expect(result.current.submitDraft.canalEdges).toEqual(['V-1-4', 'V-0-4'])
+  })
+
   it('offers only spaces next to a fruit tree and drops trees cut off by a removal', () => {
     const tiles = [[0, 1], [0, 2], [0, 3], [2, 4]].map(([row, col]) => ({ row: row!, col: col! }))
     const planFor = (connectedTo: { row: number; col: number }[], maxSelections = 3): InteractionPresentationPlan => ({

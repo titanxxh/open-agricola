@@ -3,7 +3,7 @@ import type { EventSink } from '../../contract/events'
 import { findPlayerIndexById } from '../../domain/player'
 
 export const completeMinorCardPass = ({
-  state, player, cardId, sourceActionId, sourceCardId, eventSink,
+  state, player, cardId, sourceActionId, sourceCardId, eventSink, receive,
 }: {
   state: Pick<GameState, 'players'>
   player: PlayerState
@@ -11,6 +11,7 @@ export const completeMinorCardPass = ({
   sourceActionId: string
   sourceCardId: string
   eventSink?: EventSink
+  receive?: (recipient: PlayerState) => void
 }): PlayerState | undefined => {
   if (state.players.length === 1) {
     eventSink?.emit<'card.destroyed'>({
@@ -22,10 +23,11 @@ export const completeMinorCardPass = ({
   const index = findPlayerIndexById(state, player.id)
   const recipient = state.players[(index + 1) % state.players.length]
   if (index < 0 || !recipient) throw new Error('Passing player must be a participant')
-  if (!recipient.minorHand.includes(cardId)) recipient.minorHand.push(cardId)
+  if (receive) receive(recipient)
+  else if (!recipient.minorHand.includes(cardId)) recipient.minorHand.push(cardId)
   eventSink?.emit<'card.passed'>({
     type: 'card.passed', cardId, fromPlayerId: player.id, toPlayerId: recipient.id,
-    sourceActionId, sourceCardId,
+    sourceActionId, sourceCardId, ...(receive ? { intoPlay: true as const } : {}),
   })
   return recipient
 }

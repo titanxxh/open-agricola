@@ -62,7 +62,7 @@ const rightHandListener: CardListenerRegistration = {
     if (!owner || !rightPlayer) return undefined
     if (rightPlayer.id === owner.id) return undefined
     const received = createEventQuery(context.ownActionEvents ?? context.actionEvents ?? []).filter('card.passed', event =>
-      event.toPlayerId === owner.id && event.fromPlayerId === rightPlayer.id && isImprovement(event.cardId),
+      !event.intoPlay && event.toPlayerId === owner.id && event.fromPlayerId === rightPlayer.id && isImprovement(event.cardId),
     ).length
     if (received === 0) return undefined
     return {

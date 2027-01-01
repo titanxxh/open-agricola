@@ -1,8 +1,37 @@
 import { defineMinorCard } from '../card-source'
+import type { CardListenerRegistration } from '../card-listeners'
+import { countCanalsBuilt } from '../helpers/canal-events'
+import { collectCardsAs } from '../helpers/card-type'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'W026_Ditch'
+
+const listener: CardListenerRegistration = {
+  id: 'W026-ditch-immediately-after-canals',
+  cardIds: [CARD_ID],
+  phases: ['immediatelyAfter'],
+  actions: ['build-canals'],
+  handler: context => {
+    if (context.sourceCard === CARD_ID || countCanalsBuilt(context) === 0) return
+    return {
+      sourceCard: CARD_ID,
+      flow: {
+        type: 'leaf', actionId: 'build-canals', sourceCard: CARD_ID, optional: true,
+        actionContext: { exactCost: { food: 1, max: 1 } },
+      },
+    }
+  },
+}
+
+const cardImpl = {
+  prerequisiteCheck: player => collectCardsAs(player, 'minor').length >= 1,
+  listeners: [listener],
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const W026_Ditch = defineMinorCard({
   meta: {
-    id: "W026_Ditch",
+    id: CARD_ID,
     name: "Ditch",
     deck: "W",
     number: 26,
@@ -12,6 +41,8 @@ export const W026_Ditch = defineMinorCard({
     vp: 1,
     prerequisite: "1 Minor Improvement",
     requiresIrrigation: true,
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const W026_Ditch_impl = W026_Ditch.impl

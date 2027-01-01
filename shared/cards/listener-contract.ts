@@ -33,6 +33,8 @@ export const listenerActionContract = {
   'compute-exchanges': ['computeExchanges'],
   heating: ['computeCosts'],
   'moor-action': ['before', 'after'],
+  'build-canals': actionPhases,
+  'plant-fruit-trees': actionPhases,
 } as const satisfies Record<string, readonly ActionHookPhase[]>
 
 export type CardListenerAction = keyof typeof listenerActionContract

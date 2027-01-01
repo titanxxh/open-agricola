@@ -26,7 +26,7 @@
 - **Identity（身份）。** 卡用坐标记住农场上的东西：一个格子或一段围栏。`pasture.id` 按位置生成，围栏变化时会重新编号；数组下标也会移动（`CWM074_Donkey`）。读取自己的标记时，卡要确认被标记的东西仍然在（`CWM005_BeeKeeper`）。见 [domain](architecture/domain_zh.md) 的"农场"段。
 - **Pasture animals（牧场动物）。** 卡通过 `getPastureAnimalCounts()` 读取牧场里的动物种类，不读 `pasture.animalType`；多种动物共处时它为 null（`B168_PastureMaster`）。见 [ADR 0056](adr/0056-pastures-retain-counts-per-species.md)。
 - **Edition（版本）。** 新旧版卡牌同在一局时，卡仍然正确，版本差异由卡自己声明；没有规则读取对局的 Card Edition（[ADR 0050](adr/0050-rules-code-does-not-assume-one-card-edition.md)）。
-- **Game Variants（游戏变体）。** 变体会增加货物、动物、作物、计分类别和获得货物的方式。卡对每一项都调用公共函数，不自己写清单或判断：任意货物用 `goodsForState(state)`（`C104_Collector`）；任意动物用 `animalKeysForState(state)`（`G167_BargainingHarvester`）；最高 4 分的计分类别用 `isFourPointCategory`、`scoringCategoryOptions`（`G135_Capitalist`）；田地阶段是否会有效果用 `hasFieldPhaseYield(player)`（`E025_BumperCrop`）；从行动格获得的货物用 `givingSpaceId(event)`、`sumGoodsGivenBySpace(context, resource)`（`B015_CarpentersBench`、`H157_Dancer`），而卡面写「拿取」（take）时只算原来放在格上的货物（`D146_Porter`）。个人供应中的作物是谷物、蔬菜和 `fruit`（`H100_ChoirBoy`）；`FIELD_CROPS` 列的是可以播种的东西。见 [ADR 0073](adr/0073-irrigation-variant-behind-a-switch.md)。
+- **Game Variants（游戏变体）。** 变体会增加货物、动物、作物、计分类别和获得货物的方式。卡对每一项都调用公共函数，不自己写清单或判断：任意货物用 `goodsForState(state)`（`C104_Collector`）；任意动物用 `animalKeysForState(state)`（`G167_BargainingHarvester`）；最高 4 分的计分类别用 `isFourPointCategory`、`scoringCategoryOptions`（`G135_Capitalist`）；田地阶段是否会有效果用 `hasFieldPhaseYield(player)`（`E025_BumperCrop`）；从行动格获得的货物用 `givingSpaceId(event)`、`sumGoodsGivenBySpace(context, resource)`（`B015_CarpentersBench`、`H157_Dancer`），而卡面写「拿取」（take）时只算原来放在格上的货物（`D146_Porter`）。作物是谷物、蔬菜和 `fruit`，个人供应（`H100_ChoirBoy`）和田地都一样：`isCrop`（`E073_Scythe`）；`FIELD_CROPS` 列的是可以播种的东西。见 [ADR 0073](adr/0073-irrigation-variant-behind-a-switch.md)。
 - **Supply limits（供应上限）。** 围栏和马厩的上限来自 supply token helper 和支付管线，例如 `getAvailableStableSupplyCount()`。见 [payment](architecture/payment_zh.md) 的 supply token 段。
 - **Pledged improvements（典当改良）。** 归还、交换或移除改良的来源，只提供 `canImprovementLeave()` 允许的改良（`G027_Negotiation`、`H036_MadonnaStatue`），包括它自己这张卡（`C060_SmallPottersOven`、`CWM102_Ram`、`M032_PeatHut`）：典当改良和已放置的 Irrigation 磨坊都留在场上。牌面规定无论如何都会自行离场的卡声明 `passesOnFromPlay`，不能被典当（`M102_SavingsDeposit`）。`returnCardToBoard`、`swap-improvement-with-board`、`pass-minor-card-to-left` 和直接移除都会断言这一点（[ADR 0058](adr/0058-a-pledge-belongs-to-the-pledged-improvement.md)、[ADR 0073](adr/0073-irrigation-variant-behind-a-switch.md)）。门禁：`shared/actions/effects/__tests__/pledge-improvement.test.ts`。
 - **Card text（卡面文字）。** `meta.cost`、`vp`、`prerequisite` 和 `passing` 以印刷卡牌为准（来源见 §1），不取自参考实现或备份分支。F、G、H 和 W 牌组的 `meta` 已是印刷数据，新增或修改 impl 时保留它（[ADR 0072](adr/0072-fgh-decks-behind-a-switch.md)、[ADR 0073](adr/0073-irrigation-variant-behind-a-switch.md)）。`meta.desc` 把资源、动物、地形和分数写成图标 token（`<FOOD>`、`bonus <SCORE>`），把确切的行动、行动格和卡牌名称写成 `__Name__`。见 [cards：Card Source](architecture/cards_zh.md#card-source-与投影)。门禁：`scripts/__tests__/card-description-icons.test.ts` 和 `card-description-double-underscore.test.ts`。
@@ -83,6 +83,8 @@
 | "Each time you use action space X" | `actionSpaces: ['x']`，或 `'all'` 加分类 helper |
 | "Each time you place a person"（不含移动） | `actions: ['place-farmer']` 加 `requiresNewPlacement: true` |
 | "Each time you take the X action"（犁地、播种、烤面包、建造……） | `actions: ['x']` 加 `requiresTrueAction: true`。`H127_MotherOfTwins` 让玩家多生一个孩子，`E113_Godmother` 仍只奖励一次。 |
+| "Each time you build Canals"、"each time you plant a Fruit Tree" | `actions: ['build-canals']` 或 `['plant-fruit-trees']`。两者匹配每次建造和种植，包括卡牌授予的；只算某个行动格时，检查 `isUseOfSpace(actionContext, spaceId)`（`W065_ManuredPit`） |
+| "When you cut down a Fruit Tree" | `actions: ['receive']`，用 `getCutFruitTrees` 读取（§4.18）。砍树是随时动作，木材由这个 leaf 到手（`W025_GraftingKnife`） |
 | "Each time you get goods from an action space" | 一次获取：`actions: ['collect', 'gain']`、`phases: ['after']`，用 `hasActionSpaceAcquisition` 过滤 |
 
 然后选择 phase。下面是 ADR 0033 的默认值：
@@ -220,6 +222,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 改从公共供应区拿田里的作物 | `registerHarvestSupplySubstitution`；它同样不过滤归属。作物留在田里，玩家得到这块田本次会收走的数量，这些作物不算收获。选择只提供 `plannedReapCrops()` 显示本次收割会从中拿走该作物的田，并在 `onHarvestFieldPhase` 询问，使阶段开始时的数量选择已经结算 | `G067_GiantScarecrow`、`H113_Gardener` |
 | 喂养所需更少 | `registerHarvestFeedingRequirementModifier`（只对已打出的卡） | `E159_OldMiser` |
 | 繁殖门槛 | `effect.computeBreedThreshold`；取最小值 | `E084_DollysMother` |
+| 牧场以外的动物也能繁殖（Irrigation） | `effect.computeBreedingPlaces`：给出动物区域及其水量，可减少亲本数、限定物种，或让 `oneBirthFor` 相同的位置合计只生 1 只；`getWateredStables()` 列出有水的马厩 | `W090_UpgradedStable`、`W060_BreedingStable` |
 | 额外的房间容量 | `effect.computeExtraRoomCapacity` | `B010_Caravan` |
 
 ### 4.7 每回合、每轮或每次收获一次
@@ -264,14 +267,14 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 ### 4.12 卡上的资源、动物或作物
 
-- **资源：** `store-on-card` leaf，用 `getStoredResource` 和 `take-from-card` 读回（`E052_Cubbyhole`）。"随时取走卡上的资源"用 `helpers/card-resource-withdrawal.ts` 里的 `cardResourceWithdrawal`（`CWM096_OakCask`）。卡牌自己的 `exchange` 把产物放到卡上时，由本卡的 `mandatory` `immediatelyAfter` 监听带 `fromPlayerSupply: true` 存入：若写成 flow 的后一步，普通反应待选时产物还在个人供应里，玩家能把它花掉（`Major_Moor_BiogasPlant`）。卡离场时，`returnCardToBoard` 丢弃仍在卡上的资源。
+- **资源：** `store-on-card` leaf，用 `getStoredResource` 和 `take-from-card` 读回（`E052_Cubbyhole`）。"随时取走卡上的资源"用 `helpers/card-resource-withdrawal.ts` 里的 `cardResourceWithdrawal`（`CWM096_OakCask`）。卡牌自己的 `exchange` 把产物放到卡上时，由本卡的 `mandatory` `immediatelyAfter` 监听带 `fromPlayerSupply: true` 存入：若写成 flow 的后一步，普通反应待选时产物还在个人供应里，玩家能把它花掉（`Major_Moor_BiogasPlant`）。卡离场时，`returnCardToBoard` 丢弃仍在卡上的资源。磨坊上的货物走 `helpers/mill.ts`：`millBonusFlow` 把磨坊奖励放到空磨坊上，每个收获周期只放一次；`unloadMillsFlow` 取走已装货磨坊上的货物并建造其中的水渠（`W039_MillwrightsTools`、`W108_BeatenPath`）。
 - **从个人库存存入卡牌**时，给 `store-on-card` 传入 `params: { fromPlayerSupply: true, food: 1 }`（`E027_PiggyBank`）。只传非动物货物，数量须为正整数。该步骤先核对全部数量，再一次转移并发出一条 `resource.moved`。
 - **农场上的资源：** 未使用格子上的一个 token 用 `helpers/farm-token-selection.ts` 里的 `farmTokenSelection`（`CWM064_Bonre`）；每个房间一个标记用 `helpers/room-food-markers.ts` 里的 `roomFoodMarkers`（`CWM071_Cookies`）。
 - **动物：** `meta.animalHolder: true`，并用 `effect.onComputeAnimalZones` 添加一个 `card:<id>` 区域（`B012_Stockyard`）。
   容量全部来自实体农场格时使用 `buildFarmyardCardAnimalZone()`。绑定单格的区域传入 `farmPosition`（`M034_HomeWood`），汇总区域传入总容量（`A011_MudPatch`）。见[动物区域](architecture/domain_zh.md)。
 - **离开农场、只在计分时计入的动物：** 用卡牌私有行动从库存移到卡牌自己的状态（只取未安置的动物，并发出 `resource.moved`），并通过 `getRuleContributions().heldAnimals` 返回；计分时它们重新计入每个类别与奖励（`CWM057_AnimalNursery`）。新生动物在安置本次出生的整理之前、于 `reorganize` 的 `before` listener 中提供选择：`breed` 的完成反应要等这次整理之后才运行。
 - **放在卡上、仍算作玩家作物的作物：** 用 `pay` 加 `store-on-card` 移到卡上，并通过 `getRuleContributions().heldCrops` 返回。谷物和蔬菜类别会计入它们；在库存之外统计玩家作物的卡加上 `getHeldCropCount()`；支付和「in your supply」条件都看不到它们（`G153_HenKeeper`）。
-- **作物：** 修订版和经典版卡田都用 `makeCardFieldImpl`。卡牌可限制本田允许播种的轮次（`CFL006_EndiveField`；[cards](architecture/cards_zh.md#card-field-与-logical-field-seam)）。放有本卡作物期间算作田地的农场格，用 `registerCardFarmyardFields` 和 `plantCardFarmyardField`（`B072_LoveforAgriculture`）；卡面称为“不算田”的种植格仍是 `non-field-crop-space` 状态（`M111_NoTillFarming`）。
+- **作物：** 修订版和经典版卡田都用 `makeCardFieldImpl`。卡牌可限制本田允许播种的轮次（`CFL006_EndiveField`；[cards](architecture/cards_zh.md#card-field-与-logical-field-seam)）。放有本卡作物期间算作田地的农场格，用 `registerCardFarmyardFields` 和 `plantCardFarmyardField`（`B072_LoveforAgriculture`）；卡面称为“不算田”的种植格仍是 `non-field-crop-space` 状态（`M111_NoTillFarming`）。Irrigation 对局中卡牌田不放食物，向 `makeCardFieldImpl` 传入 `water` 的卡除外：播种作物时按该数量在卡上放食物，食物按农田板块的规则离开（`W034_Floodplain`）。
 
 ### 4.13 还没放置的人，以及 "place another person"
 
@@ -315,7 +318,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 
 ### 4.15 授予一个行动
 
-卡通过返回某个规则行动的 leaf 来授予它：`plow`、`sow`、`construct`、`stables`、`fence`、`renovate-house`、`family-growth`、`bake-bread`、`improvement` 或 `occupation`，Irrigation 对局中还有 `build-canals`、`plant-fruit-trees`、`cut-fruit-trees` 和 `press-fruit`。这个 leaf 只执行该行动，不会使用平时提供它的行动格（[actions：effect 与内部行动](architecture/actions_zh.md#effect-与内部行动)）。
+卡通过返回某个规则行动的 leaf 来授予它：`plow`、`sow`、`construct`、`stables`、`fence`、`renovate-house`、`family-growth`、`bake-bread`、`improvement` 或 `occupation`，Irrigation 对局中还有 `build-canals`、`plant-fruit-trees`、`grow-fruit-trees`、`cut-fruit-trees` 和 `press-fruit`。这个 leaf 只执行该行动，不会使用平时提供它的行动格（[actions：effect 与内部行动](architecture/actions_zh.md#effect-与内部行动)）。要执行某个行动格的全部效果而不算使用它，返回该格 `flow` 的副本，并给每个 leaf 带上 `targetSpaceId` 和 `purchaseActionCardId`（`W059_WaterWheel`）。
 
 逐个检查分支。预检与执行使用相同的卡牌 ID、`actionId`、`params` 和 `actionContext`。预检的 `cardId` 对应 leaf 的 `sourceCard`。见[卡牌 helper](architecture/cards_zh.md#sharedcardshelpers-中的-helper)。
 
@@ -358,6 +361,8 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 |---|---|---|
 | 本次行动建了哪些房间或马厩 | `helpers/construction-events.ts`（`getRoomsBuiltThisAction`、`getActionRoomConstructions`、`getActionStableConstructions`） | `A093_BedMaker`、`CWM060_Attic` |
 | 本次行动建了哪些围栏、新围住哪些格子 | `helpers/fence-events.ts`（`hasOrdinaryFenceBuiltEvent`、`countNewFenceEdges`、`getActionNewlyEnclosedPastureTiles`） | `CWM026_HedgeMaster` |
+| 本次行动建了哪些水渠、建造前后的农场 | `helpers/canal-events.ts`（`countCanalsBuilt`、`getActionCanalOperations`；`positions` 是新水渠旁的格子） | `W082_DrainageGrate`、`W059_WaterWheel` |
+| 种下或砍下哪些果树 | `helpers/fruit-tree-events.ts`（`getPlantedFruitTreeTiles`、`getCutFruitTrees`、`wasCutByCard`）。「4 级树」用 `shared/domain/fruit-trees.ts` 的 `isFullGrown(player, tree)` 判断，因为卡牌可以降低满级 | `W065_ManuredPit`、`W025_GraftingKnife`、`W075_PruningShears` |
 | 哪些农场格变成了已使用 | `events: ['farm.spacesUsed']` 配合 `helpers/farmyard-events.ts` 里的 `getActionNewlyUsedTiles` | `A040_PottersYard`、`CWM103_Raspberries` |
 | 整个工作阶段获得或支付的数量，包含打出此卡之前的部分 | `helpers/work-phase-tally.ts` 的 `workPhaseTallyListener` 和 `readWorkPhaseTally`（§4.20） | `A053_Claypipe`、`F117_WoodGatherers` |
 | 本 Turn 更早时建过什么 | `helpers/action-snapshot.ts` | `A074_StableTree` |
@@ -372,6 +377,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 玩家通过任意途径获得的货物 | `actions: ['collect', 'gain', 'receive', 'exchange', 'reap']`，`phases: ['after']`。除兑换外都产生 `resource.moved`（`hasResourceMovedToPlayer`），兑换只产生 `resource.exchanged`（`hasExchangeGained`）。核对的是收货人，不是行动者；`hasExchangeGained` 要自己传判断 `gainedTo` 的条件。`reap` 只覆盖额外田地阶段；收获时还要响应 `onAfterReap`，读取 `harvestReapSummary[player.id].resources` | `B021_HayloftBarn` |
 | 一次收割收走了什么 | `actions: ['reap']`：`immediatelyAfter` 按作物各运行一次，读取 `extraData.crop` 和 `amount`；`after` 整次运行一次，读取 `extraData.reapedCropAmounts`。后者用 `shared/actions/helpers/reap-listener.ts` 里的 `getReapedCropAmount` 读取。Irrigation 对局中，数量包含果树产出的 `fruit`，它没有单独的 `immediatelyAfter`。从田里取得的食物不是作物，记为 `fieldFood`，这里和 `harvestReapSummary[player.id]` 里都有。`countReapedGoods` 统计收割到的全部货物。作物的普通 `gain` 不是收割 | `B132_EstateMaster`、`G167_BargainingHarvester` |
 | 别的玩家通过任何行动把一张卡交到某位玩家手里（打出时传牌、`pass-minor-card-to-left`、`H025_Dismissal` 这类卡） | `events: ['card.passed'], phases: ['after']`；在 `context.ownActionEvents ?? context.actionEvents` 中读取每个 `card.passed` 的 `fromPlayerId`、`toPlayerId` 和 `cardId`，一张卡一个事件 | `M093_FarmhandsQuarters` |
+| 已打出的卡移到左侧玩家面前 | `pass-minor-card-to-left` leaf，参数为 `params: { cardId, intoPlay: true }`。已得的分数留给交出它的玩家；新主人得到全新的卡牌状态，其中 `ENTERED_PLAY_ROUND_KEY` 记录轮次。`card.passed` 带有 `intoPlay`，等待卡牌进入手牌的卡会跳过它 | `W101_SaucerOfMilk` |
 
 ### 4.19 较少用到的 seam
 
@@ -386,6 +392,11 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 牧场或马厩里只给一种动物的额外位置 | `effect.onComputeAnimalZones` 累加该区域的 `reservedCapacity` | `H011_ShepherdsPipe` |
 | 让某个农场格与相邻牧场之间不需要栅栏 | `addFarmyardSpaceState` 带 `pastureBorder`（[农场](architecture/domain_zh.md)） | `G012_EelFarm` |
 | 在普通田上像麦一样播种其他物品 | `effect.getRuleContributions` 返回 `farmyardFieldCrops`；卡牌田保持自身作物 | `CWM104_ReedNursery`、`G116_VineyardLabor` |
+| 凡是能播种蔬菜的地方都能播种另一种作物 | `effect.getRuleContributions` 返回 `cropsSownLikeVegetable`；能种蔬菜的卡牌田也随之开放，限定作物的播种行动不开放 | `W087_BerryBushes` |
+| 田不需要水，或不必与其他田相邻（Irrigation） | `effect.getRuleContributions` 返回 `fieldTileRules`，字段为 `dryTilesSowable` 或 `wateredTilesStandAlone` | `W089_FertileSoil`、`W057_SurveyorsChain` |
+| 改变果树的最高等级，或让果树多产水果 | `effect.getRuleContributions` 返回 `fullTreeWood`（取最小值）或 `harvestFruitPerFullTree`（取最大值，只在收获的田间阶段有效） | `W116_PlumOrchard`、`W044_SpringBlossom` |
+| 用其他货物支付水渠或果树 | 在 `build-canals` 或 `plant-fruit-trees` 上用 `computeCosts` 给出 trade。价格只属于某个行动格时，检查 `isPartOfSpaceUse(actionContext, spaceId)`：它在使用该格时和检查能否进入该格时都成立，对卡牌授予的同样效果不成立。`scope: 'unit'` 替换每条水渠或每棵树的价格；`scope: 'action'` 配 `max` 按每次使用行动格计数 | `W093_SolidSubstitute`、`W043_NaturalPhilosophy` |
+| 移走水渠换取货物，或重新铺设 | `reroute-canals` leaf（[农场](architecture/domain_zh.md)） | `W131_EelTraps`、`W111_CanalRealignment` |
 | 在其他格子播种，或播种数量不同 | `effect.onComputeSowableFields` 配合 `onSowExtraField`；`effect.modifySowAmount` | `B072_LoveforAgriculture`、`CFL001_FarmCart`（在已有作物的田上按原坐标播种）、`E071_CowPatty` |
 | 持有者必须执行每次丰收的田地阶段 | 声明 `meta.forbidsHarvestFieldPhaseSkip`。提供跳过田地阶段的选项前检查此能力。 | [卡牌能力](architecture/cards_zh.md#命名能力与边界) |
 | 玩家可能想留到收获再用的资源 | `effect.preHarvestGoodsWanted` | `A061_WinnowingFan` |

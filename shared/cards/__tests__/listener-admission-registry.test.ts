@@ -36,6 +36,8 @@ describe('listener registration admission', () => {
     ]), { actions: ['unknown'] }, { actions: ['store-on-card'] },
     { actions: ['take-from-card'] }, { actions: ['pop-card-stack'] }, { actions: ['spend-worker'] },
     { actions: ['special-effect'] }, { actions: ['harvest-feed-conversion'] }, { actions: ['selection'] },
+    { actions: ['cut-fruit-trees'] }, { actions: ['grow-fruit-trees'] }, { actions: ['press-fruit'] },
+    { actions: ['build-canals'], phases: ['anytime'] }, { actions: ['plant-fruit-trees'], phases: ['computeExchanges'] },
     { actions: ['collect'], phases: [] }, { actions: ['collect'], phases: ['anytime'] },
     { actions: ['collect'], phases: undefined }, { actions: ['collect'], phases: null },
     { actions: ['collect'], phases: 3 }, { actions: ['collect'], phases: 'after' },
@@ -67,6 +69,15 @@ describe('listener registration admission', () => {
     const registry = new CardRegistry()
     expect(() => Reflect.apply(registry.registerListener, registry, [{ id: 'invalid', phases: ['after'], ...declaration }])).toThrow(/Listener/)
     expect(registry.getAllListeners()).toEqual([])
+  })
+
+  it.each(['build-canals', 'plant-fruit-trees'] as const)('accepts %s in every phase of a rule action', action => {
+    const phases: CardListenerRegistration['phases'] = [
+      'before', 'immediatelyAfter', 'after', 'computeCosts', 'computeArgs', 'computeChoiceCandidates', 'computeReplace', 'isDoable',
+    ]
+    const registry = new CardRegistry()
+    registry.loadImpl('TEST_Listener', { listeners: [{ ...valid(), actions: [action], phases }] })
+    expect(registry.getAllListeners()).toMatchObject([{ actions: [action], phases }])
   })
 
   it('copies and freezes action space selectors through every registration entry and clone/merge', () => {

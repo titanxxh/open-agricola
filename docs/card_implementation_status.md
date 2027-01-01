@@ -16,7 +16,7 @@ Reference paths and registration checks use commit `0d90e89d544777a90c108a8e9b8d
 
 The 504 F/G/H cards (`F001`–`H168`) are all implemented, open in every release (ADR 0072) and part of the revised deal pool. The classic mapping and the record of the port are in [#2315](https://github.com/titanxxh/open-agricola/issues/2315).
 
-The W deck of Irrigation (`W015`–`W134`, 120 minor improvements) is registered with its printed data, and no game deals it yet (ADR 0073). Seven cards are implemented: `W017_StaffPole`, `W021_DredgingRights`, `W054_ArtisansLunch`, `W061_Brushwood`, `W066_CiderCellar`, `W112_EarlyHarvest` and `W118_Cidery`. The other 113 have `implemented: false`.
+The W deck of Irrigation (`W015`–`W134`, 120 minor improvements) is registered with its printed data, and no game deals it yet (ADR 0073). 37 cards are implemented: `W017_StaffPole`, `W021_DredgingRights`, `W025_GraftingKnife`, `W026_Ditch`, `W033_GraftingScion`, `W034_Floodplain`, `W039_MillwrightsTools`, `W041_RiverPebbles`, `W043_NaturalPhilosophy`, `W044_SpringBlossom`, `W054_ArtisansLunch`, `W057_SurveyorsChain`, `W059_WaterWheel`, `W060_BreedingStable`, `W061_Brushwood`, `W064_Rushes`, `W065_ManuredPit`, `W066_CiderCellar`, `W067_FloatingHarvest`, `W068_FieldHedge`, `W075_PruningShears`, `W078_ForcingJar`, `W082_DrainageGrate`, `W087_BerryBushes`, `W089_FertileSoil`, `W090_UpgradedStable`, `W093_SolidSubstitute`, `W100_GamblingDen`, `W101_SaucerOfMilk`, `W104_TreeCare`, `W108_BeatenPath`, `W111_CanalRealignment`, `W112_EarlyHarvest`, `W113_Moat`, `W116_PlumOrchard`, `W118_Cidery` and `W131_EelTraps`. The other 83 have `implemented: false`.
 
 ## 2. Accepted differences
 

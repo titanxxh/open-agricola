@@ -147,6 +147,7 @@ const baseInput = (): InteractionBarPresentationInput => ({
     pendingFenceEdgesLength: 0,
     pendingCanalEdgesLength: 0,
     maxCanalSelections: 0,
+    minCanalSelections: 1,
     pendingStableTilesLength: 0,
     maxStableSelections: 0,
     pendingSpecialStableSelected: false,

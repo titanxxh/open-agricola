@@ -1,9 +1,10 @@
 // @covers client/components/board/
 // @covers shared/irrigation/
 import { devices, expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test'
-import { canalsForLevel, mill, offerMills, ownMill } from '../server/__tests__/_helpers/irrigation-fixtures'
+import { canalsForLevel, mill, offerMills, ownMill, playFromHand } from '../server/__tests__/_helpers/irrigation-fixtures'
 import { createWorkSession, revealRoundSpaces } from '../server/__tests__/_helpers/session-fixtures'
-import { serializeState } from '../shared/session/serialization'
+import type { GameSession } from '../server/game/authoritative-session'
+import { serializeSessionSnapshot } from '../shared/session/serialization'
 import { addWorkerRef } from '../shared/domain/space'
 import type { GameState, SessionResponse } from '../shared/contract/types'
 import { browserRequestHeaders, BACKEND_URL } from './fixtures'
@@ -19,6 +20,7 @@ async function prepare(
   request: APIRequestContext,
   options: { playerCount: number; moor?: boolean },
   configure: (state: GameState) => void = oneCanal,
+  play: (session: GameSession) => void = () => {},
 ) {
   const setup = {
     playerCount: options.playerCount,
@@ -30,8 +32,9 @@ async function prepare(
   })).ok()).toBe(true)
   const fixture = createWorkSession({ seed: 73, options: { ...setup, enableIrrigation: true }, configure })
   try {
+    play(fixture)
     expect((await request.post(`${BACKEND_URL}/api/game/load`, { headers: browserRequestHeaders(),
-      data: { state: fixture.withCtx(() => serializeState(fixture.state, { actionHooks: fixture.actionHooks })) },
+      data: { state: fixture.withCtx(() => serializeSessionSnapshot(fixture.state, fixture)) },
     })).ok()).toBe(true)
   } finally { fixture.dispose() }
   await page.addInitScript(value => localStorage.setItem('open-agricola-locale-v2', value), 'en')
@@ -90,6 +93,43 @@ for (const moor of [false, true]) {
     await buildTwoCanals(page, testInfo)
   })
 }
+
+test('takes canals away and lays them again, each step with its own selection', async ({ page, request }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const card = 'W111_CanalRealignment'
+  await prepare(page, request, { playerCount: 2 }, state => {
+    state.players[0]!.minorHand = [card]
+    state.players[0]!.canals = ['H-1-4', 'H-1-3', 'H-1-2']
+    state.players[1]!.canals = ['H-1-4', 'H-1-3', 'H-1-2']
+  }, session => {
+    const { interaction } = playFromHand(session, card)
+    if (interaction.stateId === 'wait' && interaction.request.kind === 'choice') {
+      expect(session.resolveChoice(0, interaction.request.options.find(({ value }) => value !== '__skip__')!.value).ok).toBe(true)
+    }
+  })
+  const confirm = page.locator('.interaction-bar [data-choice-value="confirm"]')
+  await expect(confirm).toBeDisabled()
+  await expect(edge(page, 'V-0-4').locator('button')).toHaveCount(0)
+  await edge(page, 'H-1-3').locator('button').click()
+  await edge(page, 'H-1-2').locator('button').click()
+  await farm(page).screenshot({ path: testInfo.outputPath('irrigation-canals-remove.png') })
+  const removed = await sendAndRead(page, '/api/game/commit-selection', () => confirm.click())
+  expect(removed.ok, removed.error).toBe(true)
+
+  await expect(water(page, 'H-1-2')).toHaveCount(0)
+  await expect(water(page, 'H-1-4')).toHaveAttribute('data-water', 'canal')
+  await edge(page, 'V-0-4').locator('button').click()
+  await expect(confirm).toBeDisabled()
+  await edge(page, 'V-1-4').locator('button').click()
+  await expect(confirm).toBeEnabled()
+  await farm(page).screenshot({ path: testInfo.outputPath('irrigation-canals-replace.png') })
+  const laid = await sendAndRead(page, '/api/game/commit-selection', () => confirm.click())
+  expect(laid.ok, laid.error).toBe(true)
+  expect(laid.state.players[0]!.canals).toEqual(['H-1-4', 'V-0-4', 'V-1-4'])
+  await expect(water(page, 'V-1-4')).toHaveAttribute('data-water', 'canal')
+  await expect(water(page, 'H-1-3')).toHaveCount(0)
+  await farm(page).screenshot({ path: testInfo.outputPath('irrigation-canals-moved.png') })
+})
 
 test('shows every Irrigation space in a five-player game with Farmers of the Moor', async ({ page, request }, testInfo) => {
   await page.setViewportSize({ width: 1920, height: 1100 })

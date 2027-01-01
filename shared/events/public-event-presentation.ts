@@ -279,6 +279,13 @@ const messageForPublicEvent = (
       message: t(locale, 'ui.publicEvents.cardPledged', { card: cardName(locale, event.cardId) }),
     }
   }
+  if (event.type === 'card.revealed') {
+    return {
+      id: event.id,
+      kind: 'card',
+      message: t(locale, 'ui.publicEvents.cardRevealed', { card: cardName(locale, event.cardId) }),
+    }
+  }
   if (event.type === 'farm.fenceBuilt') {
     return {
       id: event.id,
@@ -406,6 +413,11 @@ const collectPublicEventHighlightTargets = (
     if (event.type === 'farm.canalsBuilt') {
       const playerId = event.targetPlayerId ?? event.actorPlayerId
       for (const edgeId of event.edges) pushFenceEdge(playerId, edgeId)
+      continue
+    }
+    if (event.type === 'farm.canalsRerouted') {
+      const playerId = event.targetPlayerId ?? event.actorPlayerId
+      for (const edgeId of event.placed.length > 0 ? event.placed : event.removed) pushFenceEdge(playerId, edgeId)
     }
   }
 

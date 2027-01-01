@@ -1,6 +1,7 @@
 import type {
-  ActionDefinition, ActionExecutionResult, ActionFlow, ActionMutationContext, FarmTilePosition, GameState, PlayerState,
+  ActionDefinition, ActionExecutionResult, ActionFlow, ActionMutationContext, FarmTilePosition, GameState, Mill, PlayerState,
 } from '../../contract/types'
+import { harvestRounds } from '../../contract/state-constants'
 import { getActionDefinition } from '../../actions/action-definition-lookup'
 import { hasCollectableResources } from '../../actions/effects/collect'
 import { deriveCanBeExecutedByFlow, initializeFlowDerivedCanBeExecutedByPlayer } from '../../actions/flow'
@@ -12,12 +13,14 @@ import { getUsableFarmyardTilePositions } from '../../domain/farmyard-usage'
 import { getMill, getMillLevel } from '../../domain/mills'
 import { coverActionSpace, registerActionSpaceCover, type ActionSpaceCover } from '../action-space-cover'
 import type { CardImpl } from '../registry'
+import { readCardExtraData } from './card-state'
 
 type MillGood = 'grain' | 'vegetable' | 'clay' | 'reed' | 'boar' | 'fruit' | 'cider' | 'canal'
 
 const FOOD_BY_LEVEL = [0, 1, 2, 2, 3]
 const POINTS_BY_LEVEL = [0, 0, 1, 1, 2]
 const LEVEL_OF_SPECIAL_GOOD = 3
+const EMPTIED_ROUND_KEY = 'emptiedInRound'
 
 const storedGoods = (player: PlayerState, cardId: string): Record<string, number> =>
   player.cardStates?.[cardId]?.counters ?? {}
@@ -25,15 +28,29 @@ const storedGoods = (player: PlayerState, cardId: string): Record<string, number
 const isLoaded = (player: PlayerState, cardId: string): boolean =>
   Object.values(storedGoods(player, cardId)).some(amount => amount > 0)
 
-const bonusFlow = (player: PlayerState, cardId: string, good: MillGood): Extract<ActionFlow, { type: 'leaf' }> | undefined => {
+const wasEmptiedThisHarvestCycle = (state: GameState, player: PlayerState, cardId: string): boolean => {
+  const emptied = readCardExtraData<number>(player, cardId, EMPTIED_ROUND_KEY)
+  return emptied !== undefined && !harvestRounds.some(round => round >= emptied && round < state.round)
+}
+
+const bonusFlow = (
+  state: GameState, player: PlayerState, cardId: string, good: MillGood,
+): Extract<ActionFlow, { type: 'leaf' }> | undefined => {
   const level = getMillLevel(player, cardId)
-  if (level === 0 || isLoaded(player, cardId)) return undefined
+  if (level === 0 || isLoaded(player, cardId) || wasEmptiedThisHarvestCycle(state, player, cardId)) return undefined
   return {
     type: 'leaf',
     actionId: 'store-on-card',
     sourceCard: cardId,
     params: { food: FOOD_BY_LEVEL[level], ...(level >= LEVEL_OF_SPECIAL_GOOD ? { [good]: 1 } : {}) },
   }
+}
+
+const goodOfMill = new Map<string, MillGood>()
+
+export const millBonusFlow = (state: GameState, player: PlayerState, cardId: string): ActionFlow | undefined => {
+  const good = goodOfMill.get(cardId)
+  return good && bonusFlow(state, player, cardId, good)
 }
 
 const openMillTiles = (player: PlayerState): FarmTilePosition[] =>
@@ -56,7 +73,7 @@ const registerPlacement = (cardId: string, good: MillGood, spaceId: string): Act
       kind: 'mill', mill: { cardId, row, col }, positions: [{ row, col }], sourceCardId: cardId,
     }, eventSink)]
     coverActionSpace(space, cardId)
-    const bonus = bonusFlow(player, cardId, good)
+    const bonus = bonusFlow(state, player, cardId, good)
     return bonus ? { type: 'flow', flow: bonus, farmOperations } : { type: 'ok', farmOperations }
   }
 
@@ -83,35 +100,43 @@ const registerPlacement = (cardId: string, good: MillGood, spaceId: string): Act
   return { type: 'leaf', actionId: id, sourceCard: cardId }
 }
 
-const loadedMills = (player: PlayerState): string[] =>
-  (player.mills ?? []).map(({ cardId }) => cardId).filter(cardId => isLoaded(player, cardId))
+export const getLoadedMills = (player: PlayerState): Mill[] =>
+  (player.mills ?? []).filter(({ cardId }) => isLoaded(player, cardId))
 
-const unloadFlow = (state: GameState, player: PlayerState): ActionFlow => {
-  const loads = loadedMills(player).map(cardId => ({ cardId, stored: storedGoods(player, cardId) }))
-  const canals = loads.filter(({ stored }) => (stored.canal ?? 0) > 0)
+const unloadSteps = (state: GameState, player: PlayerState, mills: readonly Mill[]): ActionFlow[] => {
+  const loads = mills.map(({ cardId }) => {
+    const { canal = 0, ...goods } = storedGoods(player, cardId)
+    return { cardId, canal, goods: Object.fromEntries(Object.entries(goods).filter(([, amount]) => amount > 0)) }
+  })
+  const canalMills = loads.filter(({ canal }) => canal > 0)
   const buildable = Math.min(
-    canals.length,
+    canalMills.length,
     countCanalsLeftInSupply(state.players),
-    getCanalEdgesInReach(player, canals.length).length,
+    getCanalEdgesInReach(player, canalMills.length).length,
   )
-  return {
-    type: 'seq',
-    children: [
-      ...loads.map(({ cardId, stored }): ActionFlow => ({
-        type: 'leaf',
-        actionId: 'take-from-card',
-        sourceCard: cardId,
-        params: Object.fromEntries(Object.entries(stored).filter(([key, amount]) => key !== 'canal' && amount > 0)),
-      })),
-      ...canals.flatMap(({ cardId }, index): ActionFlow[] => [
-        { type: 'leaf', actionId: 'special-effect', sourceCard: cardId, params: { kind: 'set-counter', key: 'canal', value: 0 } },
-        ...(index < buildable
-          ? [{ type: 'leaf' as const, actionId: 'build-canals', sourceCard: cardId, actionContext: { exactCost: { max: 1 } } }]
-          : []),
-      ]),
-    ],
-  }
+  return [
+    ...canalMills.map(({ cardId }): ActionFlow => ({
+      type: 'leaf', actionId: 'special-effect', sourceCard: cardId, params: { kind: 'set-counter', key: 'canal', value: 0 },
+    })),
+    ...loads.flatMap(({ cardId, goods }): ActionFlow[] => Object.keys(goods).length > 0
+      ? [{ type: 'leaf', actionId: 'take-from-card', sourceCard: cardId, params: goods, actionContext: { upToStored: true } }]
+      : []),
+    ...canalMills.slice(0, buildable).map(({ cardId }): ActionFlow => ({
+      type: 'leaf', actionId: 'build-canals', sourceCard: cardId, actionContext: { exactCost: { max: 1 } },
+    })),
+  ]
 }
+
+export const unloadMillsFlow = (state: GameState, player: PlayerState, mills: readonly Mill[]): ActionFlow => ({
+  type: 'seq',
+  children: [
+    ...mills.map(({ cardId }): ActionFlow => ({
+      type: 'leaf', actionId: 'special-effect', sourceCard: cardId,
+      params: { kind: 'set-extra-data', key: EMPTIED_ROUND_KEY, value: state.round },
+    })),
+    ...unloadSteps(state, player, mills),
+  ],
+})
 
 export const coveredSpaceRules = (
   spaceId: string,
@@ -147,13 +172,16 @@ export const millImpl = (
 ): CardImpl => {
   const placement = registerPlacement(cardId, good, spaceId)
   registerActionSpaceCover({ cardId, spaceId, ...cover })
+  goodOfMill.set(cardId, good)
   return {
     prerequisiteCheck: player => openMillTiles(player).length > 0,
     effect: {
       id: cardId,
       onBuy: () => placement,
-      onEndHarvestFieldPhase: (state, player) =>
-        loadedMills(player)[0] === cardId ? unloadFlow(state, player) : undefined,
+      onEndHarvestFieldPhase: (state, player) => {
+        const loaded = getLoadedMills(player)
+        return loaded[0]?.cardId === cardId ? { type: 'seq', children: unloadSteps(state, player, loaded) } : undefined
+      },
       computeBonusScore: (_state, player) => POINTS_BY_LEVEL[getMillLevel(player, cardId)] ?? 0,
     },
     listeners: [
@@ -165,8 +193,8 @@ export const millImpl = (
         phases: ['after'],
         mandatory: true,
         requiresNewPlacement: true,
-        handler: ({ ownerPlayer }) => {
-          const bonus = ownerPlayer && bonusFlow(ownerPlayer, cardId, good)
+        handler: ({ state, ownerPlayer }) => {
+          const bonus = ownerPlayer && bonusFlow(state, ownerPlayer, cardId, good)
           return bonus ? { sourceCard: cardId, flow: { ...bonus, targetPlayerId: ownerPlayer.id } } : undefined
         },
       },

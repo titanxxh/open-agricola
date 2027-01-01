@@ -1,5 +1,5 @@
 import { defineMinorCard } from '../card-source'
-import { MAX_FRUIT_TREE_WOOD } from '../../domain/fruit-trees'
+import { isFullGrown } from '../../domain/fruit-trees'
 import { gainLeaf } from '../helpers/pay-gain-node'
 import type { CardImpl } from '../registry'
 
@@ -10,7 +10,7 @@ const cardImpl = {
   effect: {
     id: CARD_ID,
     onBuy: (_state, player) => {
-      const grown = (player.fruitTrees ?? []).filter(tree => tree.wood >= MAX_FRUIT_TREE_WOOD).length
+      const grown = (player.fruitTrees ?? []).filter(tree => isFullGrown(player, tree)).length
       return grown > 0 ? gainLeaf(CARD_ID, { fruit: Math.min(grown, MAX_FRUIT) }) : undefined
     },
   },

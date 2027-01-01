@@ -45,6 +45,7 @@ const eventKeysByType: Record<string, readonly string[]> = {
   'farm.stableBuilt': ['stables', 'newlyUsedTiles', 'seasonalGrant'],
   'farm.fenceBuilt': ['fences', 'paymentId', 'newFenceEdges', 'newPastures', 'newlyUsedTiles', 'newlyEnclosedPastureTiles'],
   'farm.canalsBuilt': ['edges', 'paymentId'],
+  'farm.canalsRerouted': ['removed', 'placed'],
   'farm.fruitTreesChanged': ['change', 'trees', 'levels', 'paymentId'],
   'farm.fenceConsumed': ['count', 'reason'],
   'farm.animalMoved': ['animals', 'from', 'to', 'newlyPlacedOnFarmyard'],
@@ -76,7 +77,8 @@ const eventKeysByType: Record<string, readonly string[]> = {
   'card.returnedToBoard': ['playerId', 'cardId'],
   'card.pledged': ['playerId', 'cardId'],
   'card.destroyed': ['playerId', 'cardId', 'reason'],
-  'card.passed': ['fromPlayerId', 'toPlayerId', 'cardId'],
+  'card.passed': ['fromPlayerId', 'toPlayerId', 'cardId', 'intoPlay'],
+  'card.revealed': ['playerId', 'cardId', 'kept'],
   'futureMeeple.queued': ['playerId', 'cardId', 'entries', 'sourceSummary'],
   'futureMeeple.removed': ['playerId', 'cardId', 'rounds'],
   'futureMeeple.resolved': ['playerId', 'cardId', 'round', 'resources', 'roomType'],
@@ -362,12 +364,14 @@ const assertActionDetailEffects = (value: unknown): void => {
     'buildCanals',
     'plantFruitTrees',
     'growFruitTrees',
+    'removeCanals',
+    'moveCanals',
     'improvements',
     'minorImprovements',
     'startPlayer',
     'bakeBread',
   ], 'detailParts.effects')
-  for (const key of ['buildRoom', 'buildStables', 'growFamily', 'plow', 'sowGrain', 'sowVegetable', 'fencing', 'palisading', 'buildCanals', 'plantFruitTrees', 'growFruitTrees']) {
+  for (const key of ['buildRoom', 'buildStables', 'growFamily', 'plow', 'sowGrain', 'sowVegetable', 'fencing', 'palisading', 'buildCanals', 'plantFruitTrees', 'growFruitTrees', 'removeCanals', 'moveCanals']) {
     if (effects[key] !== undefined) assertFiniteNumberField(effects[key], `detailParts.effects.${key}`)
   }
   if (effects.startPlayer !== undefined && typeof effects.startPlayer !== 'boolean') {
@@ -543,6 +547,10 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
     case 'farm.canalsBuilt':
       assertOptionalStringField(event.paymentId, 'paymentId')
       assertStringArray(event.edges, 'edges')
+      return
+    case 'farm.canalsRerouted':
+      assertStringArray(event.removed, 'removed')
+      assertStringArray(event.placed, 'placed')
       return
     case 'farm.fruitTreesChanged':
       assertStringField(event.change, 'change')
@@ -735,6 +743,12 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
       assertStringField(event.fromPlayerId, 'fromPlayerId')
       assertStringField(event.toPlayerId, 'toPlayerId')
       assertStringField(event.cardId, 'cardId')
+      if (event.intoPlay !== undefined && event.intoPlay !== true) throw new Error('GameEvent intoPlay must be true when present')
+      return
+    case 'card.revealed':
+      assertStringField(event.playerId, 'playerId')
+      assertStringField(event.cardId, 'cardId')
+      if (typeof event.kept !== 'boolean') throw new Error('GameEvent kept must be a boolean')
       return
     case 'futureMeeple.queued':
       assertStringField(event.playerId, 'playerId')

@@ -69,6 +69,7 @@ const baseInput = (): InteractionBarPresentationInput => ({
     pendingFenceEdgesLength: 0,
     pendingCanalEdgesLength: 0,
     maxCanalSelections: 0,
+    minCanalSelections: 1,
     pendingStableTilesLength: 0,
     maxStableSelections: 0,
     pendingSpecialStableSelected: false,
@@ -245,6 +246,25 @@ describe('Interaction Bar Presentation', () => {
     }
     model = buildInteractionBarModel(input)
     expect(model.choice?.visibleOptions.find((entry) => entry.option.value === 'confirm')?.disabled).toBe(true)
+  })
+
+  it.each([
+    ['ui.interactionCanalSelect', 1],
+    ['ui.interactionCanalRemoveSelect', 1],
+    ['ui.interactionCanalReplaceSelect', 3],
+  ])('%s can be confirmed from %i canals on', (promptKey, minimum) => {
+    const input = baseInput()
+    input.pending.choice = {
+      promptKey, options: [{ value: 'confirm', labelKey: 'ui.interactionCanalConfirm' }], playerIndex: 0, spaceId: 'space',
+    }
+    input.farm.selecting.canals = true
+    input.farm.minCanalSelections = minimum
+    input.farm.maxCanalSelections = 3
+    const isDisabled = (selected: number) => {
+      input.farm.pendingCanalEdgesLength = selected
+      return buildInteractionBarModel(input).choice?.visibleOptions.find(({ option }) => option.value === 'confirm')?.disabled
+    }
+    expect([isDisabled(minimum - 1), isDisabled(minimum)]).toEqual([true, false])
   })
 
   it('covers farm selection enabled and disabled decisions in the model', () => {

@@ -1,6 +1,7 @@
 import { BASE_SOW_AMOUNT } from '../../../domain/sow-amount'
 import type { PlayerState } from '../../../contract/types'
 import { defineMinorCard } from '../../card-source'
+import { withCropsSownLikeVegetable } from '../../card-rule-contributions'
 import { getLogicalFields, mutateLogicalFields } from '../../helpers/card-field'
 
 const CARD_ID = 'CFL001_FarmCart'
@@ -19,7 +20,7 @@ const plantingSites = (player: PlayerState) => getLogicalFields(player).flatMap(
   if (!slot) return []
   return [{
     target: { fieldId: field.id, slot: slot.index },
-    tile: slot.tile, crop, sourceCard: field.sourceCard ?? CARD_ID, groupKey: field.groupKey,
+    tile: slot.tile, crops: withCropsSownLikeVegetable(player, [crop]), sourceCard: field.sourceCard ?? CARD_ID, groupKey: field.groupKey,
   }]
 })
 
@@ -39,13 +40,13 @@ export const CFL001_FarmCart = defineMinorCard({
     effect: {
       id: CARD_ID,
       onComputeSowableFields: player => plantingSites(player).map(site => ({
-        tile: site.tile, allowedCrops: [site.crop], sourceCard: site.sourceCard,
+        tile: site.tile, allowedCrops: site.crops, sourceCard: site.sourceCard,
         groupKey: site.groupKey, isField: true,
       })),
       onSowExtraField: (player, tile, crop, amount, state) => {
-        if (!state || player.resources[crop] < 1) return false
+        if (!state || (player.resources[crop] ?? 0) < 1) return false
         const site = plantingSites(player).find(site =>
-          site.tile.row === tile.row && site.tile.col === tile.col && site.crop === crop)
+          site.tile.row === tile.row && site.tile.col === tile.col && site.crops.some(allowed => allowed === crop))
         if (!site) return false
         const beforeSow = state.players.find(owner => owner.id === player.id)
         if (!beforeSow || layeredFieldCount(player) > layeredFieldCount(beforeSow)) return false

@@ -1,4 +1,5 @@
 import { defineOccupationCard } from '../card-source'
+import { isCrop } from '../../contract/field-crops'
 import { getPastureStableCount } from '../../domain/pasture'
 import type { AnimalZone } from '../../domain'
 import type { PlayerState } from '../../contract/types'
@@ -10,7 +11,7 @@ const cardImpl = {
   effect: {
   id: CARD_ID,
   modifySowAmount: ({ crop, target }) =>
-    (crop === 'grain' || crop === 'vegetable') && (target.kind !== 'extra' || target.isField)
+    isCrop(crop) && (target.kind !== 'extra' || target.isField)
       ? { delta: 1, optional: true }
       : undefined,
   onComputeAnimalZones: (player: PlayerState, zones: AnimalZone[], _state) => {
