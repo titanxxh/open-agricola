@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, it, describe } from 'vitest'
 import { assertRejectedUnchanged, assertRuleOutcome, assertUndoRestored, undoRuleSnapshot } from './_helpers/negative-rule-audit'
+import { assertContinueLocked } from './_helpers/session-assertions'
 import * as audit09Harvest from './_helpers/audit/ae-negative-09-harvest'
 
 describe('ae-negative-09-harvest', () => {
@@ -32,7 +33,7 @@ describe('ae-negative-09-harvest', () => {
   it('A065 N8 actual Sow undo restores before grant and one replay grain event', () => {
     const s = pellets(); const before = undoRuleSnapshot(s.getState()); sow(s, [{ row: 0, col: 2, crop: 'grain' }]); assertUndoRestored(before, s.undoAction()); const r = sow(s, [{ row: 0, col: 2, crop: 'grain' }]); save('A065-N8-replayed', r); assert.equal(r.state.players[0]!.resources.grain, 0); assert.equal(gainCount(r, BASKET), 1); assert.equal(r.state.players[0]!.fields.filter(f => f.stacks.length).length, 1)
   })
-  it('A065 N6b no empty field enters the designed Sow block and undo restores before a legal action', () => {
-    const s = pellets({ fields: fields('grain', 'grain', 'grain') }); const initial = s.getState(); assert.equal(initial.state.players[0]!.fields.length, 3); assert.ok(initial.state.players[0]!.fields.every(f => f.stacks.length > 0)); assert.deepEqual(initial.state.players[0]!.minorPlayed, [BASKET]); assert.deepEqual(initial.state.players[0]!.occupationPlayed, []); assert.deepEqual(initial.state.players[0]!.improvements, []); assert.equal(initial.state.players[0]!.resources.grain, 0); const before = undoRuleSnapshot(initial); const r = s.takeAction(0, 'grain-utilization'); save('A065-N6b-no-target', r); if (r.interaction.stateId === 'wait' && r.interaction.request.kind === 'engine-blocked') assert.deepEqual(r.interaction.allowedCommands, ['undoStep', 'undoAction']); const actual = { accepted: r.ok, grain: r.state.players[0]!.resources.grain, seedPelletsGrainGained: gainCount(r, BASKET), blockedSow: r.interaction.stateId === 'wait' && r.interaction.request.kind === 'engine-blocked' && r.interaction.request.actionId === 'sow' }; if (r.ok) assertUndoRestored(before, s.undoAction()); const retry = turn(s, 0, 'day-laborer'); resource(retry, 'food', 6); assert.equal(gainCount(retry, BASKET), 0); assert.deepEqual(actual, { accepted: true, grain: 1, seedPelletsGrainGained: 1, blockedSow: true })
+  it('A065 N6b no empty field closes continue before Sow and undo restores before a legal action', () => {
+    const s = pellets({ fields: fields('grain', 'grain', 'grain') }); const initial = s.getState(); assert.equal(initial.state.players[0]!.fields.length, 3); assert.ok(initial.state.players[0]!.fields.every(f => f.stacks.length > 0)); assert.deepEqual(initial.state.players[0]!.minorPlayed, [BASKET]); assert.deepEqual(initial.state.players[0]!.occupationPlayed, []); assert.deepEqual(initial.state.players[0]!.improvements, []); assert.equal(initial.state.players[0]!.resources.grain, 0); const before = undoRuleSnapshot(initial); const r = s.takeAction(0, 'grain-utilization'); save('A065-N6b-no-target', r); assertContinueLocked(s); const actual = { accepted: r.ok, grain: r.state.players[0]!.resources.grain, seedPelletsGrainGained: gainCount(r, BASKET) }; if (r.ok) assertUndoRestored(before, s.undoAction()); const retry = turn(s, 0, 'day-laborer'); resource(retry, 'food', 6); assert.equal(gainCount(retry, BASKET), 0); assert.deepEqual(actual, { accepted: true, grain: 1, seedPelletsGrainGained: 1 })
   })
 })

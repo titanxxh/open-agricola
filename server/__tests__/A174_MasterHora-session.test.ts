@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
+import { assertContinueLocked } from './_helpers/session-assertions'
 
 const CARD_ID = 'A174_MasterHora'
 
@@ -95,11 +96,7 @@ describe('A174 Master Hora', () => {
     expect(resp.state.players[0]!.resources.vegetable).toBe(1)
     expect(resp.state.players[0]!.occupationPlayed).not.toContain('A123_FrameBuilder')
 
-    resp = session.resolveChoice(0, 'continue')
-    expect(resp.interaction.stateId === 'wait' && resp.interaction.request.kind).toBe('engine-blocked')
-    expect(resp.state.players[0]!.occupationPlayed).not.toContain('A123_FrameBuilder')
-    resp = session.undoStep(0)
-    expect(resp.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
+    assertContinueLocked(session)
 
     resp = session.takeAnytimeAction(0, 'exchange')
     if (resp.interaction.stateId !== 'wait' || resp.interaction.request.kind !== 'choice') throw new Error('expected an exchange choice')
@@ -158,7 +155,8 @@ describe('A174 Master Hora', () => {
     let resp = session.takeAction(0, 'house-building-56')
     expect(resp.ok).toBe(true)
     resp = session.resolveChoice(0, findA174Option(resp)!.value)
-    expect(resp.interaction.request.kind).toBe('engine-blocked')
+    expect(resp.ok, resp.error).toBe(true)
+    assertContinueLocked(session)
     resp = session.undoAction(0)
     expect(resp.ok).toBe(true)
     expect(resp.state.players[0]!.resources.food).toBe(1)

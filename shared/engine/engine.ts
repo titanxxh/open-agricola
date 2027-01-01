@@ -46,7 +46,7 @@ import {
   setEngineBlockedPending,
   getNodeDescriptionPreview,
 } from './engine-utils'
-import { awaitsOnlyCommit, buildDeferredHostNode, canDeclineBranches, canStillStart, refreshPendingOptions, engineProceed } from './engine-proceed'
+import { awaitsOnlyCommit, buildDeferredHostNode, canDeclineBranches, canStillStart, outcomeOfContinue, refreshPendingOptions, engineProceed } from './engine-proceed'
 import { choiceContinuationAnchor, engineResolveChoice } from './engine-resolve'
 import { getCardEffect } from '../cards/card-effects'
 import { resolveChoiceSourceCard } from './nodes/interaction-helpers'
@@ -71,7 +71,7 @@ type EngineContext = {
   player: PlayerState
   space: ActionSpace
   continuationOwnerPlayerId?: string
-  reopensSatisfiedStep?: (nodeId: string) => boolean
+  canUseAnytimeAction?: () => boolean
   reportProtectedObservation?: (observation: ProtectedObservation) => void
   emitPrivateEvent?: ActionExecutionContext['emitPrivateEvent']
 }
@@ -521,9 +521,12 @@ export class Engine {
     return host instanceof ActionNode ? refreshPendingOptions(this._internals(), context, host) : undefined
   }
 
-  canStillStart(context: EngineContext, nodeId: string): boolean {
-    const node = this.tree.findNodeById(nodeId)
-    return node !== null && canStillStart(this._internals(), context, node)
+  canStillStart(context: EngineContext, host: EngineNode): boolean {
+    return canStillStart(this._internals(), context, host)
+  }
+
+  outcomeOfContinue(context: EngineContext, host: EngineNode): ReturnType<typeof outcomeOfContinue> {
+    return outcomeOfContinue(this._internals(), context, host)
   }
 
   peekNextUnresolvedNodeId(): string | null {

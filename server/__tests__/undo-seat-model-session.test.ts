@@ -12,7 +12,7 @@ import {
   startHarvestRoundEnd,
   type StageFlow,
 } from './_helpers/session-fixtures'
-import { assertUndoInvariants, observeUndo, undoAvailability, undoHistorySeats, waitingSeatOf } from './_helpers/session-assertions'
+import { assertContinueLocked, assertUndoInvariants, observeUndo, undoAvailability, undoHistorySeats, waitingSeatOf } from './_helpers/session-assertions'
 import '../../shared/cards/A/A092_AdoptiveParents'
 import '../../shared/cards/A/A116_WoodCutter'
 import '../../shared/cards/A/A117_WoodCarrier'
@@ -153,7 +153,7 @@ const giveFireplace = (session: GameSession, vegetable: number): void => {
   session.loadState(session.state)
 }
 
-const b138Session = () => track(createWorkSession({ seed: 2201, options: { playerCount: 3 }, configure: state => {
+const b138Session = (vegetable = 1) => track(createWorkSession({ seed: 2201, options: { playerCount: 3 }, configure: state => {
   state.round = 5
   state.currentPlayerIndex = 1
   state.players.forEach(player => {
@@ -165,7 +165,7 @@ const b138Session = () => track(createWorkSession({ seed: 2201, options: { playe
   const payer = state.players[1]!
   payer.improvements = [FIREPLACE]
   state.availableMajorImprovements = state.availableMajorImprovements.filter(id => id !== FIREPLACE)
-  payer.resources.vegetable = 1
+  payer.resources.vegetable = vegetable
   state.actionSpaces.find(space => space.id === 'forest')!.resources.wood = 5
 } }))
 
@@ -268,14 +268,12 @@ describe('undo seat model', () => {
       expect(response.state.players[0]!.resources).toMatchObject({ reed: 1, food: 5 })
     })
 
-    it('holds through a B138_ForestGuardian payment window, block and undo', () => {
-      const session = b138Session()
+    it.each([['window', 1], ['block', 0]] as const)('holds through a B138_ForestGuardian payment %s and undo', (kind, vegetable) => {
+      const session = b138Session(vegetable)
       const run = observeUndo(session)
       let response = run(() => session.takeAction(1, 'forest'))
-      expectWait(response, 1, 'choice')
-      expect(response.interaction.stateId === 'wait' && response.interaction.promptKey).toBe('ui.interactionBeforeAnytime')
-      response = run(() => session.resolveChoice(1, 'continue'))
-      expectWait(response, 1, 'engine-blocked')
+      expectWait(response, 1, kind === 'window' ? 'choice' : 'engine-blocked')
+      if (kind === 'window') assertContinueLocked(session)
       expect(undoCommands(response)).toEqual(['undoStep', 'undoAction'])
       response = run(() => session.undoAction())
       expect(response.interaction.stateId).toBe('idle')
@@ -468,21 +466,17 @@ describe('undo seat model', () => {
   })
 
   describe('blocked prompts', () => {
-    it('undoes a B138_ForestGuardian payment back to the payer action start from the window and the block', () => {
-      const session = b138Session()
+    it.each([['window', 1], ['block', 0]] as const)('undoes a B138_ForestGuardian payment back to the payer action start from the %s', (kind, vegetable) => {
+      const session = b138Session(vegetable)
       let response = session.takeAction(1, 'forest')
-      expectWait(response, 1, 'choice')
+      expectWait(response, 1, kind === 'window' ? 'choice' : 'engine-blocked')
       expect(undoCommands(response)).toEqual(['undoStep', 'undoAction'])
-      response = session.resolveChoice(1, 'continue')
-      expectWait(response, 1, 'engine-blocked')
 
       const restored = restoreMidway(session)
       const fromRestored = restored.undoAction()
       expect(fromRestored.interaction.stateId).toBe('idle')
       expect(fromRestored.state.currentPlayerIndex).toBe(1)
 
-      response = session.undoStep()
-      expectWait(response, 1, 'choice')
       response = session.undoStep()
       expect(response.interaction.stateId).toBe('idle')
       expect(response.state.actionSpaces.find(space => space.id === 'forest')!.takenBy ?? []).toEqual([])
@@ -498,9 +492,7 @@ describe('undo seat model', () => {
       expectWait(response, 0, 'choice')
       expect(undoCommands(response)).toEqual(['undoStep', 'undoAction'])
 
-      response = session.resolveChoice(0, 'continue')
-      expectWait(response, 0, 'engine-blocked')
-      expect(undoCommands(response)).toEqual(['undoStep', 'undoAction'])
+      assertContinueLocked(session)
       assertUndoInvariants(session, response)
 
       response = session.undoAction()

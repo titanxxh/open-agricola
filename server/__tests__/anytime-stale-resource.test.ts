@@ -6,7 +6,7 @@ import { takeMajorImprovementFromSupply } from '../../shared/cards/major/supply'
 import type { InitialStateOptions } from '../../shared/session/state-bootstrap'
 import type { GameSession, SessionResponse } from '../game/authoritative-session'
 import { createWorkSession, forkSession, revealRoundSpaces } from './_helpers/session-fixtures'
-import { assertRejectedUnchanged, getChoiceOptions } from './_helpers/session-assertions'
+import { assertContinueLocked, assertRejectedUnchanged, getChoiceOptions } from './_helpers/session-assertions'
 
 const moor: InitialStateOptions = { enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true }
 const KETTLE = 'B032_Kettle'
@@ -233,9 +233,8 @@ describe('farm prompts after an anytime action', () => {
       const { session, accept } = offer(useAllButOne)
       expect(session.takeAnytimeAction(0, `${WELL}-build`).ok).toBe(true)
       const restored = reload(session)
-      expect(getChoiceOptions(restored.resolveChoice(0, accept)).map(({ value }) => value)).toEqual(['continue'])
-      expect(request(restored.resolveChoice(0, 'continue')).kind).toBe('engine-blocked')
-      expect(restored.undoStep(0).ok).toBe(true)
+      expect(restored.resolveChoice(0, accept).ok).toBe(true)
+      assertContinueLocked(restored)
       expect(restored.undoStep(0).ok).toBe(true)
       expect(restored.resolveChoice(0, '__skip__').ok).toBe(true)
     })
