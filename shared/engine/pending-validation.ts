@@ -32,8 +32,9 @@ export const interactionRequestChoices = (request: InteractionRequest): ActionCh
 }
 
 export const isBlockedHostPending = (
-  pending: { request: { kind?: unknown }; syntheticKind?: unknown } | null | undefined,
-): boolean => pending?.request.kind === 'engine-blocked' || pending?.syntheticKind === 'before-action-anytime'
+  pending: { request: { kind?: unknown }; syntheticKind?: unknown; alreadySatisfied?: unknown } | null | undefined,
+): boolean => pending?.request.kind === 'engine-blocked' ||
+  (pending?.syntheticKind === 'before-action-anytime' && pending.alreadySatisfied !== true)
 
 export const pendingEnvelopeChoices = (
   envelope: PendingEnvelope | null,

@@ -38,14 +38,14 @@ it.each(['both', 'actor full', 'owner full', 'one food'])('farmland %s', mode =>
   expect(r.state.players.map(p => p.resources.food)).toEqual([mode === 'both' ? 12 : 10, mode === 'both' ? 0 : mode === 'one food' ? 1 : 2])
 })
 
-const winterDeal = (food: number, grain = 0, actorFood = 1) => {
+const winterDeal = (food: number, grain = 0, actorGoods = { food: 1, grain: 0 }) => {
   const session = createWorkSession({
     options: { playerCount: 3, enableThroughTheSeasons: true },
     configure: state => {
       state.round = 9
       state.throughTheSeasons = { startSeason: 'winter', currentSeason: 'winter' }
       const actor = state.players[0]!
-      actor.resources = { ...emptyResources, food: actorFood }
+      actor.resources = { ...emptyResources, ...actorGoods }
       actor.minorPlayed = ['G019_ScrapyardPlow']
       actor.minorHand = ['B068_Beanfield', 'A003_PaperKnife']
       state.players[1]!.occupationPlayed = [id]
@@ -62,7 +62,7 @@ const winterDeal = (food: number, grain = 0, actorFood = 1) => {
 }
 
 const acceptWinterDeal = (food: number, grain = 0, actorFood = 1) => {
-  const session = winterDeal(food, grain, actorFood)
+  const session = winterDeal(food, grain, { food: actorFood, grain: 0 })
   const paid = ok(resolveNonSkipChoice(session, session.getState()))
   expect(goodsOf(paid).food).toBe(actorFood - 1 + 2)
   expect(goodsOf(paid, 1).food).toBe(food - 2)
@@ -85,6 +85,55 @@ it.each(['decline', 'undo then decline'])('keeps the first field across a saved 
   expect(done.state.players[0]!.fields).toMatchObject([{ row: 0, col: 1 }])
   expect(done.state.players[1]!.fields).toHaveLength(0)
   expect(done.state.events.filter(event => event.type === 'farm.fieldPlowed')).toHaveLength(1)
+})
+
+it.each([
+  { withdraw: false, exchange: true },
+  { withdraw: true, exchange: false },
+])('returns the exchange decision to the actor after a decline (withdraw payment: $withdraw, exchange: $exchange)', ({ withdraw, exchange }) => {
+  const deal = winterDeal(3, 0, { food: 1, grain: 1 })
+  if (withdraw) {
+    const paid = ok(resolveNonSkipChoice(deal, deal.getState()))
+    expect(goodsOf(paid, 1).food).toBe(1)
+    ok(deal.undoStep())
+  }
+  const handoff = ok(resolveSkipChoice(deal, deal.getState()))
+  expect(handoff.interaction).toMatchObject({
+    playerIndex: 1, request: { kind: 'confirm-player-switch', fromPlayerIndex: 1, toPlayerIndex: 0 },
+  })
+  const restored = forkSession(deal)
+  onTestFinished(() => restored.dispose())
+  if (withdraw) {
+    const offer = ok(restored.undoStep())
+    expect(offer.interaction).toMatchObject({ playerIndex: 1, sourceCard: id })
+    ok(resolveSkipChoice(restored, offer))
+  }
+  const window = ok(confirmPlayerSwitch(restored))
+  expect(window.interaction).toMatchObject({ playerIndex: 0, promptKey: 'ui.interactionBeforeAnytime' })
+  expect(window.interaction.allowedCommands).not.toContain('undoStep')
+  expect(goodsOf(window)).toMatchObject({ food: 0, grain: 1 })
+  expect(goodsOf(window, 1).food).toBe(3)
+  const session = forkSession(restored)
+  onTestFinished(() => session.dispose())
+  expect(session.undoStep().ok).toBe(false)
+  expect(session.undoAction().ok).toBe(false)
+  if (exchange) {
+    expect(goodsOf(turnIntoFood(session, { grain: 1 })).food).toBe(1)
+    ok(session.undoStep())
+    const back = ok(session.undoStep())
+    expect(back.interaction).toMatchObject({ playerIndex: 0, promptKey: 'ui.interactionBeforeAnytime' })
+    expect(back.interaction.allowedCommands).not.toContain('undoStep')
+    expect(goodsOf(back)).toMatchObject({ food: 0, grain: 1 })
+    expect(goodsOf(turnIntoFood(session, { grain: 1 })).food).toBe(1)
+  }
+  let done = ok(session.resolveChoice(0, 'continue'))
+  if (exchange) {
+    expect(done.interaction).toMatchObject({ playerIndex: 0, request: { kind: 'farm-select' } })
+    done = ok(session.commitSelectionChoice(0, { tile: { row: 0, col: 2 } }))
+  }
+  expect(done.interaction).toMatchObject({ request: { kind: 'confirm-next-player' } })
+  expect(done.state.players.map(p => p.fields.length)).toEqual([exchange ? 2 : 1, 0, 0])
+  expect(goodsOf(done)).toMatchObject({ food: 0, grain: exchange ? 0 : 1 })
 })
 
 it.each([0, 2])('recovers a saved undo rejection with %i grain and publishes the restored offer', grain => {

@@ -369,7 +369,8 @@ const isBeforeAnytimeWindow = (node: EngineNode): boolean =>
   node.getPending()?.syntheticKind === 'before-action-anytime'
 
 const holdsRequiredPrompt = (node: EngineNode): boolean => {
-  if (node.getState() === 'resolved' || node.getPending() === null) return false
+  const pending = node.getPending()
+  if (node.getState() === 'resolved' || !pending || pending.alreadySatisfied) return false
   if (node instanceof ActionNode) return node.bodyStarted || isBeforeAnytimeWindow(node)
   return (node instanceof OrNode || node instanceof XorNode) && !canDeclineBranches(node)
 }
@@ -636,7 +637,7 @@ export class Engine {
     const hasNewObservation = (ownerId: string) =>
       options.protectedObservations?.some(observation => !observation.knownToPlayerIds?.includes(ownerId)) === true
     const nodes = unstartedMandatoryNodes(this.tree, (node) => {
-      if (awaitsOnlyCommit(this._internals(), node)) return false
+      if (node.getPending()?.alreadySatisfied || awaitsOnlyCommit(this._internals(), node)) return false
       if (options.activeHostIds?.has(continuationHostIdOf(node))) return true
       if (node instanceof ActionNode && (node.beforePhaseResolved || (node.actionSpaceUse && startedHosts?.has(node.id)))) return true
       return hasNewObservation(ownerOf(node))
@@ -811,7 +812,7 @@ export class Engine {
     }
   }
 
-  offerBeforeAnytimeWindow(nodeId: string): boolean {
+  offerBeforeAnytimeWindow(nodeId: string, alreadySatisfied?: true): boolean {
     const node = this.tree.findNodeById(nodeId)
     if (!node || node.beforeAnytimeAvailable === false || (node instanceof ActionNode && node.bodyStarted)) return false
     node.beforeAnytimeAvailable = false
@@ -822,6 +823,7 @@ export class Engine {
       choices: options,
       promptKey: 'ui.interactionBeforeAnytime',
       syntheticKind: 'before-action-anytime',
+      ...(alreadySatisfied ? { alreadySatisfied } : {}),
       ownerNodeId: null,
     })
     this._pendingNodeIdRef.value = node.id

@@ -1435,7 +1435,9 @@ export function engineProceed(
     })
     if (!doable) {
       if (node.mandatory === true && isStepSatisfied(int, node, executionContext, action)) {
-        const declined = node.beforeAnytimeAvailable === false || doabilityEventReadContext.transactionEvents.length === 0
+        const continuedWithoutNewEvents = doabilityEventReadContext.transactionEvents.length === 0 &&
+          int.events.currentAndHeldEvents().length > 0
+        const declined = node.beforeAnytimeAvailable === false || continuedWithoutNewEvents
         if (!declined && lacksOnlyPayment(int, executionContext, action) && context.canUseAnytimeAction?.()) {
           return { type: 'blocked', nodeId: node.id, actionId: replacedActionId, mandatory: true, alreadySatisfied: true }
         }
