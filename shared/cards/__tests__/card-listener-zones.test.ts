@@ -56,7 +56,7 @@ describe('action-only listeners', () => {
       state: makeState([player]), player, space, actionHooks: undefined,
       actionContext: { trueAction: nested }, trueAction: explicit,
     }
-    const costs = { ...base, actionId: 'fence', phase: 'computeCosts' as const }
+    const costs = { ...base, params: { newFenceEdges: ['H-0-0'] }, actionId: 'fence', phase: 'computeCosts' as const }
     const use = { ...base, actionId: space.id, phase: 'before' as const, actionSpaceUse: { newPlacement: true } }
     const hedgeKeeper = A088_HedgeKeeper_impl.listeners?.[0]
     const barterer = D119_WoodBarterer_impl.listeners?.[0]

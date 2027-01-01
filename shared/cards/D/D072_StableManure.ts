@@ -22,6 +22,7 @@ registerSelectionEffect(SELECTED_ROUND_EFFECT, ({ state }) => ({
   params: { kind: 'set-extra-data', key: 'selectedRound', value: state.round },
 }))
 registerHarvestCountModifier(CARD_ID, ({ state, player, field, logicalField }) => {
+  if (state.roundPhase !== 'field') return
   if (readCardExtraData<number>(player, CARD_ID, 'selectedRound') !== state.round) return
   const selected = readCardExtraData<string[]>(player, CARD_ID, 'selectedPositions') ?? []
   const selectedField = logicalField

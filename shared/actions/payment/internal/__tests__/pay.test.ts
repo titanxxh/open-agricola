@@ -43,7 +43,8 @@ import { createInitialPlayerStats } from '../../../../session/stats'
 const hedgeKeeperCost = (player: PlayerState, wood: number): ComplexCost => {
   player.occupationPlayed.push('A088_HedgeKeeper')
   const state = { players: [player] } as GameState
-  const { trades } = collectFarmChoiceCostAdjustments(new ActionHookRegistry(), state, player, 'fence', {})
+  const newFenceEdges = Array.from({ length: wood }, (_, i) => `H-${Math.floor(i / 5)}-${i % 5}`)
+  const { trades } = collectFarmChoiceCostAdjustments(new ActionHookRegistry(), state, player, 'fence', { newFenceEdges })
   return { fee: { wood }, trades }
 }
 

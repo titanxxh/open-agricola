@@ -26,11 +26,10 @@ it.each(['mixed', 'stone', 'hedge', 'forest'])('extension with %s', mode => {
   expect(accept?.descriptionPreview).toMatchObject({
     effectPreview: {
       kind: 'fencePlan',
-      woodDiscounts: expect.arrayContaining([
+      woodDiscounts: [
         { from: { stone: 1 }, wood: 2, max: 8 },
         { from: { stone: 1 }, wood: 1, max: 1 },
-        ...(mode === 'hedge' ? [{ wood: 3 }] : []),
-      ]),
+      ],
     },
   })
   r = resolveNonSkipChoice(session, r)

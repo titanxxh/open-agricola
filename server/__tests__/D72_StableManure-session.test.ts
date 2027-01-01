@@ -1,6 +1,6 @@
 import { type SessionResponse } from '../game/authoritative-session'
 import { setWorkersAtHome } from '../../shared/domain/player'
-import { resolveSkipChoice, resolveTriggerIfPresent } from './_helpers/trigger-select'
+import { resolveNonSkipChoice, resolveSkipChoice, resolveTriggerIfPresent } from './_helpers/trigger-select'
 
 import { describe, expect, it, afterEach } from 'vitest'
 import { GameSession } from '../game/authoritative-session'
@@ -20,6 +20,29 @@ import { assertRejectedUnchanged } from './_helpers/negative-rule-audit'
 import * as audit41Harvest from './_helpers/audit/ae-negative-41-harvest'
 
 describe('D072_StableManure session', () => {
+  it('does not double the private field phase from Wintercrafter and Bumper Crop', () => {
+    const { session } = setupHarvest(1)
+    const state = session.getState().state
+    const owner = state.players[0]!
+    owner.occupationPlayed = ['F096_Wintercrafter']
+    owner.minorHand = ['E025_BumperCrop']
+    state.availableMajorImprovements = []
+    owner.resources.food = 10
+    owner.fields[0]!.stacks[0]!.remaining = 5
+    owner.fields[2]!.stacks[0]!.remaining = 3
+    session.loadState(state)
+    chooseStableManureSelection(session)
+    const initialResponse = session.commitSelectionChoice(0, { positions: [{ row: 0, col: 0 }] })
+    const result = autoAdvanceRoundEnd(session, {
+      initialResponse,
+      onChoice: () => resolveNonSkipChoice(session, session.getState()),
+    })
+    const player = result.state.players[0]!
+    expect(player.minorPlayed).toContain('E025_BumperCrop')
+    expect(player.fields[0]!.stacks[0]!.remaining).toBe(2)
+    session.dispose()
+  })
+
   const chooseStableManureSelection = (session: GameSession) => {
     let resp = session.performRoundEnd()
     expect(resp.interaction.stateId).toBe('wait')
