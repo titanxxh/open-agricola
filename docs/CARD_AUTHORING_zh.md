@@ -363,6 +363,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 本次行动建了哪些围栏、新围住哪些格子 | `helpers/fence-events.ts`（`hasOrdinaryFenceBuiltEvent`、`countNewFenceEdges`、`getActionNewlyEnclosedPastureTiles`） | `CWM026_HedgeMaster` |
 | 本次行动建了哪些水渠、建造前后的农场 | `helpers/canal-events.ts`（`countCanalsBuilt`、`getActionCanalOperations`；`positions` 是新水渠旁的格子） | `W082_DrainageGrate`、`W059_WaterWheel` |
 | 种下或砍下哪些果树 | `helpers/fruit-tree-events.ts`（`getPlantedFruitTreeTiles`、`getCutFruitTrees`、`wasCutByCard`）。「4 级树」用 `shared/domain/fruit-trees.ts` 的 `isFullGrown(player, tree)` 判断，因为卡牌可以降低满级 | `W065_ManuredPit`、`W025_GraftingKnife`、`W075_PruningShears` |
+| 本次行动把多少水果换成了食物或苹果酒 | `helpers/fruit-exchange.ts` 的 `countFruitTurnedInto`；监听器同时写明 `bake-bread` 时，才统计当面包烤掉的水果 | `W102_FruitCores`、`W106_HandPress` |
 | 哪些农场格变成了已使用 | `events: ['farm.spacesUsed']` 配合 `helpers/farmyard-events.ts` 里的 `getActionNewlyUsedTiles` | `A040_PottersYard`、`CWM103_Raspberries` |
 | 整个工作阶段获得或支付的数量，包含打出此卡之前的部分 | `helpers/work-phase-tally.ts` 的 `workPhaseTallyListener` 和 `readWorkPhaseTally`（§4.20） | `A053_Claypipe`、`F117_WoodGatherers` |
 | 本 Turn 更早时建过什么 | `helpers/action-snapshot.ts` | `A074_StableTree` |
@@ -377,7 +378,7 @@ leaf helper 在 `shared/cards/helpers/pay-gain-node.ts`：
 | 玩家能否安置自己的动物 | `shared/domain/animal-zones.ts` 里的 `canAccommodateAllAnimals` 和 `computeAnimalZones` | `D036_BreedRegistry` |
 | 本次行动或整个事务的事件，以及是谁触发了反应 | `context.actionEvents`、`context.transactionEvents`、`context.eventQuery`；`context.triggerPlayer ?? context.player` | `D171_SeniorTeacher`、`A132_Publican` |
 | 玩家通过任意途径获得的货物 | `actions: ['collect', 'gain', 'receive', 'exchange', 'reap']`，`phases: ['after']`。除兑换外都产生 `resource.moved`（`hasResourceMovedToPlayer`），兑换只产生 `resource.exchanged`（`hasExchangeGained`）。核对的是收货人，不是行动者；`hasExchangeGained` 要自己传判断 `gainedTo` 的条件。`reap` 只覆盖额外田地阶段；收获时还要响应 `onAfterReap`，读取 `harvestReapSummary[player.id].resources` | `B021_HayloftBarn` |
-| 一次收割收走了什么 | `actions: ['reap']`：`immediatelyAfter` 按作物各运行一次，读取 `extraData.crop` 和 `amount`；`after` 整次运行一次，读取 `extraData.reapedCropAmounts`。后者用 `shared/actions/helpers/reap-listener.ts` 里的 `getReapedCropAmount` 读取。Irrigation 对局中，数量包含果树产出的 `fruit`，它没有单独的 `immediatelyAfter`。从田里取得的食物不是作物，记为 `fieldFood`，这里和 `harvestReapSummary[player.id]` 里都有。`countReapedGoods` 统计收割到的全部货物。作物的普通 `gain` 不是收割 | `B132_EstateMaster`、`G167_BargainingHarvester` |
+| 一次收割收走了什么 | `actions: ['reap']`：`immediatelyAfter` 按作物各运行一次，读取 `extraData.crop` 和 `amount`；`after` 整次运行一次，读取 `extraData.reapedCropAmounts`。后者用 `shared/actions/helpers/reap-listener.ts` 里的 `getReapedCropAmount` 读取。Irrigation 对局中，数量包含果树产出的 `fruit`，它没有单独的 `immediatelyAfter`；`getTreeFruit` 读取这一部分（`W074_PolePruner`）。从田里取得的食物不是作物，记为 `fieldFood`，这里和 `harvestReapSummary[player.id]` 里都有。`countReapedGoods` 统计收割到的全部货物。作物的普通 `gain` 不是收割 | `B132_EstateMaster`、`G167_BargainingHarvester` |
 | 别的玩家通过任何行动把一张卡交到某位玩家手里（打出时传牌、`pass-minor-card-to-left`、`H025_Dismissal` 这类卡） | `events: ['card.passed'], phases: ['after']`；在 `context.ownActionEvents ?? context.actionEvents` 中读取每个 `card.passed` 的 `fromPlayerId`、`toPlayerId` 和 `cardId`，一张卡一个事件 | `M093_FarmhandsQuarters` |
 | 已打出的卡移到左侧玩家面前 | `pass-minor-card-to-left` leaf，参数为 `params: { cardId, intoPlay: true }`。已得的分数留给交出它的玩家；新主人得到全新的卡牌状态，其中 `ENTERED_PLAY_ROUND_KEY` 记录轮次。`card.passed` 带有 `intoPlay`，等待卡牌进入手牌的卡会跳过它 | `W101_SaucerOfMilk` |
 

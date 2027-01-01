@@ -1,8 +1,27 @@
 import { defineMinorCard } from '../card-source'
+import { isFullGrown } from '../../domain/fruit-trees'
+import { getLogicalFields } from '../helpers/card-field'
+import { bonusVpLeaf } from '../helpers/pay-gain-node'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'W047_CropRotationPlan'
+
+const cardImpl = {
+  effect: {
+    id: CARD_ID,
+    onStartHarvest: (_state, player) => {
+      const grows = (crop: 'grain' | 'vegetable') => getLogicalFields(player).some(({ stacks }) => stacks.some(({ kind }) => kind === crop))
+      return (player.fruitTrees ?? []).some(tree => isFullGrown(player, tree)) && grows('grain') && grows('vegetable')
+        ? bonusVpLeaf(CARD_ID)
+        : undefined
+    },
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const W047_CropRotationPlan = defineMinorCard({
   meta: {
-    id: "W047_CropRotationPlan",
+    id: CARD_ID,
     name: "Crop Rotation Plan",
     deck: "W",
     number: 47,
@@ -11,6 +30,8 @@ export const W047_CropRotationPlan = defineMinorCard({
     cost: { food: 1 },
     extraVp: true,
     requiresIrrigation: true,
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const W047_CropRotationPlan_impl = W047_CropRotationPlan.impl

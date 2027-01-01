@@ -1,8 +1,21 @@
 import { defineMinorCard } from '../card-source'
+import { payGainFlow } from '../helpers/pay-gain-node'
+import type { CardImpl } from '../registry'
+
+const CARD_ID = 'W019_CiderTasting'
+
+const cardImpl = {
+  prerequisiteCheck: ({ fruitTrees = [] }) => fruitTrees.length >= 1,
+  effect: {
+    id: CARD_ID,
+    onWorkStart: () => payGainFlow({ cardId: CARD_ID, cost: { cider: 1 }, gain: { score: 1 } }),
+  },
+  reaches: [] as readonly string[],
+} satisfies CardImpl
 
 export const W019_CiderTasting = defineMinorCard({
   meta: {
-    id: "W019_CiderTasting",
+    id: CARD_ID,
     name: "Cider Tasting",
     deck: "W",
     number: 19,
@@ -12,6 +25,8 @@ export const W019_CiderTasting = defineMinorCard({
     extraVp: true,
     prerequisite: "1 Fruit Tree",
     requiresIrrigation: true,
-    implemented: false,
   },
+  impl: cardImpl,
 })
+
+export const W019_CiderTasting_impl = W019_CiderTasting.impl
