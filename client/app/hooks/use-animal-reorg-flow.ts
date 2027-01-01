@@ -297,38 +297,30 @@ export const buildFarmCardDisplayMap = (
   player: PlayerState | null | undefined,
   animalReorg: AnimalReorgState | null | undefined,
 ) => {
-  const map = new Map<string, CardAnimalDisplay>()
-  ;((player as PlayerWithCardAnimalZones | null | undefined)?.farmCardAnimalZones ?? [])
-    .forEach((zone) => {
-      if (zone.zoneType !== 'card' || !zone.farmPosition) return
-      if (player?.id && zone.animalOwnerPlayerId && zone.animalOwnerPlayerId !== player.id) return
-      const display: CardAnimalDisplay = {
-        animalType: zone.animalType ?? null,
-        animalCount: Math.max(0, zone.animalCount ?? 0),
-        capacity: zone.capacity,
-        zoneId: zone.id,
-        isReorgDraft: false,
-      }
-      if (zone.animalCounts) display.animalCounts = zone.animalCounts
-      if (zone.allowedAnimalType !== undefined) display.allowedAnimalType = zone.allowedAnimalType
-      if (zone.allowedAnimalTypes) display.allowedAnimalTypes = zone.allowedAnimalTypes
-      map.set(positionKey(zone.farmPosition), display)
-    })
-  animalReorg?.zones
-    .filter((zone) => zone.zoneType === 'card' && zone.farmPosition)
-    .forEach((zone) => {
-      if (player?.id && zone.animalOwnerPlayerId && zone.animalOwnerPlayerId !== player.id) return
-      map.set(positionKey(zone.farmPosition!), {
-        animalType: zone.animalType ?? null,
-        animalCount: Math.max(0, zone.animalCount ?? 0),
-        ...(zone.animalCounts ? { animalCounts: zone.animalCounts } : {}),
-        ...(zone.allowedAnimalType !== undefined ? { allowedAnimalType: zone.allowedAnimalType } : {}),
-        ...(zone.allowedAnimalTypes ? { allowedAnimalTypes: zone.allowedAnimalTypes } : {}),
-        capacity: zone.capacity,
-        zoneId: zone.id,
-        isReorgDraft: true,
-      })
-    })
+  const map = new Map<string, CardAnimalDisplay[]>()
+  const recorded = (player as PlayerWithCardAnimalZones | null | undefined)?.farmCardAnimalZones ?? []
+  const addZone = (zone: AnimalReorgState['zones'][number], isReorgDraft: boolean) => {
+    if (zone.zoneType !== 'card' || !zone.farmPosition) return
+    if (player?.id && zone.animalOwnerPlayerId && zone.animalOwnerPlayerId !== player.id) return
+    const key = positionKey(zone.farmPosition)
+    const displays = map.get(key) ?? []
+    const display: CardAnimalDisplay = {
+      animalType: zone.animalType ?? null,
+      animalCount: Math.max(0, zone.animalCount ?? 0),
+      animalCounts: zone.animalCounts,
+      allowedAnimalType: zone.allowedAnimalType,
+      allowedAnimalTypes: zone.allowedAnimalTypes,
+      capacity: zone.capacity,
+      zoneId: zone.id,
+      isReorgDraft,
+    }
+    const index = displays.findIndex(entry => entry.zoneId === zone.id)
+    if (index < 0) displays.push(display)
+    else displays[index] = display
+    map.set(key, displays)
+  }
+  recorded.forEach(zone => addZone(zone, false))
+  animalReorg?.zones.forEach(zone => addZone(zone, true))
   return map
 }
 

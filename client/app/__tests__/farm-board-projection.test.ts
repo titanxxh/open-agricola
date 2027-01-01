@@ -671,13 +671,13 @@ describe('buildFarmBoardProjection', () => {
       zoneId: 'card:CARD1',
       isReorgDraft: true,
     })
-    expect(projection.farmCardDisplayMap.get('2-1')).toMatchObject({
+    expect(projection.farmCardDisplayMap.get('2-1')).toMatchObject([{
       animalType: 'sheep',
       animalCount: 2,
       capacity: 3,
       zoneId: 'card:FARMCARD',
       isReorgDraft: true,
-    })
+    }])
     expect(projection.borrowedPlayedCardDisplays).toEqual([
       expect.objectContaining({
         cardId: 'O001_Test',

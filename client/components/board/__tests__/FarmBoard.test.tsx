@@ -796,13 +796,13 @@ describe('FarmBoard', () => {
           isReorgActive: true,
           reorgRemaining: { sheep: 0, boar: 0, cattle: 0, horse: 1 },
           farmCardDisplayMap: new Map([
-            ['0-0', {
+            ['0-0', [{
               zoneId: 'card:M034_HomeWood@0-0',
               capacity: 1,
               animalType: 'horse',
               animalCount: 1,
               isReorgDraft: true,
-            }],
+            }]],
           ]),
         })}
       />,
@@ -825,14 +825,14 @@ describe('FarmBoard', () => {
             { key: 'tile-1-2', type: 'tile', tileRow: 1, tileCol: 2 },
           ],
           farmCardDisplayMap: new Map([
-            ['1-2', {
+            ['1-2', [{
               zoneId: 'card:M035_HorseTrough@1-2',
               capacity: 2,
               animalType: 'horse',
               animalCount: 0,
               allowedAnimalType: 'horse',
               isReorgDraft: false,
-            }],
+            }]],
           ]),
         })}
       />,
@@ -859,14 +859,14 @@ describe('FarmBoard', () => {
           isReorgActive: true,
           reorgRemaining: { sheep: 1, boar: 1, cattle: 0, horse: 1 },
           farmCardDisplayMap: new Map([
-            ['0-0', {
+            ['0-0', [{
               zoneId: 'card:M034_HomeWood@0-0',
               capacity: 1,
               animalType: null,
               animalCount: 0,
               allowedAnimalTypes: ['boar', 'cattle', 'horse'],
               isReorgDraft: true,
-            }],
+            }]],
           ]),
         })}
       />,

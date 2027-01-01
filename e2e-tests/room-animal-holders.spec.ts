@@ -232,3 +232,39 @@ for (const [card, capacity] of [['E012_AnimalBedding', 2], ['C089_StableMaster',
     } finally { await observer.close() }
   })
 }
+
+test('Cow Bell and Sheep Herder can both hold animals on the same unused tile', async ({ page, request }, testInfo) => {
+  await joinClients([page], request)
+  const fixture = createWorkSession({ seed: 4242, configure(state) {
+    state.round = 14
+    const owner = state.players[0]!
+    owner.minorPlayed = ['F011_CowBell']
+    owner.occupationPlayed = ['H148_SheepHerder']
+    owner.roomTiles = [{ row: 0, col: 0 }, { row: 1, col: 0 }]
+    owner.houseAnimals = { '0-0': 'cattle' }
+    Object.assign(owner.resources, { cattle: 1, sheep: 0 })
+    state.actionSpaces.find(space => space.id === 'sheep-market')!.resources.sheep = 1
+  } })
+  try {
+    const loaded = await command(page, { type: 'loadGame', state: fixture.withCtx(() => serializeState(fixture.state, {})) })
+    expect(loaded.receipt.outcome.ok).toBe(true)
+  } finally { fixture.dispose() }
+  const tile = page.locator('[data-farm-tile-key="1-2"][data-farm-tile-player="p1"]')
+  const cow = tile.getByTestId('farm-card-reorg-card:F011_CowBell@1-2')
+  const sheep = tile.getByTestId('farm-card-reorg-card:H148_SheepHerder@1-2')
+  await expect(cow).toBeVisible()
+  await expect(sheep).toBeVisible()
+  await page.locator('[data-action-id="sheep-market"] button').first().click()
+  await expect(page.locator('.interaction-reorg-panel')).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('shared-tile.png') })
+  for (const [animal, zone] of [['Cattle', cow], ['Sheep', sheep]] as const) {
+    const source = page.locator('.pasture-control-row').filter({ hasText: animal }).locator('button:enabled').filter({ hasText: '-' })
+    await source.first().click()
+    await zone.getByRole('button', { name: '+', exact: true }).click()
+    await expect(zone.locator('div.pasture-count')).toHaveText('1/2')
+  }
+  await page.locator('.interaction-reorg-panel').getByRole('button', { name: 'Confirm', exact: true }).click()
+  await expect(page.locator('.interaction-reorg-panel')).toHaveCount(0)
+  await page.reload()
+  for (const zone of [cow, sheep]) await expect(zone.locator('div.pasture-count')).toHaveText('1/2')
+})
