@@ -331,7 +331,7 @@ const compactActionDetailParts = (
   }
 }
 
-type FutureMeepleActionKey = 'field' | 'stable' | 'forest' | 'moor'
+type FutureMeepleActionKey = 'field' | 'stable' | 'forest' | 'moor' | 'canal'
 
 const futureMeepleActionCount = (
   entry: GameState['futureMeeples'][number],
@@ -3426,14 +3426,16 @@ export class GameCore {
       }
       const actionContext = { ...entry.actionContext, trueAction: false }
       for (const action of [
-        { kind: 'field', actionId: 'plow' }, { kind: 'stable', actionId: 'stables' },
+        { kind: 'field', actionId: 'plow' }, { kind: 'stable', actionId: 'stables' }, { kind: 'canal', actionId: 'build-canals' },
       ] as const) {
         for (let count = 0; count < futureMeepleActionCount(entry, action.kind); count += 1) {
           flows.push({
             type: 'leaf', actionId: action.actionId, sourceCard: entry.cardId,
             targetPlayerId: player.id, optional: true,
-            actionContext: action.kind === 'stable'
-              ? { max: 1, exactCost: { max: 1 }, ...actionContext, futureMeepleId: entry.id } : actionContext,
+            actionContext: action.kind === 'field' ? actionContext : {
+              max: 1, exactCost: { max: 1 }, ...actionContext, futureMeepleId: entry.id,
+              ...(action.kind === 'canal' ? { minSelections: 1 } : {}),
+            },
           })
         }
       }

@@ -9,6 +9,9 @@ export type GuestGrantOptions = {
   where?: GuestPlacementScope
 }
 
+export const canUseGuestThisRound = (state: GameState): boolean =>
+  state.roundPhase === 'work' || (state.roundPhase === 'preparation' && state.workEndWindowRound !== state.round)
+
 export const grantGuestLeaf = (cardId: string, options: GuestGrantOptions = {}): ActionFlow => ({
   type: 'leaf',
   actionId: 'guest',

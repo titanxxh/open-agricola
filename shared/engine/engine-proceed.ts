@@ -508,6 +508,12 @@ const pendingEnvelopeChoices = (envelope: PendingEnvelope): ActionChoiceOption[]
 const isInactiveOptionalHost = (node: EngineNode): boolean =>
   node.optional === true && node.optionalActive === false
 
+const optionalFee = (node: EngineNode) => {
+  if (!(node instanceof SequenceNode) || !isInactiveOptionalHost(node)) return
+  const first = findActionNode(node)
+  if (first?.actionId === 'pay' || first?.actionId === 'return-to-space') return first
+}
+
 const nodeExecutionContext = (
   int: EngineInternals,
   context: EngineContext,
@@ -1046,6 +1052,12 @@ export const refreshPendingOptions = (
   host: EngineNode,
 ): ActionChoiceOption[] | undefined => {
   if (host instanceof OrNode || host instanceof XorNode) return branchOptions(int, context, host).options
+  const fee = optionalFee(host)
+  if (fee) {
+    const execution = nodeExecutionContext(int, context, fee)
+    const doable = canStartNode(int, { ...execution, ...currentEventReadContext(int) }, host)
+    return optionalActionOptions(int, host, fee, execution, doable)
+  }
   if (!(host instanceof ActionNode)) return undefined
   const pending = host.getPending()
   const action = pending?.pendingActionId ? int.registry.get(pending.pendingActionId) : undefined
@@ -1294,6 +1306,7 @@ export function engineProceed(
         const pending = interrupted?.getPending()
         const action = pending?.pendingActionId ? int.registry.get(pending.pendingActionId) : undefined
         if (pending && (interrupted instanceof OrNode || interrupted instanceof XorNode ||
+          optionalFee(interrupted) ||
           action?.projectInteractionRequest || action?.getBaseChoiceOptions)) {
           interrupted.setPending({ ...pending, refreshAfterAnytime: true })
         }

@@ -6,6 +6,7 @@ import type {
   GameState,
 } from '../../../contract/types'
 import type { EventSink } from '../../../contract/events'
+import { countCanalsLeftInSupply } from '../../../domain/canals'
 import { getCardFutureRoundFoodBonuses } from '../../../cards/card-rule-contributions'
 import { describeFutureSchedule, normalizeFutureSchedule } from '../../future-schedule'
 
@@ -110,13 +111,21 @@ export const resolveFutureMeepleRequests = (state: GameState, eventSink?: EventS
   state.futureMeeples = nextEntries
 }
 
+const canSchedule = (state: GameState, request?: FutureMeepleRequest) => {
+  const requests = request ? [...state.pendingFutureMeeples, request] : state.pendingFutureMeeples
+  const canals = requests.flatMap(item => normalizeFutureSchedule(state.round, item))
+    .reduce((sum, entry) => sum + (entry.resources.canal ?? 0), 0)
+  return canals === 0 || canals <= countCanalsLeftInSupply(state)
+}
+
 export const futureMeeplesAction: ActionDefinition = {
   id: 'future-meeples',
   nameKey: 'actions.future-meeples.name',
   descriptionKey: 'actions.future-meeples.description',
   roundAvailable: 1,
   gainPerRound: {},
-  canBeExecutedByPlayer: () => true,
+  canBeExecutedByPlayer: (state, _player, context) =>
+    canSchedule(state, context?.params?.__futureMeepleRequest as FutureMeepleRequest | undefined),
   previewEffect: ({ state, params }) => {
     const inline = params?.__futureMeepleRequest as FutureMeepleRequest | undefined
     const queued = params?.__queuedFutureMeepleRequest as FutureMeepleRequest | undefined
@@ -125,6 +134,7 @@ export const futureMeeplesAction: ActionDefinition = {
   },
   execute: ({ state, params, eventSink }) => {
     const inlineRequest = params?.__futureMeepleRequest as FutureMeepleRequest | undefined
+    if (!canSchedule(state, inlineRequest)) return { type: 'fail', errorKey: 'TOO_MANY_CANALS' }
     if (inlineRequest) {
       queueFutureMeeples(state, inlineRequest)
     }

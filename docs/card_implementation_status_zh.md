@@ -4,7 +4,7 @@
 
 > 本文是 [`card_implementation_status.md`](card_implementation_status.md) 的中文镜像；英文版是规范文档。
 
-> 更新于 2026-12-16。规则权威为出版社卡牌文字和印刷图标、官方裁定及已记录的维护者决定。参考实现仅作实现对照。
+> 更新于 2027-01-02。规则权威为出版社卡牌文字和印刷图标、官方裁定及已记录的维护者决定。参考实现仅作实现对照。
 
 > 本文只覆盖官方卡牌。Hook 归属由 `ALL_CARD_IMPLS` 派生，不在此镜像一份会漂移的副本；需要时直接查注册表。
 
@@ -16,7 +16,16 @@
 
 F/G/H 的 504 张卡（`F001`–`H168`）已全部实现，在所有发布中开放（ADR 0072），并进入修订版发牌池。与 classic 的映射和移植记录见 [#2315](https://github.com/titanxxh/open-agricola/issues/2315)。
 
-Irrigation 的 W 牌组（`W015`–`W134`，120 张次要发展卡）已按印刷内容登记，尚无对局发这些卡（ADR 0073）。已实现 106 张：`W015_FieldTrough`、`W016_OrchardSaw`、`W017_StaffPole`、`W018_FishingWeir`、`W019_CiderTasting`、`W020_CanalBlueprint`、`W021_DredgingRights`、`W022_VegetableCart`、`W023_HouseBrew`、`W025_GraftingKnife`、`W026_Ditch`、`W027_FruitBread`、`W028_OddBrew`、`W029_SeasonalFruit`、`W030_WaterYoke`、`W031_StoneBarge`、`W032_DriveBelt`、`W033_GraftingScion`、`W034_Floodplain`、`W035_MarshyPasture`、`W037_HayRack`、`W038_FruitSalad`、`W039_MillwrightsTools`、`W040_MillraceSluice`、`W041_RiverPebbles`、`W042_PrototypeSower`、`W043_NaturalPhilosophy`、`W044_SpringBlossom`、`W045_RiversideGranary`、`W046_HollowedLogs`、`W047_CropRotationPlan`、`W048_MonasteryOrchard`、`W049_KneadingBoard`、`W050_Sledgehammer`、`W051_FoundationTrench`、`W052_Drainage`、`W054_ArtisansLunch`、`W055_EmergencyOverflow`、`W056_MarketTollRights`、`W057_SurveyorsChain`、`W059_WaterWheel`、`W060_BreedingStable`、`W061_Brushwood`、`W062_CommonTimber`、`W064_Rushes`、`W065_ManuredPit`、`W066_CiderCellar`、`W067_FloatingHarvest`、`W068_FieldHedge`、`W069_WaterCaltrop`、`W070_MillExtension`、`W071_GrainChute`、`W072_HopperFloor`、`W073_DuckPool`、`W074_PolePruner`、`W075_PruningShears`、`W076_ConveyorChute`、`W077_AnchoringPegs`、`W078_ForcingJar`、`W080_FeastOven`、`W081_StumpPuller`、`W082_DrainageGrate`、`W085_FreshProduceStall`、`W086_MerchantsCrate`、`W087_BerryBushes`、`W089_FertileSoil`、`W090_UpgradedStable`、`W091_LiquidBribe`、`W092_LocalMarket`、`W093_SolidSubstitute`、`W094_Cornucopia`、`W095_BuildersRation`、`W096_LargeScaleHarvest`、`W097_HardwoodTrade`、`W099_SharedOasis`、`W100_GamblingDen`、`W101_SaucerOfMilk`、`W102_FruitCores`、`W103_MasterworkIrrigation`、`W104_TreeCare`、`W105_RiverTerraces`、`W106_HandPress`、`W107_SpringAwakening`、`W108_BeatenPath`、`W109_GuardSheep`、`W110_FruitStall`、`W111_CanalRealignment`、`W112_EarlyHarvest`、`W113_Moat`、`W114_FarmHands`、`W115_ReclaimedOrchard`、`W116_PlumOrchard`、`W117_ToolLoan`、`W118_Cidery`、`W119_FarmhandBunks`、`W120_WaterMeadows`、`W124_WattleFence`、`W126_SwineFattening`、`W127_MastersEndorsement`、`W128_IrrigationContract`、`W129_VillageWelfare`、`W130_AqueductConstruction`、`W131_EelTraps`、`W132_CiderJubilee`、`W133_RoadsideStand` 和 `W134_PavedCourtyard`。其余 14 张标记为 `implemented: false`。
+Irrigation 的 W 牌组含 120 张次要发展卡。
+`W015` 至 `W134` 已全部实现。
+常规发牌和抽牌仍不包含 W 牌组（ADR 0073）。
+
+本批按 [#2494](https://github.com/titanxxh/open-agricola/issues/2494) 的裁定实现了以下 14 张卡。
+
+- `W036_FellingAxe`、`W053_NightHarvest`、`W063_OrchardFence`
+- `W058_IrrigationPlan`、`W079_RiverPaling`
+- `W083_GuestCot`、`W084_VillageFair`、`W098_FamilyGathering`、`W122_HarvestFestival`、`W123_WatermillWheel`
+- `W024_ClayHeap`、`W088_ExpansionDitches`、`W121_NeighborlyBarter`、`W125_LoggingCanal`
 
 ## 2. 已接受差异
 

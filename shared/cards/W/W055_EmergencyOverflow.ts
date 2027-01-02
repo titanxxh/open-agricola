@@ -6,7 +6,7 @@ const CARD_ID = 'W055_EmergencyOverflow'
 
 const cardImpl = {
   prerequisiteCheck: (player, state) =>
-    countCanalsLeftInSupply(state?.players ?? []) > 0 && getCanalEdgesInReach(player, 1).length > 0,
+    (!state || countCanalsLeftInSupply(state) > 0) && getCanalEdgesInReach(player, 1).length > 0,
   effect: {
     id: CARD_ID,
     onBuy: () => ({ type: 'leaf', actionId: 'build-canals', sourceCard: CARD_ID, actionContext: { exactCost: { max: 1 } } }),

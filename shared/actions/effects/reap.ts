@@ -173,7 +173,7 @@ const harvestFruitTrees = (
   reapedCropAmounts.fruit = (reapedCropAmounts.fruit ?? 0) + fruit
   eventSink?.emit<'resource.moved'>({
     type: 'resource.moved', resources: { fruit }, from: { kind: 'supply' }, to: { kind: 'player', playerId: player.id },
-    reason: 'reap', trigger,
+    reason: 'reap', yieldSource: 'fruitTree', trigger,
   })
   return fruit
 }

@@ -9,6 +9,9 @@ export const REAL_RESOURCE_KEYS = [
   ...COLLECTABLE_RESOURCE_KEYS, 'horse', 'fuel', 'fruit', 'cider', 'begging',
 ] as const satisfies ReadonlyArray<keyof Resource>
 
+export const FUTURE_ACTION_KEYS = ['field', 'stable', 'fence', 'forest', 'moor', 'canal'] as const
+export type FutureActionKey = (typeof FUTURE_ACTION_KEYS)[number]
+
 export const PAYMENT_RESOURCE_KEYS = [
   ...REAL_RESOURCE_KEYS,
   'fence',

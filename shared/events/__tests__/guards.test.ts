@@ -17,6 +17,16 @@ describe('event guards', () => {
     visibility: 'public',
   } as const
 
+  it('accepts tree yield and older fruit gains without a yield source, but rejects unknown sources', () => {
+    const event = {
+      ...baseEvent, type: 'resource.moved', resources: { fruit: 1 }, reason: 'cardEffect',
+      from: { kind: 'card', cardId: 'W078_ForcingJar' }, to: { kind: 'player', playerId: 'p1' },
+    }
+    expect(() => assertKnownGameEventShape(event)).not.toThrow()
+    expect(() => assertKnownGameEventShape({ ...event, yieldSource: 'fruitTree' })).not.toThrow()
+    expect(() => assertKnownGameEventShape({ ...event, yieldSource: 'unknown' })).toThrow(/yieldSource/)
+  })
+
   it('only accepts a recall origin for one worker returning home', () => {
     const worker = { playerId: 'p1', workerId: '1' }
     const event = { ...baseEvent, type: 'worker.returned', workers: [worker], to: 'home', trigger: { recallFromSpaceId: 'forest' } }

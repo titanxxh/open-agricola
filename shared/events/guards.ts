@@ -1,6 +1,6 @@
 import { parseAnytimeTurnAffiliation } from '../contract/anytime-activation'
 import { readSeasonalGrant } from '../contract/seasonal-grant'
-import { PAYMENT_RESOURCE_KEYS, REAL_RESOURCE_KEYS, isPaymentResourceKey } from '../contract/resource-keys'
+import { FUTURE_ACTION_KEYS, PAYMENT_RESOURCE_KEYS, REAL_RESOURCE_KEYS, isPaymentResourceKey } from '../contract/resource-keys'
 import type { GameEvent } from '../contract/events'
 import { readCardInfoboxParts } from '../projections/card-infobox'
 import { seasonIds } from '../seasons/types'
@@ -29,7 +29,7 @@ const baseEventKeys = new Set([
 ])
 
 const eventKeysByType: Record<string, readonly string[]> = {
-  'resource.moved': ['resources', 'from', 'to', 'reason', 'seasonalGrant'],
+  'resource.moved': ['resources', 'from', 'to', 'reason', 'seasonalGrant', 'yieldSource'],
   'resource.exchanged': ['paid', 'gained', 'paidFrom', 'paidTo', 'gainedFrom', 'gainedTo', 'exchangeSource', 'times'],
   'resource.accumulated': ['resources', 'to', 'silent'],
   'resource.paid': ['paymentId', 'resources', 'to', 'paymentFor', 'paymentSources', 'bonusSources', 'bonusChoiceIndex', 'returnedCardId', 'seasonalAdjustments'],
@@ -105,11 +105,7 @@ const paymentResourceKeys = new Set<string>(PAYMENT_RESOURCE_KEYS)
 
 const futureMeepleResourceKeys = new Set([
   ...REAL_RESOURCE_KEYS,
-  'field',
-  'stable',
-  'fence',
-  'forest',
-  'moor',
+  ...FUTURE_ACTION_KEYS,
 ])
 
 const privatePayloadKeys = new Set([
@@ -436,6 +432,9 @@ const assertKnownEventDetails = (type: string, event: Record<string, unknown>): 
   switch (type) {
     case 'resource.moved':
       assertSeasonalGrant(event.seasonalGrant)
+      if (event.yieldSource !== undefined && event.yieldSource !== 'fruitTree') {
+        throw new Error('GameEvent yieldSource must be a fruit tree')
+      }
       assertResourceMap(event.resources, 'resources')
       assertResourceLocation(event.from, 'from')
       assertResourceLocation(event.to, 'to')

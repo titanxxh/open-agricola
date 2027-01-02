@@ -1,5 +1,5 @@
 import type { ActionDefinition, ActionSpace, GameState, PlayerState, Resource } from '../../contract/types'
-import type { EventSink, ResourceLocation } from '../../contract/events'
+import type { EventSink, ResourceLocation, ResourceMovedEvent } from '../../contract/events'
 import type { ReapTrigger } from '../helpers/reap-listener'
 import { readSeasonalGrant, type SeasonalGrant } from '../../contract/seasonal-grant'
 import { addCardResourceGained } from '../../cards/helpers/card-state'
@@ -43,6 +43,7 @@ const emitGainEvent = (
     actorPlayerId?: string
     payer?: { playerId: string; resources: Partial<Resource> }
     sourceLocation?: ResourceLocation
+    yieldSource?: ResourceMovedEvent['yieldSource']
     seasonalGrant?: SeasonalGrant
     trigger?: ReapTrigger
   } = {},
@@ -67,6 +68,7 @@ const emitGainEvent = (
     reason: sourceCard && !provenance.fromBoard ? 'cardEffect' : 'gain',
     ...(sourceActionId ? { sourceActionId } : {}),
     ...(sourceCard ? { sourceCardId: sourceCard } : {}),
+    ...(provenance.yieldSource ? { yieldSource: provenance.yieldSource } : {}),
     ...(seasonalGrant ? { seasonalGrant } : {}),
     ...(trigger ? { trigger } : {}),
   })
@@ -158,6 +160,7 @@ export const gainAction: ActionDefinition = {
           actorPlayerId: player.id,
           payer: payerId ? { playerId: payerId, resources: gained } : undefined,
           sourceLocation,
+          yieldSource: actionContext?.yieldSource === 'fruitTree' ? 'fruitTree' : undefined,
         },
       )
       if (fromBoard) {

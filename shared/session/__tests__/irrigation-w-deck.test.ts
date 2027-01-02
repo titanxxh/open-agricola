@@ -11,11 +11,11 @@ const wCards = allMinorImprovementCards.filter(card => card.deck === 'W')
 const wIds = new Set(wCards.map(card => card.id))
 
 describe('W deck of Irrigation', () => {
-  it('lists W015–W134 as Irrigation minors and marks exactly those without an impl as unimplemented', () => {
+  it('implements all W015–W134 Irrigation minors', () => {
     expect(wCards.map(card => card.number).sort((a, b) => a - b)).toEqual(Array.from({ length: 120 }, (_, index) => index + 15))
     expect(allOccupationCards.filter(card => card.deck === 'W')).toEqual([])
     expect(wCards.filter(card => !card.requiresIrrigation).map(card => card.id)).toEqual([])
-    expect(wCards.filter(card => (card.implemented === false) === (card.id in ALL_CARD_IMPLS)).map(card => card.id)).toEqual([])
+    expect(wCards.filter(card => card.implemented === false || !(card.id in ALL_CARD_IMPLS)).map(card => card.id)).toEqual([])
   })
 
   it.each<[string, InitialStateOptions]>([

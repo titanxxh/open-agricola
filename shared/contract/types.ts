@@ -1,3 +1,4 @@
+import type { FutureActionKey } from './resource-keys'
 import type { CardInfoboxPart } from './card-state'
 import type { FieldCrop } from './field-crops'
 import type { MoorCompletionFrame } from '../moor/completion-types'
@@ -41,13 +42,7 @@ export type PaymentResource = Resource & Record<SupplyTokenKey, number>
 export type CardProvidedPaymentResourceKey = `${string}:${string}`
 export type PaymentResourceKey = keyof PaymentResource | CardProvidedPaymentResourceKey
 export type PaymentResourceMap = Partial<Record<PaymentResourceKey, number>>
-export type FutureMeepleResourceMap = Partial<Resource> & {
-  field?: number
-  stable?: number
-  fence?: number
-  forest?: number
-  moor?: number
-}
+export type FutureMeepleResourceMap = Partial<Resource & Record<FutureActionKey, number>>
 
 export type PseudoResourceMap = {
   occupation?: number
@@ -887,7 +882,7 @@ export type ChoiceEffectPreview =
         round: number
         endRound?: number
         resources: Partial<Resource>
-        actions?: { kind: 'field' | 'stable' | 'fence' | 'forest' | 'moor'; amount: number; resourcesPaid?: Partial<Resource> }[]
+        actions?: { kind: FutureActionKey; amount: number; resourcesPaid?: Partial<Resource> }[]
         resourceCondition?: { kind: 'min-resource'; resource: keyof Resource; amount: number }
         roomType?: FutureMeepleRoomType
       }[]

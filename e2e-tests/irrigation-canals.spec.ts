@@ -94,6 +94,70 @@ for (const moor of [false, true]) {
   })
 }
 
+for (const [card, rounds] of [
+  ['W058_IrrigationPlan', [2, 3]],
+  ['W079_RiverPaling', [3, 5, 7]],
+] as const) {
+  test(`shows the reserved canals from ${card} on the right round spaces`, async ({ page, request }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 1400 })
+    const scheduledSpaces: string[] = []
+    await prepare(page, request, { playerCount: 2 }, state => {
+      for (const round of rounds) scheduledSpaces.push(state.roundActionOrder[round - 1]!)
+      const owner = state.players[0]!
+      owner.minorHand = [card, '__test_placeholder__']
+      owner.occupationPlayed = ['A090_PlowDriver', 'A091_ShiftingCultivator', 'A092_AdoptiveParents']
+      owner.resources.food = 3
+    }, session => {
+      const { interaction } = playFromHand(session, card)
+      if (card === 'W058_IrrigationPlan' && interaction.stateId === 'wait') {
+        const two = interaction.request.options?.find(option => option.effectPreview?.resourcesPaid?.food === 2)
+        expect(session.resolveChoice(0, two!.value).ok).toBe(true)
+      }
+    })
+    const board = page.locator('.action-board')
+    const marker = board.locator(`.future-effect-owner[data-owner-player="p1"] [data-source-card="${card}"] .res-icon-canal`)
+    await expect(marker).toHaveCount(rounds.length)
+    for (const space of scheduledSpaces) {
+      await expect(board.locator(`.turn-action-container [data-action-id="${space}"] .res-icon-canal`)).toBeVisible()
+    }
+    const menu = page.getByRole('button', { name: 'Menu', exact: true })
+    await menu.click()
+    await page.getByRole('checkbox', { name: 'Dev Mode' }).click()
+    await menu.click()
+    await expect(marker).toHaveCount(rounds.length)
+    for (const round of rounds) {
+      const slot = board.locator('.turn-action-container').filter({ has: page.locator('.turn-round').filter({ hasText: new RegExp(`^${round}$`) }) })
+      await expect(slot.locator(`[data-source-card="${card}"] .resource-inline-item`)).toHaveText('1')
+      await expect(slot.locator('.res-icon-canal')).toBeVisible()
+    }
+    await board.screenshot({ path: testInfo.outputPath(`${card}-schedule.png`) })
+    await marker.first().click()
+    const dialog = page.locator('.future-effects-list')
+    await expect(dialog).toContainText('Optional: Build 1 canal(s)')
+    await dialog.screenshot({ path: testInfo.outputPath(`${card}-details.png`) })
+  })
+}
+
+test('requires both canals after paying for Expansion Ditches on Vegetable Seeds', async ({ page, request }) => {
+  await prepare(page, request, { playerCount: 2 }, state => {
+    revealRoundSpaces(state, 'vegetable-seeds')
+    state.players[0]!.minorPlayed = ['W088_ExpansionDitches']
+    state.players[0]!.resources.food = 2
+  }, session => {
+    const { interaction } = session.takeAction(0, 'vegetable-seeds')
+    if (interaction.stateId !== 'wait') throw new Error('Expected an optional canal build')
+    const offer = interaction.request.options?.find(option => option.sourceCard === 'W088_ExpansionDitches')
+    expect(session.resolveChoice(0, offer!.value).ok).toBe(true)
+  })
+  const confirm = page.locator('.interaction-bar [data-choice-value="confirm"]')
+  await edge(page, 'H-1-4').locator('button').click()
+  await expect(confirm).toBeDisabled()
+  await edge(page, 'H-1-3').locator('button').click()
+  const built = await sendAndRead(page, '/api/game/commit-selection', () => confirm.click())
+  expect(built.ok, built.error).toBe(true)
+  expect(built.state.players[0]).toMatchObject({ canals: ['H-1-4', 'H-1-3'], resources: { food: 0, vegetable: 1 } })
+})
+
 test('takes canals away and lays them again, each step with its own selection', async ({ page, request }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   const card = 'W111_CanalRealignment'
