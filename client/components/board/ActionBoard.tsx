@@ -15,7 +15,7 @@ import { getPlayerDisplayName } from '../../utils/player-name'
 import { renderDescriptionPreview } from '../interaction/ActionDescription'
 import { ActionSpaceDescription } from './ActionSpaceDescription'
 import { ActionSpaceFace } from './ActionSpaceFace'
-import { isAcross, roundArt, seasonConditions, site } from './landscape/sites'
+import { isAcross, isTall, roundArt, seasonConditions, site } from './landscape/sites'
 import { BoardLandscape } from './landscape/BoardLandscape'
 import { actionBoardRailPositions, actionBoardRailWidth } from './action-board-rail'
 
@@ -398,13 +398,12 @@ const getBasePositions = (
   railWidth: number,
   baseActions: readonly ActionSpace[],
 ): Record<string, Pos> => ({
-  ...actionBoardRailPositions(baseActions),
-  ...shiftPositions(getBoardPositions(playerCount), railWidth),
+  ...actionBoardRailPositions(baseActions, getBoardOffset(playerCount)),
+  ...getBoardPositions(playerCount, railWidth),
 })
 
-const getBoardPositions = (playerCount: 2 | 3 | 4 | 5 | 6): Record<string, Pos> => {
-  const leftOffset = getBoardOffset(playerCount)
-  const shiftedCentral = shiftPositions(CENTRAL_ACTIONS, leftOffset)
+const getBoardPositions = (playerCount: 2 | 3 | 4 | 5 | 6, railWidth: number): Record<string, Pos> => {
+  const shiftedCentral = shiftPositions(CENTRAL_ACTIONS, getBoardOffset(playerCount) + railWidth)
   if (playerCount === 5) {
     return { ...EXPANSION_56_ACTIONS, ...shiftedCentral }
   }
@@ -981,7 +980,7 @@ export const ActionBoard = ({
           className={boardClassName}
           style={{ transform: `scale(${renderedScale})`, width: boardWidth, height: BOARD_H, '--action-board-rail': `${railWidth}px` } as React.CSSProperties}
         >
-          {railWidth > 0 ? <div className="action-board-rail" style={{ width: railWidth }} aria-hidden="true" /> : null}
+          {railWidth > 0 ? <div className="action-board-rail" style={{ left: getBoardOffset(playerCount), width: railWidth }} aria-hidden="true" /> : null}
           <BoardLandscape width={boardWidth} height={BOARD_H} rail={railWidth} count={playerCount} sites={sites} {...weather} />
           {renderLinkedActionMarkers()}
 
@@ -1006,7 +1005,7 @@ export const ActionBoard = ({
                   highlightedActionIds.has(space.id) && 'event-highlight',
                 ].filter(Boolean).join(' ')}
                 data-fishing={space.id === 'fishing' && season === 'winter' ? (weather.frozen ? 'frozen' : 'ice-hole') : undefined}
-                data-layout={isAcross(pos) ? 'across' : undefined}
+                data-layout={isAcross(pos) ? 'across' : isTall(pos) ? 'tall' : undefined}
                 data-action-id={space.id}
                 style={{ position: 'absolute', top: pos.top, left: pos.left, width: pos.width, height: pos.height }}
                 onMouseEnter={(e) => showTooltip(e, space)}

@@ -1,5 +1,6 @@
 import { cos, line, oval, randomSource, sin, type Brush, type Point } from './drawing'
-import type { MapPlan } from './sites'
+import { moorRiver } from './rivers'
+import { expansionBoards, isTall, type MapPlan } from './sites'
 
 type Section = { x: number; y: number; dx: number; dy: number; distance: number; width: number }
 
@@ -75,6 +76,13 @@ function footpath(c: Brush, points: Point[], snow: boolean, size: number) {
 export function paths(c: Brush, map: MapPlan, meadow: boolean) {
   const { count, rail, width } = map
   const lane = (points: Point[], k = 1) => footpath(c, points, map.season === 'winter', k)
+  const trail = (points: Point[], k = 1, crossing: [moor: number, irrigation: number] = [0, 0]) => {
+    const course = points.map(([x, y]): Point => [x < 0 ? x - rail : x, y])
+    const arrival = points.findIndex(([x]) => x >= 0)
+    const boards = expansionBoards(map).map(({ left, watered }): Point => [left + 898 - width, crossing[watered ? 1 : 0]])
+    if (arrival > 0) course.splice(arrival, 0, ...boards)
+    lane(course, k)
+  }
   if (!meadow) {
     lane([
       [56, 163],
@@ -210,7 +218,7 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
     )
   }
   if (count >= 5) {
-    lane([
+    trail([
       [-452, 299],
       [-393, 276],
       [-345, 275],
@@ -219,7 +227,7 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
       [-210, 268],
       [-208, 212],
     ])
-    lane(
+    trail(
       [
         [-273, 55],
         [-315, 107],
@@ -229,7 +237,7 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
       ],
       0.85,
     )
-    lane([
+    trail([
       [-439, 411],
       [-395, 420],
       [-350, 411],
@@ -238,7 +246,7 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
       [-155, 368],
       [-91, 337],
     ])
-    lane(
+    trail(
       [
         [-283, 349],
         [-288, 378],
@@ -246,7 +254,7 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
       ],
       0.72,
     )
-    lane(
+    trail(
       [
         [-178, 371],
         [-193, 425],
@@ -255,7 +263,7 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
       ],
       0.8,
     )
-    lane(
+    trail(
       [
         [-300, 723],
         [-249, 689],
@@ -265,7 +273,7 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
       ],
       0.79,
     )
-    lane(
+    trail(
       [
         [-240, 679],
         [-185, 670],
@@ -275,8 +283,9 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
         [74, 684],
       ],
       0.65,
+      [720, 722],
     )
-    lane(
+    trail(
       [
         [-90, 345],
         [-23, 384],
@@ -284,8 +293,9 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
         [77, 445],
       ],
       0.86,
+      [396, 415],
     )
-    lane(
+    trail(
       [
         [-81, 188],
         [-28, 154],
@@ -293,9 +303,10 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
         [65, 171],
       ],
       0.71,
+      [205, 243],
     )
-    if (count === 6 || rail)
-      lane([
+    if (count === 6)
+      trail([
         [-494, 532],
         [-466, 575],
         [-443, 618],
@@ -304,7 +315,7 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
         [-299, 721],
       ])
   } else if (count >= 3) {
-    lane(
+    trail(
       [
         [-135, 289],
         [-71, 252],
@@ -313,8 +324,9 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
         [57, 170],
       ],
       0.87,
+      [205, 243],
     )
-    lane(
+    trail(
       [
         [-98, 467],
         [-41, 408],
@@ -322,8 +334,9 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
         [69, 444],
       ],
       0.92,
+      [412, 470],
     )
-    lane(
+    trail(
       [
         [-81, 549],
         [-32, 583],
@@ -334,18 +347,23 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
       0.81,
     )
   }
-  if (rail) {
-    const west = 830 - width
+  for (const tower of map.sites.filter(isTall)) {
+    const door = tower.x + 830 - width
+    const walk: Point[] = count >= 5
+      ? [[door - 4, 690], [door - 34, 722]]
+      : [[door - 10, 662], [door - 52, 684], [door - 104, 668], [door - 130, 642]]
+    lane([[door, 590], [door, 636], ...walk], 0.86)
+  }
+  if (moorRiver(map)) {
     c.save()
-    c.translate(west, 0)
-    if (count !== 5)
-      lane([
-        [-30, 650],
-        [28, 618],
-        [72, 612],
-        [133, 604],
-        [202, 562],
-      ])
+    c.translate(-rail, 0)
+    lane([
+      [-30, 650],
+      [28, 618],
+      [72, 612],
+      [133, 604],
+      [202, 562],
+    ])
     lane(
       [
         [65, 105],
@@ -356,6 +374,25 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
       0.78,
     )
     c.restore()
+  } else if (count === 2 && rail) {
+    trail(
+      [
+        [-20, 236],
+        [17, 190],
+        [57, 170],
+      ],
+      0.78,
+      [187, 243],
+    )
+    trail(
+      [
+        [-20, 440],
+        [12, 399],
+        [69, 444],
+      ],
+      0.85,
+      [450, 470],
+    )
   }
 }
 

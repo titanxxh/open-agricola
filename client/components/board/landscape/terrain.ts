@@ -13,8 +13,9 @@ import {
 } from './drawing'
 import { fishingCove } from './fishing'
 import { paths, stream } from './paths'
+import { moorRiver, westernRivers } from './rivers'
 import { seasonGround } from './seasonal'
-import type { Landscape, MapPlan } from './sites'
+import { extensionEdge, type Landscape, type MapPlan } from './sites'
 
 type Random = () => number
 
@@ -165,7 +166,7 @@ function verge(c: Brush, x: number, y: number, width: number, rng: Random, snow:
 }
 
 export function terrain(c: Brush, map: MapPlan, style: Landscape, ground?: HTMLImageElement) {
-  const { width, height, count, rail } = map
+  const { width, height, count } = map
   const east = width - 830
   const rng = randomSource(519)
   const ink = style === 'ink'
@@ -183,6 +184,10 @@ export function terrain(c: Brush, map: MapPlan, style: Landscape, ground?: HTMLI
   c.save()
   c.translate(east, 0)
   paths(c, map, style === 'meadow')
+  c.restore()
+  for (const river of westernRivers(map)) stream(c, river.course, river.width, map, ink)
+  c.save()
+  c.translate(east, 0)
   if (style !== 'meadow') {
     if (!snow) {
       c.save()
@@ -241,32 +246,10 @@ export function terrain(c: Brush, map: MapPlan, style: Landscape, ground?: HTMLI
     fence(c, 665, 380, 5, 14, -2)
     fence(c, 365, 761, 6, 15, -1.5)
   }
+  c.restore()
+  c.save()
+  c.translate(extensionEdge(map), 0)
   if (count >= 5) {
-    stream(
-      c,
-      [
-        [-207, -20],
-        [-177, 35],
-        [-222, 96],
-        [-277, 162],
-        [-276, 206],
-        [-261, 239],
-        [-305, 285],
-        [-343, 322],
-        [-351, 365],
-        [-351, 411],
-        [-367, 468],
-        [-357, 540],
-        [-382, 602],
-        [-409, 641],
-        [-428, 703],
-        [-480, 750],
-        [-482, 822],
-      ],
-      29,
-      map,
-      ink,
-    )
     if (!ink) bridge(c, -305, 285, 63, 0.26)
     bridge(c, -351, 411, 60, -0.22)
     verge(c, -277, 595, 78, rng, snow)
@@ -281,28 +264,7 @@ export function terrain(c: Brush, map: MapPlan, style: Landscape, ground?: HTMLI
     verge(c, -414, 764, 68, rng, snow)
   }
   c.restore()
-  if (rail) {
-    if (count !== 5) {
-      stream(
-        c,
-        [
-          [-42, 303],
-          [37, 325],
-          [85, 390],
-          [42, 486],
-          [70, 549],
-          [72, 612],
-          [61, 670],
-          [100, 736],
-          [105, 834],
-        ],
-        51,
-        map,
-        ink,
-      )
-      bridge(c, 72, 612, 93, -0.12)
-    } else bridge(c, east - 409, 641, 64, 0.42)
-  }
+  if (moorRiver(map)) bridge(c, 72, 612, 93, -0.12)
 }
 
 export function orchard(c: Brush, x: number, y: number, radius: number, rng: Random) {

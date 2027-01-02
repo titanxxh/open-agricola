@@ -1,5 +1,6 @@
 import { fence, glow, line, oval, randomSource, type Brush } from './drawing'
-import { type MapPlan, railEnd, sceneCenter, type Site } from './sites'
+import { moorRiver } from './rivers'
+import { betweenSites, expansionBoards, extensionEdge, type MapPlan, sceneCenter, type Site } from './sites'
 import { seasonTree, type SeasonArt } from './seasonal'
 import { stampTile } from './atlas'
 import { paintGatheringSite } from './gathering'
@@ -236,11 +237,29 @@ function paintFarm(c: Brush, p: Site, art: ValleyArt) {
   c.restore()
 }
 
+type Plant = [Item, number, number, number]
+const moorland: Plant[] = [
+  ['pines', 104, 262, 62],
+  ['oak', 34, 292, 74],
+  ['poplar', 88, 344, 60],
+  ['reeds', 28, 384, 44],
+  ['pines', 30, 470, 70],
+  ['oak', 96, 486, 78],
+  ['reeds', 66, 528, 46],
+  ['pines', 108, 586, 62],
+  ['poplar', 30, 610, 64],
+  ['oak', 70, 664, 82],
+  ['hedge', 114, 682, 34],
+  ['pines', 24, 752, 72],
+  ['apple', 104, 772, 64],
+]
+
 export function paintValley(c: Brush, map: MapPlan, art: ValleyArt) {
   terrain(c, map, 'valley')
   const east = map.width - 830
   const rng = randomSource(2473)
-  const put = (key: Item, x: number, y: number, w: number) => stamp(c, art, key, east + x, y, w)
+  const west = extensionEdge(map)
+  const put = (key: Item, x: number, y: number, w: number) => stamp(c, art, key, (x < 0 ? west : east) + x, y, w)
   const grove = (x: number, y: number, w: number, n: number) => {
     const trees: Item[] = ['oak', 'pines', 'poplar', 'pines', 'oak', 'poplar', 'apple']
     for (let i = 0; i < n; i++) {
@@ -297,13 +316,15 @@ export function paintValley(c: Brush, map: MapPlan, art: ValleyArt) {
     grove(-46, 199, 29, 4)
     if (map.count === 3) grove(-80, 34, 105, 6)
   }
-  if (map.rail) {
-    const end = railEnd(map)
-    for (let i = 0; i < 15; i++) {
-      const dx = i % 2 ? 22 : 105
-      const size = 23 + rng() * 45
-      if (359 + i * 28 > end + 36) stamp(c, art, i % 3 ? 'reeds' : 'pines', dx, 359 + i * 28, size)
-    }
+  for (const { left, sites } of expansionBoards(map)) {
+    if (moorRiver(map)) {
+      for (let i = 0; i < 15; i++) {
+        const size = 23 + rng() * 45
+        stamp(c, art, i % 3 ? 'reeds' : 'pines', left + (i % 2 ? 22 : 105), 359 + i * 28, size)
+      }
+    } else
+      for (const [key, x, y, size] of moorland)
+        if (betweenSites(sites, y, size)) stamp(c, art, key, left + x, y, size)
   }
   for (let x = 8; x < map.width; x += 11 + rng() * 20) {
     stamp(c, art, rng() < 0.78 ? 'hedge' : 'roses', x, 10 + rng() * 9, 24 + rng() * 15)
@@ -313,8 +334,8 @@ export function paintValley(c: Brush, map: MapPlan, art: ValleyArt) {
     const x = rng() * map.width,
       y = rng() * map.height
     if (x > east + 655 || (x > east + 166 && x < east + 415 && y > 366)) continue
-    if (map.rail && x < map.rail && y > 296) continue
-    if (map.count >= 5 && x > east - 510 && x < east - 174 && y > 22) continue
+    if (x > west && x < east && y > 196) continue
+    if (map.count >= 5 && x > west - 510 && x < west - 174 && y > 22) continue
     if (map.sites.some((p) => Math.abs(p.x - x) < p.width / 2 && Math.abs(p.y - y) < p.height / 2)) continue
     if (art.winter && i % 4 !== 1) continue
     const key = i % 4 === 1 ? 'roses' : 'hedge'

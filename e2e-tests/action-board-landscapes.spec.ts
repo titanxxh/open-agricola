@@ -23,7 +23,7 @@ async function startTable(
   occupied.forEach((id, index) => {
     const player = state.players[index]
     const space = state.actionSpaces.find(item => item.id === id)!
-    space.takenBy = [{ playerId: player.id, workerId: player.workers[0].id }]
+    space.takenBy = [...space.takenBy, { playerId: player.id, workerId: player.workers[0].id }]
     space.resources = {}
   })
   for (const player of state.players) {
@@ -87,13 +87,14 @@ for (const n of [1, 2, 3, 4, 5, 6]) {
   })
 }
 
-for (const { label, occupied } of [
+for (const { label, occupied, moor = false } of [
   { label: 'rounds and construction', occupied: ['major-improvement', 'wish-children', 'cultivation', 'forest', 'fishing', 'farm-expansion'] },
   { label: 'lessons and trade', occupied: ['lessons', 'lessons-56-2f', 'lessons-56-variable', 'resource-market-56', 'resource-trade-6', 'day-laborer'] },
+  { label: 'the Infirmary', moor: true, occupied: Array<string>(6).fill('moor-infirmary') },
 ]) {
   test(`six player colors leave the action names and costs visible for ${label}`, async ({ page, request }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    const board = await startTable(page, request, 6, false, 14, false, occupied)
+    const board = await startTable(page, request, 6, moor, 14, false, occupied)
     const farmers = board.locator('.action-farmer')
     await expect(farmers).toHaveCount(6)
     for (const style of styles) {

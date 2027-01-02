@@ -8,8 +8,9 @@ import { inkActivity } from './ink-life'
 import { grazing, paddocks, paintStock, type Arrivals } from './stock'
 import { drift } from './seasonal'
 import { fishing } from './fishing'
+import { moorRiver } from './rivers'
 import { butterfly, livestock, ripples, stork } from './animals'
-import { sceneCenter, type Landscape, type MapPlan, type Rect, type Site } from './sites'
+import { extensionEdge, isTall, sceneCenter, type Landscape, type MapPlan, type Rect, type Site } from './sites'
 
 function animate(
   c: Brush,
@@ -32,7 +33,10 @@ function animate(
   const animal = paddocks[p.id]
   if (animal) grazing(c, animal, p.stock, t, style, map.season === 'winter', homesteads, arrival)
   else if (p.id === 'fishing') fishing(c, p.stock.food ?? 0, t, map, style, arrival)
-  else if (!location && (style !== 'ink' || !inkActivity(c, p.id, t, map.season === 'winter')))
+  else if (isTall(p)) {
+    smoke(c, 41, p.top + 12 - y, t)
+    at(c, -35, p.top + 482 - y, () => embers(c, t * 0.9, 5, 13, '#ffbc3a'))
+  } else if (!location && (style !== 'ink' || !inkActivity(c, p.id, t, map.season === 'winter')))
     activity(c, p, t, style, map.season === 'winter')
   c.restore()
 }
@@ -254,12 +258,15 @@ export function paintLife(
     smoke(c, 749, 379, seconds)
     at(c, 729, 549, () => wheat(c, seconds, false))
   }
+  c.restore()
+  c.save()
+  c.translate(extensionEdge(map), 0)
   if (!winter && map.count >= 5) {
     at(c, -221, 64, () => ripples(c, seconds, 10))
     at(c, -242, 226, () => ripples(c, seconds + 1.1, 13))
   }
   if (!winter && map.count === 6) at(c, -453, 721, () => ripples(c, seconds, 13))
-  if (!winter && map.rail && map.count !== 5) at(c, 901 - map.width, 543, () => ripples(c, seconds, 17))
   c.restore()
+  if (!winter && moorRiver(map)) at(c, 71, 543, () => ripples(c, seconds, 17))
   for (const p of still) c.clearRect(p.left - 1, p.top - 1, p.width + 2, p.height + 2)
 }

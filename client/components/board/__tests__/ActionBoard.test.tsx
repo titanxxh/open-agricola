@@ -386,7 +386,7 @@ describe('ActionBoard', () => {
     expect(takeAction).toHaveBeenCalledWith(expect.objectContaining({ id: 'custom-dynamic-space' }))
   })
 
-  it('places Farmers of the Moor action spaces on a rail at the left edge of the board', () => {
+  it('places the Farmers of the Moor board left of the main board', () => {
     vi.stubGlobal('ResizeObserver', class {
       observe() {}
       disconnect() {}
@@ -405,7 +405,7 @@ describe('ActionBoard', () => {
     expect(withMoor).toContain('class="action-board-rail"')
     expect(withMoor).toContain('width:966px')
     expect(withMoor).not.toContain('player-action-cards-row')
-    expectActionStyle(withMoor, 'moor-infirmary', ['top:18px', 'left:11px'])
+    expectActionStyle(withMoor, 'moor-infirmary', ['top:18px', 'left:11px', 'height:160px'])
     expectActionStyle(withMoor, 'moor-resource-market-12', ['top:196px', 'left:11px'])
     expectActionStyle(withMoor, 'farm-expansion', ['left:166px'])
 
@@ -416,19 +416,21 @@ describe('ActionBoard', () => {
   })
 
   it.each([
-    ['alone', [], { 'fruit-seeds': 'top:18px', irrigation: 'top:110px', 'fruit-utilization': 'top:252px', trenching: 'top:394px' }],
-    ['below the Moor spaces', ['moor-infirmary', 'moor-resource-market-12'],
-      { 'moor-infirmary': 'top:18px', 'moor-resource-market-12': 'top:196px', 'fruit-seeds': 'top:308px', irrigation: 'top:400px',
-        'fruit-utilization': 'top:542px', trenching: 'top:684px' }],
-  ] as const)('places the Irrigation spaces in the expansion rail %s', (_name, moorSpaces, tops) => {
-    const owner = createPlayer('p1', 'PlayerA', 'red')
+    ['one player', 1, [], 966, { 'fruit-seeds': ['top:133px', 'left:11px'], irrigation: ['top:280px', 'left:11px'],
+      'fruit-utilization': ['top:536px', 'left:11px'], 'farm-expansion': ['left:166px'] }],
+    ['three players', 3, ['grove'], 1136, { grove: ['left:54px'], irrigation: ['top:280px', 'left:181px'], 'farm-expansion': ['left:336px'] }],
+    ['five players', 5, ['copse-56', 'trenching'], 1326, { 'copse-56': ['left:256px'], irrigation: ['top:280px', 'left:371px'],
+      trenching: ['top:426px', 'left:371px'], 'fruit-utilization': ['top:536px', 'left:371px'], 'farm-expansion': ['left:526px'] }],
+    ['three players with the Moor board', 3, ['grove', 'moor-infirmary'], 1272, { grove: ['left:54px'],
+      'moor-infirmary': ['top:18px', 'left:181px', 'height:598px'], 'fruit-seeds': ['top:133px', 'left:317px'], 'farm-expansion': ['left:472px'] }],
+  ] as const)('places the Irrigation board between the extension and the main board for %s', (_name, playerCount, spaces, width, expected) => {
+    const players = Array.from({ length: playerCount }, (_, index) => createPlayer(`p${index + 1}`, `Player${index + 1}`, 'red'))
     const html = renderToStaticMarkup(<ActionBoard locale="en"
-      baseActions={['farm-expansion', ...moorSpaces, 'irrigation', 'trenching', 'fruit-seeds', 'fruit-utilization'].map(id => createAction(id, `actions.${id}.name`))}
-      roundSlots={[]} currentPlayer={owner} players={[owner]} futureMeeples={[]}
+      baseActions={['farm-expansion', ...spaces, 'irrigation', 'fruit-seeds', 'fruit-utilization'].map(id => createAction(id, `actions.${id}.name`))}
+      roundSlots={[]} currentPlayer={players[0]!} players={players} futureMeeples={[]}
       canTakeAction={() => true} takeAction={vi.fn()} currentRound={1} devMode={false} />)
-    expect(html).toContain('width:966px')
-    for (const [spaceId, top] of Object.entries(tops)) expectActionStyle(html, spaceId, [top, 'left:11px'])
-    expectActionStyle(html, 'farm-expansion', ['left:166px'])
+    expect(html).toContain(`width:${width}px`)
+    for (const [spaceId, styles] of Object.entries(expected)) expectActionStyle(html, spaceId, [...styles])
   })
 
   it('renders non-card dynamic resource market with resource icons', () => {
