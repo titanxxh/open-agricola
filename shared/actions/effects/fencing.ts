@@ -813,11 +813,11 @@ const hasAffordableFencePlan = (context: ActionExecutionContext): boolean => {
     (edge) => `${border.includes(edge)}|${edgeCost(edge)}`, policy)
   const unpayableKinds = new Set<string>()
   let fewestUnpayablePastures = Infinity
-  const isWanted: PastureLayoutFilter = ({ kind, newPastures, edgeCount }) =>
-    newPastures < fewestUnpayablePastures && edgeCount >= fewestSegments && isTotalPossible(edgeCount) && !unpayableKinds.has(kind)
+  const isWanted: PastureLayoutFilter = ({ kind, newlyEnclosed, edgeCount }) =>
+    newlyEnclosed < fewestUnpayablePastures && edgeCount >= fewestSegments && isTotalPossible(edgeCount) && !unpayableKinds.has(kind)
   const pricedByKind = !factors.has(undefined)
   const canBuildAny = (candidates: Iterable<PastureLayout>): boolean => {
-    for (const { kind, newPastures, edges } of candidates) {
+    for (const { kind, newlyEnclosed, edges } of candidates) {
       const plan = cheapestPlan(edges)
       if (!plan) continue
       const price = priceOf(plan)
@@ -825,7 +825,7 @@ const hasAffordableFencePlan = (context: ActionExecutionContext): boolean => {
         if (canBuild(plan)) return true
       } else if (pricedByKind) {
         unpayableKinds.add(kind)
-        if (factors.has('pasture') && !canAfford(price, 0)) fewestUnpayablePastures = newPastures
+        if (factors.has('pasture') && !canAfford(price, 0)) fewestUnpayablePastures = newlyEnclosed
       }
     }
     return false
@@ -833,7 +833,7 @@ const hasAffordableFencePlan = (context: ActionExecutionContext): boolean => {
 
   if (canBuildAny(layouts.withOnlyBorderFences(isWanted)) || canBuildAny(layouts.withOneNewPasture(isWanted))) return true
   const counts = [policy.newPastureBounds?.count, policy.newRegionBounds?.count, policy.pastureBounds?.newPastures]
-  if (fewestUnpayablePastures <= 2 || counts.some((bounds) => (bounds?.max ?? Infinity) <= 1)) return false
+  if ((!layouts.canDivide && fewestUnpayablePastures <= 2) || counts.some((bounds) => (bounds?.max ?? Infinity) <= 1)) return false
   if (policy.preserveAnimalTotals || policy.newPastureBounds?.totalSize || policy.newRegionBounds?.totalSize
     || policy.pastureBounds?.newPastureSize || (policy.pastureBounds?.changedPastures?.min ?? 0) > 1
     || counts.some((bounds) => (bounds?.min ?? 0) > 1)) {

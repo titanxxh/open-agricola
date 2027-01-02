@@ -302,7 +302,7 @@ describe('starting a fence action', () => {
     if (!startable) return
     const built = session.commitSelectionChoice(0, { edges: [...edges], palisadeEdges: [] })
     expect(built.ok, built.error).toBe(true)
-    expect(built.state.players[0]).toMatchObject({ resources: { wood: 0, food: 0 }, pastures: { length: 3 }, fenceSegments: { length: 6 } })
+    expect(built.state.players[0]).toMatchObject({ resources: { wood: 0, food: 4 }, pastures: { length: 3 }, fenceSegments: { length: 6 } })
   })
 
   it.each([[4, 2, true], [4, 1, false], [3, 2, false]])('with %i wood and %i food, prices the two palisades around the last space as one new pasture', (wood, food, startable) => {
@@ -321,15 +321,33 @@ describe('starting a fence action', () => {
     expect(built.state.players[0]).toMatchObject({ resources: { wood: 0, food: 0 }, pastures: { length: 3 }, fenceSegments: { length: 22 } })
   })
 
-  it.each([0, 2])('without an open space, checks the food to divide a pasture even for free fences (%i food)', food => {
+  it.each([0, 2])('without an open space, divides a pasture for free fences without food (%i food)', food => {
     const session = setup([SCORCHED_EARTH], 5, (player) => {
       fencePastures(player, [[0, 0], [0, 1]])
       plowAllBut(player, [0, 0], [0, 1])
       player.resources.food = food
     })
     const fencePolicy = { segmentBounds: { total: { min: 1, max: 3 } }, costPolicy: { fence: { wood: 0 } } }
-    expect(session.getActionAvailability(0).fencing).toBe(food === 2)
-    expect(session.withCtx(() => canStartFencing(session.actionHooks, session.state, session.state.players[0]!, { fencePolicy }))).toBe(food === 2)
+    expect(session.getActionAvailability(0).fencing).toBe(true)
+    expect(session.withCtx(() => canStartFencing(session.actionHooks, session.state, session.state.players[0]!, { fencePolicy }))).toBe(true)
+  })
+
+  it.each([false, true])('finds a four-way split without food even if an extension is too expensive (size bound: %s)', bounded => {
+    const session = setup([SCORCHED_EARTH], 4, player => {
+      const square: Tile[] = [[0, 1], [0, 2], [1, 1], [1, 2]]
+      fencePastures(player, square)
+      plowAllBut(player, ...square, [0, 3], [1, 3])
+    })
+    const fencePolicy = {
+      segmentBounds: { fence: { min: 4, max: 4 } },
+      pastureBounds: bounded ? { newPastureSize: { max: 2 } } : undefined,
+    }
+    expect(session.withCtx(() => canStartFencing(session.actionHooks, session.state, session.state.players[0]!, { fencePolicy }))).toBe(true)
+    const { requestKey } = waiting(ok(session.takeAction(0, 'fencing')))
+    const selection = { edges: ['V-0-2', 'V-1-2', 'H-1-1', 'H-1-2'] }
+    expect(session.quoteFenceSelection(0, requestKey!, selection)).toMatchObject({ valid: true, affordable: true, woodCost: 4 })
+    const built = ok(session.commitSelectionChoice(0, selection))
+    expect(built.state.players[0]).toMatchObject({ resources: { wood: 0, food: 0 }, pastures: { length: 4 } })
   })
 
   it.each([true, false])('G151 needs both a division and an extension to build four fences (extension available: %s)', canExtend => {

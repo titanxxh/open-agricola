@@ -2,6 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { CardImpl } from '../registry'
 import { readFenceActionPolicy } from '../../actions/effects/fencing'
 import { positionKey } from '../../domain/farm'
+import { newlyEnclosedPastures } from '../helpers/fence-events'
 import { computeFencedRegions } from '../../domain/farmyard'
 
 const CARD_ID = 'G031_ScorchedEarth'
@@ -17,12 +18,12 @@ const cardImpl = {
         if (policy.allowedNewRegionTiles.every(tile => terrain.has(positionKey(tile)))) return
       }
       const edges = new Set(player.fenceSegments.map(s => s.edge))
-      const before = computeFencedRegions(edges, player).filter(r => r.fenced).length
       for (const list of [params?.newFenceEdges, params?.newPalisadeEdges]) {
         if (Array.isArray(list)) for (const edge of list) edges.add(edge)
       }
-      const delta = computeFencedRegions(edges, player).filter(r => r.fenced).length - before
-      if (delta > 0) return { bonuses: [{ discount: { food: -2 * delta }, sources: [CARD_ID] }] }
+      const pastures = computeFencedRegions(edges, player).filter(region => region.fenced)
+      const created = newlyEnclosedPastures(player, pastures).length
+      if (created > 0) return { bonuses: [{ discount: { food: -2 * created }, sources: [CARD_ID] }] }
     },
   }],
 } satisfies CardImpl

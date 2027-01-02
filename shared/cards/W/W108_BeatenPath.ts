@@ -2,6 +2,7 @@ import { defineMinorCard } from '../card-source'
 import type { FarmTilePosition } from '../../contract/types'
 import type { CardListenerContext, CardListenerRegistration } from '../card-listeners'
 import { getActionFarmOperations } from '../helpers/farmyard-events'
+import { getActionNewlyEnclosedPastures } from '../helpers/fence-events'
 import { getLoadedMills, unloadMillsFlow } from '../helpers/mill'
 import type { CardImpl } from '../registry'
 
@@ -11,8 +12,9 @@ const isAdjacent = (tile: FarmTilePosition, other: FarmTilePosition) =>
   Math.abs(tile.row - other.row) + Math.abs(tile.col - other.col) === 1
 
 const newFieldAndPastureTiles = (context: CardListenerContext): FarmTilePosition[] =>
-  (getActionFarmOperations(context) ?? []).flatMap(({ kind, playerId, positions }) =>
-    playerId === context.player.id && (kind === 'plow' || kind === 'fence') ? positions : [])
+  context.actionId === 'fence' ? getActionNewlyEnclosedPastures(context).flat()
+    : (getActionFarmOperations(context) ?? []).flatMap(({ kind, playerId, positions }) =>
+      playerId === context.player.id && kind === 'plow' ? positions : [])
 
 const listener: CardListenerRegistration = {
   id: 'W108-beaten-path-after-field-or-pasture',

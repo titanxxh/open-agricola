@@ -36,8 +36,8 @@ shared/domain/
 - 围栏校验只裁定本次选择新围出或改变形状的区域。此前已围合且格子不变的区域保持原身份：牧场仍是牧场；已围但不是牧场的格子（卡牌围住的地形，或之后放在其中的田）不再做占用检查，不计入新区域或新牧场的限制，校验也不会把它升级为牧场，升级由围住它的卡牌完成。
 - 每根新增栅栏或木栅墙都须位于建后围区的边界上。`getPhysicalEnclosingEdges()` 包含与天然边界重合的边。玩家可以在这些边上建实体栅栏。隔栏必须完整分割围区。若行动限定位置，所有新边都须符合限制。
 - 系统从需要实体栅栏的旧围区出发。`keepConnectedPositions()` 沿共边查找所有新增围区格。每个新增格都须可达。若没有此类旧围区，新增格须连成一组。`allowDisconnected` 只豁免共边要求。含封锁格或地形的原围区仍可供相邻扩建。见 [ADR 0074](../adr/0074-fence-boundaries-and-adjacency.md)。
-- 拆栏后，旧牧场列表可能仍在。`pasture-layouts.ts` 根据剩余栅栏和天然边界确定旧围区。`withOnlyBorderFences()` 查找沿天然边界的补建方案。`withOneNewPasture()` 查找扩建和分割方案。`withSeveralNewPastures()` 对同一片格子和隔栏数保留牧场最少的分法。若动物容量、数量或面积限制能区分不同分法，`withAllPartitions()` 也会尝试其他分法。
-- `canStartFencing` 查找一种合法且付得起的围法。木栅墙更贵，且各外缘位置的校验规则相同。因此只试允许的最少木栅墙数。同一 `kind` 的新增牧场数和各价类边数相同。系统会跳过付不起的价格和牧场附加费。几何或容量校验失败只排除当前围法。见 `shared/domain/__tests__/pasture-layouts.test.ts` 和 `server/__tests__/fence-admission-session.test.ts`。
+- 拆栏后，旧牧场列表可能仍在。`pasture-layouts.ts` 根据剩余栅栏和天然边界确定旧围区。`withOnlyBorderFences()` 查找沿天然边界的补建方案。`withOneNewPasture()` 查找扩建和分割方案。`withSeveralNewPastures()` 分别枚举旧围区和新围土地上的隔栏数。每片区域按隔栏数保留牧场最少的分法。若动物容量、数量或面积限制能区分不同分法，`withAllPartitions()` 也会尝试其他分法。
+- `canStartFencing` 查找一种合法且付得起的围法。木栅墙更贵，且各外缘位置的校验规则相同。因此只试允许的最少木栅墙数。同一 `kind` 的牧场净增数、新围牧场数和各价类边数相同。分割旧牧场只增加净增数。牧场附加费只计新围牧场。系统会跳过付不起的价格和牧场附加费。几何或容量校验失败只排除当前围法。见 `shared/domain/__tests__/pasture-layouts.test.ts` 和 `server/__tests__/fence-admission-session.test.ts`。
 - 农场与行动格来源使用 source / type metadata：`FenceSegment.type/source`、`WorkerRef.synthetic`、`WorkerRef.guest`、`ActionSpace.blockedBy`、supply token helper、跨人数的行动格类别 helper、预留标记与附件。基础行动定义按 2–6 人过滤；5/6 人专属格单独建模。
 - Farmers of the Moor 地形（[ADR 0007](../adr/0007-farmers-of-the-moor-variant-runtime.md)）是 `farmTerrain.kind` 的公开顶层，被覆盖的地形在 `covered`。`planTerrainOperation()` 无写入地验证整份有序选择；坐标、重复项、层、占用或相邻限制中任一非法项都会在选择状态变化前拒绝整批。selection leaf 与特殊行动都通过 `farm-operations.ts` 提交准备好的操作。`farm.terrainChanged` 记录可见层和覆盖层的前后变化及新生成的田；未来地形 token 复用 `futureMeeples` 条目。围起地形的相邻计算是纯 helper；一次性的相邻规则使用 `adjacencyPolicy` / `allowedTiles` / `fencePolicy`。只支持可见层与单层覆盖。整批拒绝、层身份、嵌套收据、恢复与撤销见 `server/__tests__/terrain-operation-session.test.ts`。
 - Farmyard Extension 扩展共享几何；所有农场读取方都使用动态形状。

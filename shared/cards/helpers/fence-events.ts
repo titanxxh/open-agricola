@@ -1,5 +1,7 @@
 import type { CardListenerContext } from '../card-listeners'
 import { positionKey } from '../../domain/farmyard-geometry'
+import { computeFencedRegions } from '../../domain/farmyard-regions'
+import type { FarmOperationResult, FarmTilePosition, Pasture } from '../../contract/types'
 import type { FarmyardTileUsage } from '../../contract/events'
 import { getActionFarmOperations } from './farmyard-events'
 
@@ -44,4 +46,25 @@ export const getActionNewlyEnclosedPastureTiles = (context: CardListenerContext)
   return (context.actionEvents ?? []).flatMap(event =>
     'schemaVersion' in event && event.type === 'farm.fenceBuilt' && event.actorPlayerId === builder.id
       ? event.newlyEnclosedPastureTiles : [])
+}
+
+export const newlyEnclosedPastures = (before: FarmOperationResult['before'], after: Pick<Pasture, 'tiles'>[]) => {
+  const edges = new Set(before.fenceSegments.map(segment => segment.edge))
+  const previous = new Set(computeFencedRegions(edges, before).flatMap(region => region.fenced ? region.tiles.map(positionKey) : []))
+  return after.filter(({ tiles }) => tiles?.length && tiles.every(tile => !previous.has(positionKey(tile))))
+}
+
+export const getActionNewlyEnclosedPastures = (context: CardListenerContext): FarmTilePosition[][] => {
+  const operations = getActionFarmOperations(context)
+  if (operations !== undefined) return operations.flatMap(operation =>
+    operation.kind === 'fence' && operation.playerId === context.player.id
+      ? newlyEnclosedPastures(operation.before, operation.after.pastures).map(pasture => pasture.tiles)
+      : [])
+  return (context.actionEvents ?? []).flatMap(event => {
+    if (!('schemaVersion' in event) || event.type !== 'farm.fenceBuilt' || event.actorPlayerId !== context.player.id) return []
+    const isEnclosed = (tile: unknown): tile is FarmTilePosition =>
+      !!tile && typeof tile === 'object' && 'row' in tile && 'col' in tile &&
+      event.newlyEnclosedPastureTiles.some(({ row, col }) => row === tile.row && col === tile.col)
+    return (event.newPastures ?? []).flatMap(({ tiles }) => tiles?.length && tiles.every(isEnclosed) ? [tiles] : [])
+  })
 }
