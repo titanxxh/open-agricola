@@ -253,6 +253,20 @@ const moorland: Plant[] = [
   ['pines', 24, 752, 72],
   ['apple', 104, 772, 64],
 ]
+const ditchside: Plant[] = [
+  ['hedge', 24, 272, 30],
+  ['reeds', 34, 700, 32],
+  ['pines', 26, 772, 62],
+  ['reeds', 116, 778, 36],
+]
+const streamside: Plant[] = [
+  ['hedge', 24, 272, 30],
+  ['pines', 20, 460, 48],
+  ['reeds', 114, 496, 40],
+  ['reeds', 24, 530, 34],
+  ['pines', 26, 772, 62],
+  ['reeds', 116, 778, 36],
+]
 
 export function paintValley(c: Brush, map: MapPlan, art: ValleyArt) {
   terrain(c, map, 'valley')
@@ -316,14 +330,14 @@ export function paintValley(c: Brush, map: MapPlan, art: ValleyArt) {
     grove(-46, 199, 29, 4)
     if (map.count === 3) grove(-80, 34, 105, 6)
   }
-  for (const { left, sites } of expansionBoards(map)) {
+  for (const { left, sites, watered } of expansionBoards(map)) {
     if (moorRiver(map)) {
       for (let i = 0; i < 15; i++) {
         const size = 23 + rng() * 45
         stamp(c, art, i % 3 ? 'reeds' : 'pines', left + (i % 2 ? 22 : 105), 359 + i * 28, size)
       }
     } else
-      for (const [key, x, y, size] of moorland)
+      for (const [key, x, y, size] of watered ? (map.count < 5 ? streamside : ditchside) : moorland)
         if (betweenSites(sites, y, size)) stamp(c, art, key, left + x, y, size)
   }
   for (let x = 8; x < map.width; x += 11 + rng() * 20) {

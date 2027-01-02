@@ -1,5 +1,5 @@
 import { cos, line, oval, randomSource, sin, type Brush, type Point } from './drawing'
-import { moorRiver } from './rivers'
+import { moorRiver, swell, type Pool } from './rivers'
 import { expansionBoards, isTall, type MapPlan } from './sites'
 
 type Section = { x: number; y: number; dx: number; dy: number; distance: number; width: number }
@@ -396,15 +396,10 @@ export function paths(c: Brush, map: MapPlan, meadow: boolean) {
   }
 }
 
-export function stream(c: Brush, points: Point[], width: number, map: MapPlan, ink: boolean, pool?: Point) {
+export function stream(c: Brush, points: Point[], width: number, map: MapPlan, ink: boolean, pool?: Pool) {
   const random = randomSource(width * 131)
   const bed = course(points, width * 0.5, false, random)
-  if (pool) {
-    for (const section of bed) {
-      const distance = Math.hypot(section.x - pool[0], section.y - pool[1])
-      section.width *= 1 + 1.5 * Math.exp(-((distance / width) ** 2))
-    }
-  }
+  if (pool) for (const section of bed) section.width *= swell(pool, section.x, section.y)
   const winter = map.season === 'winter'
   wash(c, bed, 1.52, winter ? '#7095a747' : '#4164313b')
   wash(c, bed, 1.32, winter ? '#becdd2' : '#87754580')

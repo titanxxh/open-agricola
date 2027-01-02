@@ -75,7 +75,7 @@ export function mountLandscape(
 
   async function start() {
     const snow = plan.season === 'winter'
-    const [art, seasons, winter, sites, woods, places, meal, cultivation, infirmary] = await Promise.all([
+    const [art, seasons, winter, sites, woods, places, meal, cultivation, waterworks, infirmary] = await Promise.all([
       background(plan, style),
       plan.season ? image('landscapes/seasons.webp').catch(() => undefined) : undefined,
       snow ? image('landscapes/winter.webp').catch(() => undefined) : undefined,
@@ -90,6 +90,9 @@ export function mountLandscape(
       style === 'valley' && plan.sites.some(site => site.id === 'cultivation')
         ? image('landscapes/valley-cultivation.webp').catch(() => undefined)
         : undefined,
+      plan.sites.some(site => site.id === 'irrigation')
+        ? image(`landscapes/${style}-irrigation.webp`).catch(() => undefined)
+        : undefined,
       plan.sites.some(isTall)
         ? image(`landscapes/${style}-infirmary.webp`).catch(() => undefined)
         : undefined,
@@ -98,7 +101,7 @@ export function mountLandscape(
     const density = Math.min(2, Math.max(1.25, window.devicePixelRatio || 1))
     const surface = prepare(document.createElement('canvas'), plan, density)
     surface.imageSmoothingQuality = 'high'
-    art.paint(surface, { season: plan.season, seasons, winter, sites, woods, places, meal, cultivation, infirmary })
+    art.paint(surface, { season: plan.season, seasons, winter, sites, woods, places, meal, cultivation, waterworks, infirmary })
     dressBoard(surface, plan, style, seasons)
     fishingBank(surface, plan, style, seasons)
     homesteads = art.homesteads

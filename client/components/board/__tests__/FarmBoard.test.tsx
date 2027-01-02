@@ -1687,6 +1687,57 @@ describe('FarmBoard', () => {
     expect(tile.querySelector('.farm-mill')?.getAttribute('data-mill-level')).toBe('3')
     expect(tile.querySelector('.farm-mill-level')?.textContent).toBe('3')
     expect(tile.querySelector('.farm-mill-goods')?.textContent).toBe('21')
+    expect(tile.querySelector('.farm-mill')?.getAttribute('style')).toContain('/assets/irrigation/mills/W006.webp')
+  })
+
+  describe('the water on a farm', () => {
+    const renderFarm = (canals: string[] | undefined, viewOverrides: Partial<FarmBoardProps['view']> = {}) => {
+      const player = createPlayer('p1', 'Player 1', 'red')
+      player.canals = canals
+      const { farmCells, farmGridColumns, waterways } = buildFarmBoardProjection({
+        displayPlayer: player,
+        interaction: { stateId: 'idle', allowedCommands: [], anytimeActions: [] },
+        selectionInteraction: null,
+        farmInteraction: null,
+      })
+      const host = document.createElement('div')
+      host.innerHTML = renderToStaticMarkup(
+        <FarmBoard {...createFarmBoardProps(player, { farmCells, farmGridColumns, waterways, ...viewOverrides })} />,
+      )
+      const joints = [...host.querySelectorAll('.farm-canal-joint')].map(joint => ({
+        bank: joint.getAttribute('data-bank'),
+        open: Math.round(Number(/background-position-x:([\d.]+)%/.exec(joint.getAttribute('style') ?? '')?.[1]) * 15 / 100),
+      }))
+      return { columns: /grid-template-columns:([^;]+)/.exec(host.querySelector('.farm-grid')?.getAttribute('style') ?? '')?.[1], host, joints }
+    }
+
+    it('gives the river a column of double width and no farm without a river', () => {
+      const land = Array.from({ length: 5 }, () => 'var(--fence) var(--tile)').join(' ')
+      expect(renderFarm([]).columns).toBe(`${land} calc(var(--fence) * 2)`)
+      expect(renderFarm(undefined).columns).toBe(`${land} var(--fence)`)
+    })
+
+    it('joins the canals at their posts and leads them into the river', () => {
+      expect(renderFarm([]).joints).toEqual([])
+      expect(renderFarm(['H-1-4', 'H-1-3', 'V-1-3']).joints).toEqual([
+        { bank: null, open: 2 | 4 },
+        { bank: null, open: 2 | 8 },
+        { bank: 'left', open: 2 | 8 },
+        { bank: null, open: 1 },
+      ])
+    })
+
+    it('joins chosen canals only on the farm being edited', () => {
+      const pendingCanalSet = new Set(['H-1-4'])
+      expect(renderFarm([], { pendingCanalSet }).joints).toHaveLength(2)
+      expect(renderFarm([], { pendingCanalSet, isInteractive: false }).joints).toEqual([])
+    })
+
+    it('lets the picture of the river run on from row to row', () => {
+      const offsets = [...renderFarm([]).host.querySelectorAll('.farm-water[data-water="river"]')]
+        .map(river => /background-position-y:([^;]+)/.exec(river.getAttribute('style') ?? '')?.[1])
+      expect(offsets).toEqual([0, 1, 2].map(row => `calc((var(--tile) + var(--fence)) * ${-row})`))
+    })
   })
 
   it('offers only the spaces connected to a fruit tree while trees are planted', () => {

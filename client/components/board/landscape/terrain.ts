@@ -15,7 +15,7 @@ import { fishingCove } from './fishing'
 import { paths, stream } from './paths'
 import { moorRiver, westernRivers } from './rivers'
 import { seasonGround } from './seasonal'
-import { extensionEdge, type Landscape, type MapPlan } from './sites'
+import { expansionBoards, extensionEdge, type Landscape, type MapPlan } from './sites'
 
 type Random = () => number
 
@@ -185,7 +185,7 @@ export function terrain(c: Brush, map: MapPlan, style: Landscape, ground?: HTMLI
   c.translate(east, 0)
   paths(c, map, style === 'meadow')
   c.restore()
-  for (const river of westernRivers(map)) stream(c, river.course, river.width, map, ink)
+  for (const river of westernRivers(map)) stream(c, river.course, river.width, map, ink, river.pool)
   c.save()
   c.translate(east, 0)
   if (style !== 'meadow') {
@@ -214,7 +214,7 @@ export function terrain(c: Brush, map: MapPlan, style: Landscape, ground?: HTMLI
       33,
       map,
       ink,
-      [224, 452],
+      { at: [224, 452], reach: 33, growth: 1.5 },
     )
     scatterStones(c, [183, 440], 7)
     scatterStones(c, [255, 478], 6)
@@ -264,7 +264,13 @@ export function terrain(c: Brush, map: MapPlan, style: Landscape, ground?: HTMLI
     verge(c, -414, 764, 68, rng, snow)
   }
   c.restore()
-  if (moorRiver(map)) bridge(c, 72, 612, 93, -0.12)
+  for (const { left, watered } of expansionBoards(map)) {
+    if (watered && count < 5) bridge(c, left + 68, 470, 62, -0.08)
+    else if (watered) {
+      bridge(c, left + 116, 415, 36, -0.05)
+      bridge(c, left + 99, 721, 36, 0)
+    } else if (moorRiver(map)) bridge(c, left + 72, 612, 93, -0.12)
+  }
 }
 
 export function orchard(c: Brush, x: number, y: number, radius: number, rng: Random) {

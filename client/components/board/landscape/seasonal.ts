@@ -11,6 +11,7 @@ export type SeasonArt = GatheringArt & {
   places?: HTMLImageElement
   meal?: HTMLImageElement
   cultivation?: HTMLImageElement
+  waterworks?: HTMLImageElement
   infirmary?: HTMLImageElement
 }
 const foliage: Record<SeasonId, Record<string, number>> = {

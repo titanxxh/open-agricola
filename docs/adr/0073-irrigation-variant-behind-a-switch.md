@@ -45,7 +45,7 @@ The rules arrive in several pull requests. A game that has canals but no water r
 
 - Session tests run Irrigation games on main, alone and with Farmers of the Moor, while players cannot create one.
 - An Irrigation game still deals ordinary minor improvements, and cider draws them. Turning the switch on needs enough implemented W cards and their deal, or an owner decision to open the variant without them.
-- The new majors and the W cards have no printed face in the public assets and no entry in the card encyclopedia yet; the client draws them without an illustration. The rulebooks contradict each other on the two majors that are not mills. The printed cards decide, and all fourteen majors agree with them in cost, action, goods and points.
+- The new majors and the W cards have no entry in the card encyclopedia yet. Their pictures are made for this project; the public assets do not hold the printed faces. The rulebooks contradict each other on the two majors that are not mills. The printed cards decide, and all fourteen majors agree with them in cost, action, goods and points.
 - `Major_Irrigation_CommonMill` changes Day Laborer from a gain into a collection. Rules for "Day Laborer" that react to the gain must name the collection too, as the summer grain of Through the Seasons does.
 - The Workshop sandbox, the opening-facts analytics and their dashboards do not know Irrigation yet. They follow with the change that turns the switch on.
 

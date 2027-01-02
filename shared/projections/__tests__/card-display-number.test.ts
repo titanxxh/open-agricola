@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { irrigationMajorImprovementIds, irrigationMillIds } from '../../cards/major/supply'
 import { officialCardDeck, officialCardDisplayNumber } from '../card-display-number'
 
 describe('official card display numbers', () => {
@@ -27,6 +28,12 @@ describe('official card display numbers', () => {
     expect(officialCardDisplayNumber('Major_Moor_RidingStables')).toBe('M014')
   })
 
+  it('numbers the Irrigation majors and mills in the W deck as W001 to W014', () => {
+    expect([...irrigationMajorImprovementIds, ...irrigationMillIds].map(officialCardDisplayNumber))
+      .toEqual(Array.from({ length: 14 }, (_, index) => `W${String(index + 1).padStart(3, '0')}`))
+    expect(officialCardDisplayNumber('Major_Irrigation_PugMill')).toBe('W006')
+  })
+
   it('has no printed number for base major improvements, workshop cards or unknown ids', () => {
     expect(officialCardDisplayNumber('Major_Fireplace1')).toBeUndefined()
     expect(officialCardDisplayNumber('CUSTOM_FixtureHarvester')).toBeUndefined()
@@ -37,6 +44,7 @@ describe('official card display numbers', () => {
   it('reports the deck badge shown on the card face', () => {
     expect(officialCardDeck('C057_Crudite')).toBe('C')
     expect(officialCardDeck('Major_Moor_CeramicsStall')).toBe('M')
+    expect(officialCardDeck('Major_Irrigation_PugMill')).toBe('W')
     expect(officialCardDeck('Major_Well')).toBeUndefined()
     expect(officialCardDeck('CE203_Shepherd')).toBeUndefined()
   })
