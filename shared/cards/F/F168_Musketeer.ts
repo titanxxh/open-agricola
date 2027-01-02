@@ -52,7 +52,9 @@ registerAdHocAction({
   },
   resolveChoice: ({ state, params }, choice) => {
     const picked = readPicked(params)
-    return openSlots(state, picked).map(String).includes(choice)
+    const open = openSlots(state, picked).map(String)
+    if (!open.length) return { type: 'flow', flow: markLeaf([]) }
+    return open.includes(choice)
       ? { type: 'flow', flow: markLeaf([...picked, choice]) } : { type: 'fail', errorKey: 'log.actionFail' }
   },
 })

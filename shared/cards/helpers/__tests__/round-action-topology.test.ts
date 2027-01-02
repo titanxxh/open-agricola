@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createCardWorkerSpace } from '../../../domain/card-worker-space'
-import { createInitialState } from '../../../session/state-bootstrap'
+import { createInitialState, type InitialStateOptions } from '../../../session/state-bootstrap'
 import {
   getAdjacentBoardActionSpaceIds,
   getBoardActionSpaceBoard,
@@ -14,8 +14,8 @@ import {
   isRoundSpaceOccupied,
 } from '../round-action-topology'
 
-const stateFor = (round: number, occupiedIds: string[] = [], playerCount = 5) => {
-  const state = createInitialState(1, { playerCount })
+const stateFor = (round: number, occupiedIds: string[] = [], playerCount = 5, options: InitialStateOptions = {}) => {
+  const state = createInitialState(1, { playerCount, ...options })
   state.round = round
   for (const space of state.actionSpaces) {
     const slot = state.roundActionOrder.indexOf(space.id)
@@ -202,5 +202,89 @@ describe('revised board columns and adjacency', () => {
       expect(getAdjacentBoardActionSpaceIds(state, id)).toEqual([])
     }
     expect(getAdjacentBoardActionSpaceIds(state, 'fishing')).not.toContain('round-13')
+  })
+})
+
+describe('expansion boards between the extension and the main board', () => {
+  const moor = { enableFarmersOfTheMoor: true, allowIncompleteFarmersOfTheMoorMinorDeal: true }
+  const irrigation = { enableIrrigation: true }
+  const firstMainColumn = ['farm-expansion', 'meeting-place', 'grain-seeds', 'farmland', 'lessons', 'day-laborer']
+  const sorted = (ids: string[]) => [...ids].sort()
+  const besides = (state: ReturnType<typeof stateFor>, id: string) => {
+    const column = getBoardColumnSpaceIds(state, id)
+    return getAdjacentBoardActionSpaceIds(state, id).filter(other => !column.includes(other)).sort()
+  }
+
+  it.each([
+    { playerCount: 3, extension: ['grove', 'resource-market', 'hollow', 'lessons-3'] },
+    { playerCount: 4, extension: ['copse', 'grove', 'resource-market-4', 'hollow-4', 'lessons-4', 'traveling-players'] },
+    { playerCount: 5, extension: ['copse-56', 'grove-56', 'modest-wish-children-56', 'resource-market-56', 'hollow-56'] },
+    { playerCount: 6, extension: ['copse-56', 'grove-56', 'modest-wish-children-56', 'resource-market-56', 'hollow-56'] },
+  ])('puts the Infirmary beside every row of both boards with $playerCount players', ({ playerCount, extension }) => {
+    const state = stateFor(14, [], playerCount, moor)
+    expect(sorted(getAdjacentBoardActionSpaceIds(state, 'moor-infirmary'))).toEqual(sorted([...extension, ...firstMainColumn]))
+    for (const id of extension) {
+      expect(getAdjacentBoardActionSpaceIds(state, id)).toContain('moor-infirmary')
+      expect(getAdjacentBoardActionSpaceIds(state, id).filter(other => firstMainColumn.includes(other))).toEqual([])
+    }
+    for (const id of firstMainColumn) expect(getLeftBoardActionSpaceId(state, id)).toBe('moor-infirmary')
+    expect(getLeftBoardActionSpaceId(state, 'moor-infirmary')).toBeNull()
+    expect(getBoardColumnSpaceIds(state, 'moor-infirmary')).toEqual(['moor-infirmary'])
+    expect(getBoardActionSpaceBoard(state, 'moor-infirmary')).toBe('moor')
+  })
+
+  it('keeps the pair below the Infirmary together across the gap', () => {
+    const state = stateFor(14, [], 5, moor)
+    expect(getAdjacentBoardActionSpaceIds(state, 'traveling-players-56')).toContain('round-12')
+    expect(getAdjacentBoardActionSpaceIds(state, 'moor-infirmary')).not.toContain('round-12')
+  })
+
+  it('places the short Infirmary above the Resource Market for two players', () => {
+    const state = stateFor(14, [], 2, moor)
+    expect(getBoardColumns(state)[0]).toEqual(['moor-infirmary', 'moor-resource-market-12'])
+    expect(sorted(getAdjacentBoardActionSpaceIds(state, 'moor-infirmary'))).toEqual(['farm-expansion', 'moor-resource-market-12'])
+    expect(sorted(getAdjacentBoardActionSpaceIds(state, 'moor-resource-market-12'))).toEqual(['grain-seeds', 'moor-infirmary'])
+  })
+
+  it.each([
+    { playerCount: 2, rows: [[null, 'fruit-seeds', 'meeting-place'], [null, 'irrigation', 'farmland'],
+      [null, 'fruit-utilization', 'day-laborer']], across: [] },
+    { playerCount: 3, rows: [['grove', 'fruit-seeds', 'meeting-place'], ['hollow', 'irrigation', 'farmland'],
+      [null, 'fruit-utilization', 'day-laborer']], across: [['lessons-3', 'lessons']] },
+    { playerCount: 4, rows: [['grove', 'fruit-seeds', 'meeting-place'], ['hollow-4', 'irrigation', 'farmland'],
+      ['traveling-players', 'fruit-utilization', 'day-laborer']],
+    across: [['copse', 'farm-expansion'], ['resource-market-4', 'grain-seeds'], ['lessons-4', 'lessons']] },
+    { playerCount: 5, rows: [['grove-56', 'fruit-seeds', 'meeting-place'], ['modest-wish-children-56', 'irrigation', 'farmland'],
+      ['resource-market-56', 'trenching', 'lessons'], ['hollow-56', 'fruit-utilization', 'day-laborer']],
+    across: [['copse-56', 'farm-expansion']] },
+  ])('inserts each Irrigation space into one row with $playerCount players', ({ playerCount, rows, across }) => {
+    const state = stateFor(14, [], playerCount, irrigation)
+    expect(getBoardColumnSpaceIds(state, 'irrigation')).toEqual(rows.map(([, id]) => id))
+    for (const [left, id, right] of rows) {
+      expect(besides(state, id!)).toEqual(sorted([left, right].flatMap(other => other ?? [])))
+      expect(getBoardActionSpaceBoard(state, id!)).toBe('irrigation')
+      if (left) expect(getAdjacentBoardActionSpaceIds(state, left)).not.toContain(right)
+    }
+    for (const [left, right] of across) expect(getAdjacentBoardActionSpaceIds(state, left!)).toContain(right)
+  })
+
+  it('lets the Infirmary reach the main board where the Irrigation board leaves a gap', () => {
+    const state = stateFor(14, [], 3, { ...moor, ...irrigation })
+    expect(sorted(getAdjacentBoardActionSpaceIds(state, 'moor-infirmary'))).toEqual(sorted([
+      'grove', 'resource-market', 'hollow', 'lessons-3', 'fruit-seeds', 'irrigation', 'fruit-utilization',
+      'farm-expansion', 'grain-seeds', 'lessons',
+    ]))
+    expect(getLeftBoardActionSpaceId(state, 'farmland')).toBe('irrigation')
+  })
+
+  it('looks for intersections between neighbouring boards only', () => {
+    const main = getBoardIntersections(stateFor(1, [], 2))
+    expect(getBoardIntersections(stateFor(1, [], 4, moor))).toEqual(main)
+    const found = getBoardIntersections(stateFor(1, [], 5, irrigation))
+    expect(found).toEqual(expect.arrayContaining([
+      ['modest-wish-children-56', 'irrigation', 'resource-market-56', 'trenching'],
+      ['irrigation', 'farmland', 'trenching', 'lessons'], ...main,
+    ]))
+    expect(found.some(slots => slots.includes('grove-56') && slots.includes('meeting-place'))).toBe(false)
   })
 })

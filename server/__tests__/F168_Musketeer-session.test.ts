@@ -3,6 +3,7 @@ import { playOccupation } from './_helpers/card-regression-session'
 import { mixedSession } from './_helpers/classic-mixed-session'
 import { endRound, occupy, offers, ok, waiting } from './_helpers/single-card-session'
 import { markAllWorkersUsed } from '../../shared/domain/player'
+import { createMoorActionSpaces } from '../../shared/moor/action-spaces'
 import type { GameState } from '../../shared/contract/types'
 
 const id = 'F168_Musketeer'
@@ -21,6 +22,19 @@ it('marks an intersection space by space and may include unrevealed round spaces
   expect(offers(r).map(offer => offer.value).sort()).toEqual(['1', '2', '5', '8', 'clay-pit', 'farmland', 'grain-seeds'])
   expect(session.resolveChoice(0, 'fishing').ok).toBe(false)
   r = ok(session.resolveChoice(0, '8'))
+  expect(r.state.players[0]!.cardStates[id]!.extraData!.spaces).toMatchObject(['forest', 5, 'clay-pit', 8].map(slot => ({ slot })))
+})
+
+it('starts over when the board of a retained game no longer joins the picked spaces', () => {
+  const session = mixedSession(3, (_, p) => { p.occupationHand = [id] }, 4)
+  playOccupation(session, id)
+  let r = ok(session.resolveChoice(0, 'hollow-4'))
+  const retained = offers(r).map(offer => offer.value)
+  session.state.actionSpaces.push(...createMoorActionSpaces(4))
+  r = ok(session.resolveChoice(0, retained[0]!))
+  expect(offers(r).map(offer => offer.value)).toEqual(expect.arrayContaining(['forest', '8', '13']))
+  expect(offers(r).map(offer => offer.value)).not.toContain('hollow-4')
+  for (const slot of ['forest', '8']) r = ok(session.resolveChoice(0, slot))
   expect(r.state.players[0]!.cardStates[id]!.extraData!.spaces).toMatchObject(['forest', 5, 'clay-pit', 8].map(slot => ({ slot })))
 })
 
