@@ -448,6 +448,29 @@ const canAffordFencePayment = (
 ): boolean =>
   PaymentSolver.canAffordTypedFlatCost(player, paymentCost, 'fencing', state)
 
+const fencePaymentError = (
+  ctx: FencePlanContext,
+  payer: PlayerState,
+  cost: ComplexCost,
+  canReserve?: (resources: PaymentResourceMap) => boolean,
+) => {
+  const canPay = (player: PlayerState, paymentCost: ComplexCost, ignoreWoodReserve = false) => {
+    if (!canReserve) return canAffordFencePayment(player, paymentCost, ctx.state)
+    const players = ctx.state.players.map(p => p === ctx.player ? player : p)
+    const solutions = PaymentSolver.computeOptions({ ...ctx.state, players },
+      ctx.state.players.indexOf(ctx.player), paymentCost, { actionId: 'fence', costType: 'fencing' })
+    return solutions.some(({ resourcesPaid }) => canReserve(ignoreWoodReserve ? { ...resourcesPaid, wood: 0 } : resourcesPaid))
+  }
+  if (canPay(payer, cost)) return null
+
+  const wood = cost.fee?.wood ?? 0
+  if (wood <= Math.min(payer.resources.wood, cost.paymentBudget?.wood ?? Infinity)) return 'log.payFail'
+  const funded = { ...payer, resources: { ...payer.resources, wood: Math.max(payer.resources.wood, wood) } }
+  const paymentBudget = { ...cost.paymentBudget }
+  delete paymentBudget.wood
+  return canPay(funded, { ...cost, paymentBudget }, true) ? 'NOT_ENOUGH_WOOD' : 'log.payFail'
+}
+
 export const quoteFenceSelection = (
   ctx: FencePlanContext,
   requestKey: string,
@@ -481,14 +504,10 @@ export const quoteFenceSelection = (
   })
   const payer = validated.ok ? validated.player : ctx.player
   const paymentCost = buildFencePaymentCost(baseWoodCost, adjustment, policy)
-  const affordable = canReserve && validated.ok
-    ? PaymentSolver.computeOptions({ ...ctx.state, players: ctx.state.players.map(p => p === ctx.player ? payer : p) },
-      ctx.state.players.indexOf(ctx.player), paymentCost, { actionId: 'fence', costType: 'fencing' })
-      .some(solution => canReserve(solution.resourcesPaid))
-    : canAffordFencePayment(payer, paymentCost, ctx.state)
-  const paymentError = canReserve && !woodCost ? 'log.payFail' : 'NOT_ENOUGH_WOOD'
+  const paymentError = fencePaymentError(ctx, payer, paymentCost, validated.ok ? canReserve : undefined)
+  const affordable = paymentError === null
   return { requestKey, woodCost, affordable, valid: validated.ok && affordable,
-    error: !validated.ok ? validated.error?.code ?? 'log.fencingFail' : affordable ? null : paymentError }
+    error: !validated.ok ? validated.error?.code ?? 'log.fencingFail' : paymentError }
 }
 
 const countBorrowedFenceSources = (
@@ -597,20 +616,19 @@ const finalizeFence = (
     currentPolicy,
   )
   const payer = validated.player
-  if (!canAffordFencePayment(payer, paymentCost, ctx.state)) {
-    return fenceFail('NOT_ENOUGH_WOOD', currentPolicy)
-  }
+  const paymentError = fencePaymentError(ctx, payer, paymentCost)
+  if (paymentError) return fenceFail(paymentError, currentPolicy)
   const payment = PaymentSolver.resolveTypedFlatPaymentSelection(
     payer,
     paymentCost,
     'pay:fence',
     paymentChoice,
-    { type: 'fail', errorKey: 'log.fencingFail' },
+    { type: 'fail', errorKey: 'log.payFail' },
     'fencing',
     ctx.state,
   )
   if (payment.type !== 'selected') {
-    return { type: 'fail', errorKey: 'log.fencingFail', recoverable: payment.type === 'fail' && payment.recoverable === true }
+    return { type: 'fail', errorKey: 'log.payFail', recoverable: payment.type === 'fail' && payment.recoverable === true }
   }
   const previousPasture = getPastureTileKeys(ctx.player)
   const paymentId = crypto.randomUUID()
@@ -952,15 +970,14 @@ export const fenceAction: ActionDefinition = {
         return { type: 'fail', errorKey: plan.validated.error?.code ?? 'log.fencingFail', recoverable: true }
       }
       const { payer, cost, sources } = fencePayment(plan, plan.validated)
-      if (!canAffordFencePayment(payer, cost, ctx.state)) {
-        return { type: 'fail', errorKey: 'NOT_ENOUGH_WOOD', recoverable: true }
-      }
+      const paymentError = fencePaymentError(ctx, payer, cost)
+      if (paymentError) return { type: 'fail', errorKey: paymentError, recoverable: true }
       const payment = PaymentSolver.resolveTypedFlatPaymentSelection(
         payer,
         cost,
         'pay:fence',
         undefined,
-        { type: 'fail', errorKey: 'log.fencingFail', recoverable: true },
+        { type: 'fail', errorKey: 'log.payFail', recoverable: true },
         'fencing',
         ctx.state,
         sources,
@@ -973,9 +990,7 @@ export const fenceAction: ActionDefinition = {
           extraData: { actionContextWrite: { farmPayload: selection } },
         }
       }
-      if (payment.type === 'fail') {
-        return { type: 'fail', errorKey: 'log.fencingFail', recoverable: true }
-      }
+      if (payment.type === 'fail') return payment
       return finalizeFence(ctx, selection, undefined, policy)
     }
 

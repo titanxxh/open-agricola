@@ -68,6 +68,42 @@ test.describe('mobile fence confirmation', () => {
     hasTouch: phone.hasTouch,
   })
 
+  async function commit(page: Page): Promise<SessionResponse> {
+    const response = page.waitForResponse(reply => reply.url().endsWith('/api/game/commit-selection'))
+    await fenceConfirm(page).tap()
+    return (await response).json()
+  }
+
+  for (const { wood, cards, message } of [
+    { wood: 4, cards: ['G031_ScorchedEarth'], message: '支付失败' },
+    { wood: 3, cards: [], message: '围栏失败：木材不足（已选 4 条围栏边）' },
+  ]) {
+    test(`shows ${message} and lets the player retry with only a pasture split`, async ({ page, request }) => {
+      await prepare(page, request, state => {
+        const player = state.players[0]!
+        player.minorPlayed = cards
+        Object.assign(player.resources, { wood, food: 1 })
+        player.fenceSegments = ['H-0-1', 'H-1-1', 'H-0-2', 'H-1-2', 'V-0-1', 'V-0-3'].map(edge => ({ edge, type: 'fence' }))
+        player.pastures = [{ id: 'pen', animalType: null, animalCount: 0, tiles: [1, 2].map(col => ({ row: 0, col })) }]
+      }, false, 'zh')
+      await action(page, 'fencing')
+      const addition = ['H-0-3', 'H-1-3', 'V-0-4']
+      for (const edge of ['V-0-2', ...addition]) await fenceEdge(page, edge).tap()
+      await expect(page.getByTestId('fence-selection-cost')).toHaveText('费用：4 木头')
+      expect((await commit(page)).ok).toBe(false)
+      const error = page.locator('.interaction-error')
+      await expect(error).toBeVisible()
+      await expect(error).toHaveText(message)
+
+      for (const edge of addition) await fenceEdge(page, edge).tap()
+      await expect(error).toHaveCount(0)
+      await expect(page.getByTestId('fence-selection-cost')).toHaveText('费用：1 木头')
+      const accepted = await commit(page)
+      expect(accepted.ok, accepted.error).toBe(true)
+      expect(accepted.state.players[0]!.resources).toMatchObject({ wood: wood - 1, food: 1 })
+    })
+  }
+
   for (const [locale, message] of [
     ['en', 'Fence failed: fences do not enclose a region (Selected 1 edges)'],
     ['zh', '围栏失败：围栏未形成封闭区域（已选 1 条围栏边）'],
@@ -75,15 +111,9 @@ test.describe('mobile fence confirmation', () => {
     test(`keeps an open fence editable after a localized rejection in ${locale}`, async ({ page, request }) => {
       await prepare(page, request, undefined, false, locale)
       await action(page, 'fencing')
-      const confirm = fenceConfirm(page)
       const firstEdge = fenceEdge(page, pastureEdges[0]!)
       await firstEdge.tap()
-      const commit = async (): Promise<SessionResponse> => {
-        const response = page.waitForResponse(reply => reply.url().endsWith('/api/game/commit-selection'))
-        await confirm.tap()
-        return (await response).json()
-      }
-      const rejected = await commit()
+      const rejected = await commit(page)
       expect(rejected).toMatchObject({ ok: false, error: 'NO_ENCLOSED_AREA' })
       expect(rejected.state.players[0]).toMatchObject({ resources: { wood: 20 }, fenceSegments: [] })
       await expect(page.locator('.interaction-error')).toHaveText(message)
@@ -91,7 +121,7 @@ test.describe('mobile fence confirmation', () => {
 
       for (const edge of pastureEdges.slice(1)) await fenceEdge(page, edge).tap()
       await expect(page.locator('.interaction-error')).toHaveCount(0)
-      const accepted = await commit()
+      const accepted = await commit(page)
       expect(accepted.ok, accepted.error).toBe(true)
       expect(accepted.state.players[0]!.fenceSegments).toHaveLength(4)
       expect(accepted.state.players[0]!.resources.wood).toBe(16)
