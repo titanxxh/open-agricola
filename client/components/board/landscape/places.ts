@@ -1,7 +1,7 @@
 import { stampTile } from './atlas'
 import { glow, line, path, shadow, type Brush } from './drawing'
 import type { SeasonArt } from './seasonal'
-import { sceneCenter, type Landscape, type Site } from './sites'
+import { isTall, sceneCenter, type Landscape, type Site } from './sites'
 import { handover } from './meal'
 
 const places = {
@@ -126,6 +126,12 @@ export function paintPlace(c: Brush, p: Site, style: Landscape, art: SeasonArt) 
     const cell = art.cultivation.naturalWidth / 2
     shadow(c, x, y + 45, 48)
     c.drawImage(art.cultivation, snow ? cell : 0, 0, cell, cell, x - 57, y - 54, 114, 114)
+    return true
+  }
+  if (art.infirmary && isTall(p)) {
+    const cell = art.infirmary.naturalWidth / 2
+    shadow(c, p.x, p.top + 594, 70)
+    c.drawImage(art.infirmary, snow ? cell : 0, 0, cell, art.infirmary.naturalHeight, p.x - 80, p.top - 24, 160, 640)
     return true
   }
   if (p.id === 'irrigation' || p.id === 'trenching') {

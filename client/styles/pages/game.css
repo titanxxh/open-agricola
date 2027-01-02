@@ -2842,13 +2842,13 @@
 .action-board.action-board--3p {
   background:
     url('/assets/revised/central.png') calc(170px + var(--action-board-rail, 0px)) 0 / 830px auto no-repeat,
-    url('/assets/revised/left_3p.png') var(--action-board-rail, 0px) 0 / 156px auto no-repeat,
+    url('/assets/revised/left_3p.png') 0 0 / 156px auto no-repeat,
     url('/assets/revised/background.jpg');
 }
 .action-board.action-board--4p {
   background:
     url('/assets/revised/central.png') calc(170px + var(--action-board-rail, 0px)) 0 / 830px auto no-repeat,
-    url('/assets/revised/left_4p.png') var(--action-board-rail, 0px) 0 / 156px auto no-repeat,
+    url('/assets/revised/left_4p.png') 0 0 / 156px auto no-repeat,
     url('/assets/revised/background.jpg');
 }
 .action-board.action-board--5p {
@@ -2868,7 +2868,6 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0;
   z-index: 1;
   pointer-events: none;
   background:
@@ -2879,6 +2878,10 @@
 .action-board-rail ~ .action-card-holder[data-action-id^="moor-"] .action-desc {
   justify-content: flex-start;
   padding-top: 6px;
+}
+.action-card-holder[data-layout="tall"] .action-desc {
+  background-size: 100% 808px;
+  background-position-y: -202px;
 }
 .linked-action-markers {
   position: absolute;

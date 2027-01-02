@@ -2,7 +2,8 @@ import type { SeasonId } from '../../../../shared/seasons/types'
 import { stampTile } from './atlas'
 import type { GatheringArt } from './gathering'
 import { cos, glow, line, oval, randomSource, sin, type Brush } from './drawing'
-import type { Landscape, MapPlan } from './sites'
+import { moorRiver } from './rivers'
+import { extensionEdge, type Landscape, type MapPlan } from './sites'
 
 export type SeasonArt = GatheringArt & {
   seasons?: HTMLImageElement
@@ -10,6 +11,7 @@ export type SeasonArt = GatheringArt & {
   places?: HTMLImageElement
   meal?: HTMLImageElement
   cultivation?: HTMLImageElement
+  infirmary?: HTMLImageElement
 }
 const foliage: Record<SeasonId, Record<string, number>> = {
   winter: { oak: 3, apple: 3, pines: 0, poplar: 0, cottage: 1, jetty: 2 },
@@ -94,7 +96,7 @@ export function dressBoard(c: Brush, map: MapPlan, style: Landscape, seasons?: H
     autumn: [14, 15, 12, 13],
   }[season]
   const put = (n: number, x: number, y: number, size: number) =>
-    stampTile(c, seasons, frames[n], east + x, y, size)
+    stampTile(c, seasons, frames[n], (x < 0 ? extensionEdge(map) : east) + x, y, size)
   if (style === 'meadow') {
     put(0, 179, 242, 76)
     put(1, 308, 507, 49)
@@ -109,7 +111,7 @@ export function dressBoard(c: Brush, map: MapPlan, style: Landscape, seasons?: H
     put(1, -24, 256, 60)
     put(3, -113, 670, 71)
   }
-  if (map.rail) put(0, 49 - east, 756, 95)
+  if (moorRiver(map)) stampTile(c, seasons, frames[0], 49, 756, 95)
 }
 
 export function drift(c: Brush, season: SeasonId, width: number, height: number, t: number, density = 1) {

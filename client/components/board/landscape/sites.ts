@@ -4,6 +4,7 @@ import {
   extendedResourceKeyList,
   winterFishingLastFrozenRound,
 } from '../../../../shared/contract/state-constants'
+import { EXPANSION_BOARD_WIDTH } from '../../../../shared/domain/expansion-boards'
 
 export const landscapes = {
   meadow: 'ui.boardStyle.meadow',
@@ -72,8 +73,17 @@ export const roundArt = {
   'farm-redevelopment': [13, 146, 54],
 } as const
 
-export const railEnd = (map: MapPlan) =>
-  Math.max(0, ...map.sites.filter((p) => p.left < map.rail).map((p) => p.top + p.height))
+export const extensionEdge = (map: MapPlan) => map.width - 830 - map.rail
+
+export const expansionBoards = (map: MapPlan) =>
+  Array.from({ length: map.rail / EXPANSION_BOARD_WIDTH }, (_, i) => {
+    const left = extensionEdge(map) + i * EXPANSION_BOARD_WIDTH
+    const sites = map.sites.filter((p) => p.left >= left && p.left < left + EXPANSION_BOARD_WIDTH)
+    return { left, sites, watered: sites.some((p) => p.id === 'irrigation') }
+  })
+
+export const betweenSites = (sites: Site[], y: number, height: number) =>
+  sites.every((p) => y - height > p.top + p.height || y < p.top + 6)
 
 export function site(id: string, box: Rect, round = 0, stock: Stock = {}, disabled = false): Site {
   const { left, top, width, height } = box
@@ -84,9 +94,11 @@ export function site(id: string, box: Rect, round = 0, stock: Stock = {}, disabl
 }
 
 export const isAcross = (box: Rect) => box.height <= 80 && box.width > 100
+export const isTall = (box: Rect) => box.height > 280
 
 export function sceneCenter(p: Site, style: Landscape) {
   if (!p.id) return [p.x, p.y]
+  if (isTall(p)) return [p.x, p.top + 590]
   if (isAcross(p)) return [p.left + 23, p.y]
   if (p.id === 'farm-expansion' || p.id === 'house-building-56') return [p.left + 23, p.top + 62]
   if (p.id === 'resource-trade-6') return [p.left + 26, p.top + 50]

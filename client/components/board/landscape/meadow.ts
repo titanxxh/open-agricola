@@ -4,7 +4,8 @@ import { fishingCove } from './fishing'
 import { paintGatheringSite } from './gathering'
 import { paintPlace } from './places'
 import { seasonGround, type SeasonArt } from './seasonal'
-import { railEnd, roundArt, sceneCenter, type MapPlan, type Site } from './sites'
+import { ashore } from './rivers'
+import { betweenSites, expansionBoards, extensionEdge, roundArt, sceneCenter, type MapPlan, type Site } from './sites'
 import { cropField, market, orchard, scatterStones, terrain } from './terrain'
 
 export type MeadowArt = SeasonArt & {
@@ -217,6 +218,7 @@ function fieldScene(c: Brush, p: Site, art: MeadowArt) {
 export function paintMeadow(c: Brush, map: MapPlan, art: MeadowArt) {
   terrain(c, map, 'meadow', art.ground)
   const east = map.width - 830
+  const west = extensionEdge(map)
   c.save()
   c.beginPath()
   c.rect(east, 0, 830, map.height)
@@ -226,10 +228,11 @@ export function paintMeadow(c: Brush, map: MapPlan, art: MeadowArt) {
   c.restore()
   if ((map.count === 3 || map.count === 4) && art.side) {
     const side = art.side
-    c.drawImage(side, map.rail, 0, 156, (156 * side.height) / side.width)
+    c.drawImage(side, 0, 0, 156, (156 * side.height) / side.width)
   }
   const random = randomSource(165)
-  const tree = (x: number, y: number, r: number) => {
+  const tree = (left: number, y: number, r: number) => {
+    const x = ashore(map, left, y, r * 0.6)
     if (art.winter) {
       stampTile(c, art.winter, 1, x, y + r, 2.7 * r, 0.36, -6)
       return
@@ -243,26 +246,25 @@ export function paintMeadow(c: Brush, map: MapPlan, art: MeadowArt) {
   }
   if (map.count >= 5) {
     for (let i = 0; i < 93; i++) {
-      const x = east - (10 + random() * 334)
+      const x = west - (10 + random() * 334)
       const y = 25 + random() * 752
-      if (x < east - 285 && y < 510) continue
+      if (x < west - 285 && y < 510) continue
       if (map.sites.some((p) => Math.abs(p.x - x) < p.width * 0.51 && Math.abs(p.y - y) < p.height * 0.5))
         continue
       tree(x, y, 5 + random() * 8)
     }
-    for (let i = 0; i < 17; i++) tree(east - 25 + random() * 27, i * 41 + 26, 9 + random() * 8)
+    for (let i = 0; i < 17; i++) tree(west - 25 + random() * 27, i * 41 + 26, 9 + random() * 8)
   }
   if (map.count === 6) {
-    for (let i = 0; i < 15; i++) tree(map.rail + random() * 27, 32 + i * 42, 10 + random() * 9)
-    fence(c, map.rail + 24, 604, 6, 15, 1.4)
+    for (let i = 0; i < 15; i++) tree(random() * 27, 32 + i * 42, 10 + random() * 9)
+    fence(c, 24, 604, 6, 15, 1.4)
   }
-  if (map.rail) {
-    const end = railEnd(map)
+  for (const { left, sites } of expansionBoards(map)) {
     for (let i = 0; i < 18; i++) {
-      const x = random() * 116
+      const x = left + random() * 116
       const y = 330 + random() * 475
       const r = 8 + random() * 10
-      if (y - r * 2 > end) tree(x, y, r)
+      if (betweenSites(sites, y, r * 2)) tree(x, y, r)
     }
   }
   if (map.season) {

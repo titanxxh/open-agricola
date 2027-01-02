@@ -284,7 +284,7 @@
 .action-board:has(.board-landscape[data-art]) .turn-stage { opacity: .9; font-size: 15px; }
 .action-board:has(.board-landscape[data-art]) .turn-stage::before { content: "✦ "; }
 .action-board:has(.board-landscape[data-art]) .turn-q { display: none; }
-.action-board:has(.board-landscape[data-art="meadow"]) .action-card-holder:not(.choice-available) .action-card {
+.action-board:has(.board-landscape[data-art="meadow"]) .action-card-holder:not(.choice-available, [data-layout="tall"]) .action-card {
   outline: 1.2px solid #56441d59;
   outline-offset: -1px;
 }
@@ -457,6 +457,18 @@
     padding: 0 0 40px 12px;
   }
   & .round:has(.res-icon-upgrade) .farmer-holder[data-n="1"] { padding-bottom: 56px; }
+}
+.action-board:has(.board-landscape[data-art]) .action-card-holder[data-layout="tall"] {
+  & .action-card {
+    justify-content: flex-start;
+    padding-top: 90px;
+  }
+  & .farmer-holder {
+    align-content: flex-start;
+    gap: 50px 4px;
+    padding-top: 209px;
+  }
+  & .farmer-holder:has(> :nth-child(13)) { row-gap: 5px; }
 }
 .action-board:has(.board-landscape:is([data-art="valley"], [data-art="ink"])) .round:not(:has(.res-icon-upgrade)) .action-card {
   flex-direction: row;

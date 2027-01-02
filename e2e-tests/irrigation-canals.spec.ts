@@ -198,12 +198,17 @@ test('takes canals away and lays them again, each step with its own selection', 
 test('shows every Irrigation space in a five-player game with Farmers of the Moor', async ({ page, request }, testInfo) => {
   await page.setViewportSize({ width: 1920, height: 1100 })
   await prepare(page, request, { playerCount: 5, moor: true })
-  const boxes = await Promise.all(['moor-infirmary', 'fruit-seeds', 'irrigation', 'fruit-utilization', 'trenching'].map(async id => {
+  const spaceIds = ['copse-56', 'moor-infirmary', 'fruit-seeds', 'irrigation', 'trenching', 'fruit-utilization', 'farm-expansion']
+  const boxes = await Promise.all(spaceIds.map(async id => {
     const box = await page.locator(`.action-board [data-action-id="${id}"]`).boundingBox()
     if (!box) throw new Error(`${id} is not on the board`)
     return box
   }))
-  for (const [index, box] of boxes.slice(1).entries()) expect(box.y).toBeGreaterThan(boxes[index]!.y + boxes[index]!.height)
+  const [copse, infirmary, ...irrigationBoard] = boxes
+  const farmExpansion = irrigationBoard.pop()!
+  const acrossBoards = [copse!, infirmary!, irrigationBoard[0]!, farmExpansion]
+  for (const [index, box] of acrossBoards.slice(1).entries()) expect(box.x).toBeGreaterThan(acrossBoards[index]!.x + acrossBoards[index]!.width)
+  for (const [index, box] of irrigationBoard.slice(1).entries()) expect(box.y).toBeGreaterThan(irrigationBoard[index]!.y + irrigationBoard[index]!.height)
   await page.locator('.action-board').screenshot({ path: testInfo.outputPath('irrigation-five-players.png') })
 })
 

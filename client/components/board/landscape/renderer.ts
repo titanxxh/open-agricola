@@ -7,7 +7,7 @@ import { paintMeadow } from './meadow'
 import { paintValley } from './valley'
 import { paintDisabled, paintLife } from './life'
 import { arrivals, arrivalDuration } from './stock'
-import { sameStock, type Landscape, type MapPlan, type Rect } from './sites'
+import { isTall, sameStock, type Landscape, type MapPlan, type Rect } from './sites'
 
 const image = (file: string) => bitmap(publicAssetUrl('/assets/' + file))
 
@@ -75,7 +75,7 @@ export function mountLandscape(
 
   async function start() {
     const snow = plan.season === 'winter'
-    const [art, seasons, winter, sites, woods, places, meal, cultivation] = await Promise.all([
+    const [art, seasons, winter, sites, woods, places, meal, cultivation, infirmary] = await Promise.all([
       background(plan, style),
       plan.season ? image('landscapes/seasons.webp').catch(() => undefined) : undefined,
       snow ? image('landscapes/winter.webp').catch(() => undefined) : undefined,
@@ -90,12 +90,15 @@ export function mountLandscape(
       style === 'valley' && plan.sites.some(site => site.id === 'cultivation')
         ? image('landscapes/valley-cultivation.webp').catch(() => undefined)
         : undefined,
+      plan.sites.some(isTall)
+        ? image(`landscapes/${style}-infirmary.webp`).catch(() => undefined)
+        : undefined,
     ])
     if (disposed) return
     const density = Math.min(2, Math.max(1.25, window.devicePixelRatio || 1))
     const surface = prepare(document.createElement('canvas'), plan, density)
     surface.imageSmoothingQuality = 'high'
-    art.paint(surface, { season: plan.season, seasons, winter, sites, woods, places, meal, cultivation })
+    art.paint(surface, { season: plan.season, seasons, winter, sites, woods, places, meal, cultivation, infirmary })
     dressBoard(surface, plan, style, seasons)
     fishingBank(surface, plan, style, seasons)
     homesteads = art.homesteads

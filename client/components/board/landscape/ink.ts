@@ -3,7 +3,8 @@ import { paintGatheringSite } from './gathering'
 import { paintPlace } from './places'
 import { glow, line, randomSource, type Brush } from './drawing'
 import { seasonTree, type SeasonArt } from './seasonal'
-import { railEnd, sceneCenter, type MapPlan, type Site } from './sites'
+import { moorRiver } from './rivers'
+import { betweenSites, expansionBoards, extensionEdge, sceneCenter, type MapPlan, type Site } from './sites'
 import { terrain } from './terrain'
 
 export type InkArt = SeasonArt & {
@@ -126,11 +127,27 @@ function vignette(c: Brush, p: Site, art: InkArt) {
   }
 }
 
+type Plant = [frame: number, x: number, y: number, size: number]
+const moorland: Plant[] = [
+  [7, 104, 262, 62],
+  [6, 36, 300, 78],
+  [11, 96, 352, 50],
+  [7, 28, 418, 68],
+  [6, 96, 470, 84],
+  [11, 40, 520, 52],
+  [7, 106, 588, 64],
+  [6, 40, 640, 86],
+  [11, 110, 692, 48],
+  [7, 28, 756, 66],
+  [6, 104, 776, 74],
+]
+
 export function paintInk(c: Brush, map: MapPlan, art: InkArt) {
   terrain(c, map, 'ink')
   const rng = randomSource(719)
   const east = map.width - 830
-  const put = (i: number, x: number, base: number, size: number) => country(c, art, i, x + east, base, size)
+  const west = extensionEdge(map)
+  const put = (i: number, x: number, base: number, size: number) => country(c, art, i, (x < 0 ? west : east) + x, base, size)
   for (let i = 0; i < map.width * 0.42; i++) {
     const x = rng() * map.width
     const y = rng() * map.height
@@ -197,16 +214,19 @@ export function paintInk(c: Brush, map: MapPlan, art: InkArt) {
     put(14, -108, 780, 107)
     if (map.count === 3) put(6, -83, 108, 87)
   }
-  if (map.rail) {
-    const end = railEnd(map)
-    for (let i = 0; i < 13; i++) {
-      const size = 28 + rng() * 50
-      if (353 + i * 36 > end + 36) put(i % 3 === 0 ? 11 : 7, (i % 2 ? 28 : 112) - east, 353 + i * 36, size)
-    }
+  for (const { left, sites } of expansionBoards(map)) {
+    if (moorRiver(map)) {
+      for (let i = 0; i < 13; i++) {
+        const size = 28 + rng() * 50
+        country(c, art, i % 3 === 0 ? 11 : 7, left + (i % 2 ? 28 : 112), 353 + i * 36, size)
+      }
+    } else
+      for (const [plant, x, y, size] of moorland)
+        if (betweenSites(sites, y, size)) country(c, art, plant, left + x, y, size)
   }
-  for (let x = -east; x <= 830; x += 27 + rng() * 27) {
-    put(8, x, 14 + 8 * rng(), 45 + rng() * 24)
-    put(8, x, 818 + 4 * rng(), 55 + rng() * 23)
+  for (let x = 0; x <= map.width; x += 27 + rng() * 27) {
+    country(c, art, 8, x, 14 + 8 * rng(), 45 + rng() * 24)
+    country(c, art, 8, x, 818 + 4 * rng(), 55 + rng() * 23)
   }
   for (const p of map.sites) vignette(c, p, art)
 }
