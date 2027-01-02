@@ -82,7 +82,7 @@ export const CardName = defineOccupationCard({   // the constant shares the file
 
 ## `shared/cards/helpers/` 中的 helper
 
-- `round-action-topology.ts` 定义修订版版图的列。`getBoardActionSpaceBoard` 按版图归属区分主版图和对应人数的扩展板，六人专属条归入扩展板。某格的相邻格包括同列的前一格和后一格、它的左邻，以及所有以它为左邻的格。查询只计入当前版图上实际存在的格，轮次格须已翻开。[ADR 0049](../adr/0049-classic-card-edition-behind-a-switch.md)
+- `round-action-topology.ts` 定义修订版版图的列。`getBoardActionSpaceBoard` 按版图归属区分主版图、对应人数的扩展板、荒原扩展板和灌溉扩展板，六人专属条归入对应人数的扩展板。荒原扩展板和灌溉扩展板位于人数扩展板与主版图之间，各为一列；`shared/domain/expansion-boards.ts` 给出这两块板上格子的位置，相邻判定和客户端版图都读它。某格的相邻格包括同列的前一格和后一格、它的左邻，以及所有以它为左邻的格。左邻可以隔着中间版图上的空地。三人及以上时，医务室占满固定格所在的整段高度，它旁边那一列扩展板格子中与它等高的每一格都是它的左邻。查询只计入当前版图上实际存在的格，轮次格须已翻开。[ADR 0049](../adr/0049-classic-card-edition-behind-a-switch.md)
 - `pay-gain-node.ts`：叶子与 flow 构造：`gainLeaf`、`payLeaf`、`bonusVpLeaf`、可选的 `payGainFlow` / `payGainNode`、强制的 `payGainActionFlow`、`payThenActionFlow` 及退回后获得的模板。 `returnToSpaceLeaf` 和 `returnToSpaceThenGainFlow` 必须传入触发格的 `targetSpaceId`。
 - `fence-admission.ts` 用临时预留检查卡上的免费围栏。建造时由玩家选择使用数量。
 - `reserved-resources.ts`：`evaluateWithReservedResources()` 在扣除资源预留后判断行动；`evaluateWithGrantedResources()` 在加入先行奖励后判断行动。两者向 evaluator 传入玩家副本和对应状态视图，不改变已存储资源。

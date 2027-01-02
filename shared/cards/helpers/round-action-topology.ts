@@ -1,4 +1,5 @@
 import type { GameState } from '../../contract/types'
+import { EXPANSION_BOARD_WIDTH, getExpansionBoards } from '../../domain/expansion-boards'
 import { findActionSpaceById, hasActionSpace } from '../../domain/space'
 
 export type RoundActionSlot = {
@@ -21,13 +22,15 @@ type BoardActionItem = {
 type BoardColumnState = Pick<GameState, 'round' | 'roundActionOrder' | 'actionSpaces'>
 type BoardLayoutState = BoardColumnState & Pick<GameState, 'players'>
 
-type Board = 'main' | 'extension'
+type Board = 'main' | 'extension' | 'moor' | 'irrigation'
 
 const BOARD_COLUMNS: { board: Board; slots: (string | number)[] }[] = [
   { board: 'extension', slots: ['farm-supplies-6', 'resource-trade-6', 'corral-6', 'side-job-6', 'improvement-6'] },
   { board: 'extension', slots: ['lessons-56-2f', 'riverbank-forest-56', 'lessons-56-variable', 'animal-market-56', 'house-building-56'] },
   { board: 'extension', slots: ['copse-56', 'grove-56', 'modest-wish-children-56', 'resource-market-56', 'hollow-56', 'traveling-players-56'] },
   { board: 'extension', slots: ['copse', 'grove', 'resource-market-4', 'resource-market', 'hollow-4', 'hollow', 'lessons-4', 'lessons-3', 'traveling-players'] },
+  { board: 'moor', slots: ['moor-infirmary', 'moor-resource-market-12'] },
+  { board: 'irrigation', slots: ['fruit-seeds', 'irrigation', 'trenching', 'fruit-utilization'] },
   { board: 'main', slots: ['farm-expansion', 'meeting-place', 'grain-seeds', 'farmland', 'lessons', 'day-laborer', 12] },
   { board: 'main', slots: [1, 'forest', 'clay-pit', 'reed-bank', 'fishing', 13] },
   { board: 'main', slots: [2, 5, 8, 10] },
@@ -156,35 +159,30 @@ const shiftPositions = (positions: Record<string, BoardActionPos>, leftOffset: n
     ]),
   ) as Record<string, BoardActionPos>
 
-const getBasePositions = (playerCount: 2 | 3 | 4 | 5 | 6): Record<string, BoardActionPos> => {
-  const leftOffset = getBoardOffset(playerCount)
-  const shiftedCentral = shiftPositions(CENTRAL_ACTIONS, leftOffset)
-  if (playerCount === 5) return { ...EXPANSION_56_ACTIONS, ...shiftedCentral }
-  if (playerCount === 6) {
-    return {
-      ...SIX_ONLY_ACTIONS,
-      ...shiftPositions(EXPANSION_56_ACTIONS, SIX_PLAYER_RAIL_OFFSET),
-      ...shiftedCentral,
-    }
-  }
-  const basePositions = { ...SIDE_ACTIONS, ...shiftedCentral }
-  const overrides = SIDE_ACTION_OVERRIDES[playerCount]
-  if (!overrides) return basePositions
+const getExtensionPositions = (playerCount: 2 | 3 | 4 | 5 | 6): Record<string, BoardActionPos> => {
+  if (playerCount === 5) return EXPANSION_56_ACTIONS
+  if (playerCount === 6) return { ...SIX_ONLY_ACTIONS, ...shiftPositions(EXPANSION_56_ACTIONS, SIX_PLAYER_RAIL_OFFSET) }
+  const overrides = SIDE_ACTION_OVERRIDES[playerCount] ?? {}
   return Object.fromEntries(
-    Object.entries(basePositions).map(([spaceId, pos]) => [
-      spaceId,
-      {
-        ...pos,
-        ...(overrides[spaceId] ?? {}),
-      },
-    ]),
-  ) as Record<string, BoardActionPos>
+    Object.entries(SIDE_ACTIONS).map(([spaceId, pos]) => [spaceId, { ...pos, ...overrides[spaceId] }]),
+  )
+}
+
+const getBoardPositions = (state: Pick<BoardLayoutState, 'players' | 'actionSpaces'>) => {
+  const playerCount = getBoardPlayerCount(state)
+  const expansionBoards = getExpansionBoards(state.actionSpaces)
+  const extensionWidth = getBoardOffset(playerCount)
+  const mainLeft = extensionWidth + expansionBoards.length * EXPANSION_BOARD_WIDTH
+  const positions: Record<string, BoardActionPos> = Object.assign(
+    { ...getExtensionPositions(playerCount) },
+    ...expansionBoards.map((board, index) => shiftPositions(board, extensionWidth + index * EXPANSION_BOARD_WIDTH)),
+    shiftPositions(CENTRAL_ACTIONS, mainLeft),
+  )
+  return { positions, mainLeft }
 }
 
 const getBoardActionItems = (state: BoardLayoutState): BoardActionItem[] => {
-  const playerCount = getBoardPlayerCount(state)
-  const leftOffset = getBoardOffset(playerCount)
-  const positions = getBasePositions(playerCount)
+  const { positions, mainLeft } = getBoardPositions(state)
   const items: BoardActionItem[] = Object.entries(positions)
     .filter(([spaceId]) => hasActionSpace(state, spaceId))
     .map(([id, pos]) => ({ id, pos }))
@@ -197,7 +195,7 @@ const getBoardActionItems = (state: BoardLayoutState): BoardActionItem[] => {
       id: actionId && hasActionSpace(state, actionId) ? actionId : null,
       pos: {
         top: pos.top,
-        left: pos.left + leftOffset,
+        left: pos.left + mainLeft,
         width: ROUND_SLOT_SIZE,
         height: ROUND_SLOT_SIZE,
       },
@@ -209,11 +207,13 @@ const getBoardActionItems = (state: BoardLayoutState): BoardActionItem[] => {
 const centerY = (pos: BoardActionPos) => pos.top + pos.height / 2
 const centerX = (pos: BoardActionPos) => pos.left + pos.width / 2
 
-const isSameHorizontalBand = (a: BoardActionPos, b: BoardActionPos) => {
-  const aCenter = centerY(a)
-  const bCenter = centerY(b)
-  return aCenter >= b.top && aCenter <= b.top + b.height && bCenter >= a.top && bCenter <= a.top + a.height
-}
+const isCenteredWithin = (pos: BoardActionPos, outer: BoardActionPos) =>
+  centerY(pos) >= outer.top && centerY(pos) <= outer.top + outer.height
+
+const spansRows = (pos: BoardActionPos) => pos.height > 2 * ROUND_SLOT_SIZE
+
+const isSameHorizontalBand = (a: BoardActionPos, b: BoardActionPos) =>
+  (spansRows(b) || isCenteredWithin(b, a)) && (spansRows(a) || isCenteredWithin(a, b))
 
 export const getRoundSpaceActionId = (
   state: Pick<GameState, 'round' | 'roundActionOrder'>,
@@ -266,7 +266,7 @@ const findLeftBoardActionSpaceId = (
 export const getLeftBoardActionSpaceId = (state: BoardLayoutState, actionId: string): string | null => {
   const items = getBoardActionItems(state)
   const current = items.find((item) => item.id === actionId)
-  return current ? findLeftBoardActionSpaceId(items, current) : null
+  return current && !spansRows(current.pos) ? findLeftBoardActionSpaceId(items, current) : null
 }
 
 const revealedBoardColumns = (state: BoardColumnState) => {
@@ -289,17 +289,27 @@ export const getBoardActionSpaceBoard = (state: BoardColumnState, actionId: stri
 export const getBoardColumnSpaceIds = (state: BoardColumnState, actionId: string): string[] =>
   getBoardColumns(state).find((column) => column.includes(actionId)) ?? []
 
+const findLeftNeighborIds = (items: BoardActionItem[], columns: string[][], current: BoardActionItem): string[] => {
+  if (!spansRows(current.pos)) {
+    const left = findLeftBoardActionSpaceId(items, current)
+    return left ? [left] : []
+  }
+  const previous = columns[columns.findIndex((column) => column.some((id) => id === current.id)) - 1] ?? []
+  return items.flatMap(({ id, pos }) => id && previous.includes(id) && isSameHorizontalBand(pos, current.pos) ? [id] : [])
+}
+
 export const getAdjacentBoardActionSpaceIds = (state: BoardLayoutState, actionId: string): string[] => {
-  const column = getBoardColumnSpaceIds(state, actionId)
+  const columns = getBoardColumns(state)
+  const column = columns.find((candidate) => candidate.includes(actionId)) ?? []
   const row = column.indexOf(actionId)
   if (row < 0) return []
   const neighbors = new Set(column.filter((_, index) => Math.abs(index - row) === 1))
   const items = getBoardActionItems(state)
   for (const item of items) {
     if (!item.id) continue
-    const left = findLeftBoardActionSpaceId(items, item)
-    if (item.id === actionId && left) neighbors.add(left)
-    if (left === actionId) neighbors.add(item.id)
+    const left = findLeftNeighborIds(items, columns, item)
+    if (item.id === actionId) for (const id of left) neighbors.add(id)
+    if (left.includes(actionId)) neighbors.add(item.id)
   }
   return [...neighbors]
 }
@@ -307,7 +317,7 @@ export const getAdjacentBoardActionSpaceIds = (state: BoardLayoutState, actionId
 export type BoardSlot = string | number
 
 export const getBoardIntersections = (state: BoardLayoutState): BoardSlot[][] => {
-  const positions = getBasePositions(getBoardPlayerCount(state))
+  const { positions } = getBoardPositions(state)
   const columns = BOARD_COLUMNS.map(({ slots }) => slots.flatMap(slot => {
     const pos = typeof slot === 'number' ? { ...ROUND_POS[slot]!, height: ROUND_SLOT_SIZE }
       : hasActionSpace(state, slot) ? positions[slot] : undefined
