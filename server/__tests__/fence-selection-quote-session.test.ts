@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { serializeSessionSnapshot } from '../../shared/session/serialization'
 import { createWorkSession } from './_helpers/session-fixtures'
+import { assertRejectedUnchanged } from './_helpers/session-assertions'
 import { requireActiveCardRegistry } from '../../shared/cards/active-registry'
 import type { ActionContext, GameState } from '../../shared/contract/types'
 import type { GameSession } from '../game/authoritative-session'
@@ -32,6 +33,39 @@ const setup = ({ actionContext, configure }: { actionContext?: ActionContext; co
 afterEach(() => sessions.splice(0).forEach(session => session.dispose()))
 
 describe('authoritative fence selection quote', () => {
+  it.each([
+    { wood: 4, food: 1, surcharge: true, error: 'log.payFail' },
+    { wood: 3, food: 1, surcharge: true, error: 'log.payFail' },
+    { wood: 3, food: 2, surcharge: true, error: 'NOT_ENOUGH_WOOD' },
+    { wood: 3, food: 1, surcharge: false, error: 'NOT_ENOUGH_WOOD' },
+    { wood: 4, food: 2, surcharge: true, error: null },
+  ])('agrees with settlement at $wood wood and $food food (surcharge: $surcharge)', ({ wood, food, surcharge, error }) => {
+    const { session, requestKey } = setup({ configure: state => {
+      const player = state.players[0]!
+      if (surcharge) player.minorPlayed = ['G031_ScorchedEarth']
+      Object.assign(player.resources, { wood, food })
+      player.fenceSegments = ['H-0-1', 'H-1-1', 'H-0-2', 'H-1-2', 'V-0-1', 'V-0-3'].map(edge => ({ type: 'fence', edge }))
+      player.pastures = [{ id: 'pen', animalType: null, animalCount: 0, tiles: [1, 2].map(col => ({ row: 0, col })) }]
+    } })
+    const draft = { edges: ['V-0-2', 'H-0-3', 'H-1-3', 'V-0-4'] }
+    expect(session.quoteFenceSelection(0, requestKey, draft)).toEqual({
+      requestKey, woodCost: 4, affordable: !error, valid: !error, error,
+    })
+    if (error) {
+      const rejected = assertRejectedUnchanged(session, () => session.commitSelectionChoice(0, draft))
+      expect(rejected.error).toBe(error)
+      const retry = { edges: ['V-0-2'] }
+      expect(session.quoteFenceSelection(0, requestKey, retry)).toMatchObject({ valid: true, error: null, woodCost: 1 })
+      const built = session.commitSelectionChoice(0, retry)
+      expect(built.ok, built.error).toBe(true)
+      expect(built.state.players[0]!.resources).toMatchObject({ wood: wood - 1, food })
+    } else {
+      const built = session.commitSelectionChoice(0, draft)
+      expect(built.ok, built.error).toBe(true)
+      expect(built.state.players[0]!.resources).toMatchObject({ wood: 0, food: 0 })
+    }
+  })
+
   it.each([
     { name: 'unit, palisade and fixed costs', context: { fencePolicy: { costPolicy: { fence: { wood: 2 }, palisade: { wood: 3 }, fixedWood: 1 } } },
       payload: { edges: edges.slice(1), palisadeEdges: edges.slice(0, 1) }, wood: 10 },

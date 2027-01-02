@@ -100,21 +100,33 @@ describe('B002_MiniPasture admission', () => {
     expect(owner.pastures).toEqual(expect.arrayContaining([expect.objectContaining({ tiles: [{ row: 2, col: 4 }] })]))
   })
 
-  it('rejects unaffordable palisades before charging or passing and allows cancellation', () => {
-    const session = setup(nearlyOutOfFences(0))
+  it.each([
+    { food: 2, surcharge: false, error: 'NOT_ENOUGH_WOOD' },
+    { food: 2, surcharge: true, error: 'log.payFail' },
+    { food: 4, surcharge: true, error: 'NOT_ENOUGH_WOOD' },
+  ])('rejects unaffordable palisades before charging or passing at $food food (surcharge: $surcharge)', ({ food, surcharge, error }) => {
+    const session = setup(state => {
+      nearlyOutOfFences(0)(state)
+      state.players[0]!.resources.food = food
+      if (surcharge) state.players[0]!.minorPlayed.push('G031_ScorchedEarth')
+    })
     expect(offeredMinors(session)).toContain(CARD)
     const bought = session.resolveChoice(0, CARD)
     expect(bought.ok, bought.error).toBe(true)
     expect(bought.interaction).toMatchObject({ stateId: 'wait', request: { kind: 'farm-select' } })
-    const invalid = session.commitSelectionChoice(0, { edges: ['V-2-4'], palisadeEdges: ['H-3-4', 'V-2-5'] })
+    if (bought.interaction.stateId !== 'wait') throw new Error('Expected fence request')
+    const draft = { edges: ['V-2-4'], palisadeEdges: ['H-3-4', 'V-2-5'] }
+    expect(session.quoteFenceSelection(0, bought.interaction.requestKey, draft)).toMatchObject({ affordable: false, error })
+    const invalid = session.commitSelectionChoice(0, draft)
     expect(invalid.ok).toBe(false)
+    expect(invalid.error).toBe(error)
     expect(invalid.interaction).toEqual(bought.interaction)
     const undone = session.commitSelectionChoice(0, { cancel: true })
     expect(sessionOptions(undone).map(option => option.value)).toContain(OTHER_MINOR)
     expect(undone.ok, undone.error).toBe(true)
     const owner = undone.state.players[0]!
     expect(owner.minorHand).toContain(CARD)
-    expect(owner.resources.food).toBe(2)
+    expect(owner.resources.food).toBe(food)
     expect(undone.state.players[1]!.minorHand).not.toContain(CARD)
   })
 

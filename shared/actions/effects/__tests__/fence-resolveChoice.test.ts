@@ -785,6 +785,31 @@ describe('fenceAction.resolveChoice', () => {
     expect(result.type).toBe('fail')
   })
 
+  it('rejects a stale payment option without building or spending wood', () => {
+    const ctx = makeCtx({ actionContext: { farmPayload: { edges: edgesForTile(0, 0) } } })
+    expect(fenceAction.resolveChoice!(ctx, 'pay:fence:1')).toEqual({
+      type: 'fail', errorKey: 'log.payFail', recoverable: true,
+    })
+    expect(ctx.player.resources.wood).toBe(4)
+    expect(ctx.player.fenceSegments).toHaveLength(0)
+  })
+
+  it.each([
+    { wood: 4, food: 1, errorKey: 'log.payFail' },
+    { wood: 3, food: 2, errorKey: 'NOT_ENOUGH_WOOD' },
+  ])('rechecks the payment choice at $wood wood and $food food', ({ wood, food, errorKey }) => {
+    const ctx = makeCtx({
+      actionContext: { farmPayload: { edges: edgesForTile(0, 0) } },
+      player: { activeModifiers: [{
+        type: 'bonus', cardId: 'Test_Fence_Fee', appliesTo: ['fencing'], discount: { food: -2 }, optional: false,
+      }] },
+    })
+    Object.assign(ctx.player.resources, { wood, food })
+    expect(fenceAction.resolveChoice!(ctx, 'pay:fence:0')).toMatchObject({ type: 'fail', errorKey })
+    expect(ctx.player.resources).toMatchObject({ wood, food })
+    expect(ctx.player.fenceSegments).toHaveLength(0)
+  })
+
   it('action-local discount reduces wood cost', () => {
     const ctx = makeCtx({
       player: {

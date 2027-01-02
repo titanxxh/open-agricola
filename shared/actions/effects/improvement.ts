@@ -484,13 +484,15 @@ const quotePurchaseFence = (
   const payment = internalChildren.beforeHostListeners?.[0]
   const activation = internalChildren.afterHostCommitListeners?.[0]
   if (!fence || !payment || !activation) throw new Error('Missing fence purchase')
-  const quote = quoteFenceSelection(fence, requestKey, payload, reserveResources => {
-    const params = { ...payment.params, reserveResources }
-    if (!payAction.costPreview?.canExecute?.({ ...context, params })) return false
-    payment.params = params
-    return true
+  let reserveResources: PaymentResourceMap | undefined
+  const quote = quoteFenceSelection(fence, requestKey, payload, resources => {
+    reserveResources = resources
+    return payAction.costPreview?.canExecute?.({ ...context, params: { ...payment.params, reserveResources } }) ?? false
   })
-  if (quote.valid) activation.params = { ...activation.params, preparedFence: payload }
+  if (quote.valid) {
+    payment.params = { ...payment.params, reserveResources }
+    activation.params = { ...activation.params, preparedFence: payload }
+  }
   return quote
 }
 
