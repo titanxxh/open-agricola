@@ -53,7 +53,7 @@ describe.each(irrigationVariants)('W108 Beaten Path: %s', (_name, options) => {
     expect(gained()).toEqual({ food: 3, reed: 1 })
   })
 
-  it('positive: a new pasture beside a mill, also when it divides an old one', () => {
+  it('positive: a new pasture beside a mill', () => {
     const session = game((state, player) => {
       player.resources.wood = 4
       ownMill(state, 0, 'Pug', 'clay-pit', { goods: { food: 2 } })
@@ -61,16 +61,40 @@ describe.each(irrigationVariants)('W108 Beaten Path: %s', (_name, options) => {
     const gained = changedGoods(session)
     expectTurnEnd(fence(session, edgesAround(at(0, 3))))
     expect(gained()).toEqual({ food: 2, wood: -4 })
+  })
 
-    const divided = game((state, player) => {
-      player.resources.wood = 1
-      player.fenceSegments = ['H-0-2', 'H-0-3', 'H-1-2', 'H-1-3', 'V-0-2', 'V-0-4'].map(edge => ({ edge, type: 'fence' as const }))
-      player.pastures = [{ id: 'pasture-1', tiles: [at(0, 2), at(0, 3)], animalType: null, animalCount: 0 }]
-      ownMill(state, 0, 'Pug', 'clay-pit', { goods: { food: 2 } })
-    })
+  const divisible = (wood: number) => game((state, player) => {
+    player.resources.wood = wood
+    player.fenceSegments = ['H-0-2', 'H-0-3', 'H-1-2', 'H-1-3', 'V-0-2', 'V-0-4'].map(edge => ({ edge, type: 'fence' as const }))
+    player.pastures = [{ id: 'pasture-1', tiles: [at(0, 2), at(0, 3)], animalType: null, animalCount: 0 }]
+    ownMill(state, 0, 'Pug', 'clay-pit', { goods: { food: 2 } })
+    ownMill(state, 0, 'Fiber', 'reed-bank', { tile: at(2, 4), goods: { food: 1 } })
+  })
+
+  it('negative: dividing an old pasture beside a mill costs the fence and keeps the goods', () => {
+    const divided = divisible(1)
     const more = changedGoods(divided)
     expectTurnEnd(fence(divided, ['V-0-3']))
-    expect(more()).toEqual({ food: 2, wood: -1 })
+    expect(farmer(divided).pastures).toHaveLength(2)
+    expect(more()).toEqual({ wood: -1 })
+    expect(onMill(divided, 'Pug')).toEqual({ food: 2 })
+  })
+
+  it('positive: dividing together with a new pasture checks only the new pasture', () => {
+    const elsewhere = divisible(6)
+    const gained = changedGoods(elsewhere)
+    expectTurnEnd(fence(elsewhere, ['V-0-3', 'V-1-3', 'V-1-4', 'V-2-3', 'V-2-4', 'H-3-3']))
+    expect(farmer(elsewhere).pastures).toHaveLength(3)
+    expect(gained()).toEqual({ food: 1, wood: -6 })
+    expect([onMill(elsewhere, 'Pug'), onMill(elsewhere, 'Fiber')]).toEqual([{ food: 2 }, {}])
+  })
+
+  it('unloads a mill once when two newly enclosed tiles touch it', () => {
+    const twice = divisible(8)
+    const more = changedGoods(twice)
+    expectTurnEnd(fence(twice, ['V-0-3', 'H-1-4', 'V-1-5', 'H-2-4', 'V-2-4', 'H-3-3', 'V-2-3', 'V-1-3']))
+    expect(more()).toEqual({ food: 3, wood: -8 })
+    expect([onMill(twice, 'Pug'), onMill(twice, 'Fiber')]).toEqual([{}, {}])
   })
 
   it('positive: a canal among the goods is built at once for free, also after undo and in a restored session', () => {

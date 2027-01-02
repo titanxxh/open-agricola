@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FarmTilePosition, FarmyardSpaceState, PlayerState } from '../../contract/types'
 import { getAdjacentTilesForEdge, getFarmyardTilePositions, isFarmyardBorderEdge, positionKey } from '../farmyard-geometry'
 import { computeFencedRegions, getEnclosingEdges, getPhysicalEnclosingEdges, regionKey } from '../farmyard-regions'
-import { createPastureLayouts, shortFenceLayouts } from '../pasture-layouts'
+import { createPastureLayouts, shortFenceLayouts, type PastureLayout } from '../pasture-layouts'
 
 type Tile = [row: number, col: number]
 const toPosition = ([row, col]: Tile): FarmTilePosition => ({ row, col })
@@ -47,7 +47,7 @@ const countFences = (player: PlayerState, newEdges: string[]): string => {
   return `${onBorder} on the border, ${newEdges.length - onBorder} inside`
 }
 
-type FoundLayout = { fences: string; newPastures: number; edges: string }
+type FoundLayout = { fences: string; newPastures: number; newlyEnclosed: number; edges: string }
 
 const fewestNewPastures = (layouts: FoundLayout[]): [fences: string, pastures: number][] => {
   const fewest = new Map<string, number>()
@@ -84,9 +84,12 @@ describe('layouts of new pastures', () => {
     const edges = [...new Set(getFarmyardTilePositions(player).filter(isOpen).flatMap((tile) => getEnclosingEdges([tile], player)))].filter((edge) => !existing.has(edge))
     const borderKeys = new Set(states.map(({ spaceKey }) => spaceKey))
     const optional = (edge: string) => getAdjacentTilesForEdge(edge).some((tile) => borderKeys.has(positionKey(tile)))
+    const oldTiles = new Set(closedRegions(player).flat().map(positionKey))
     const check = (newEdges: string[]): FoundLayout[] => {
       const newPastures = newEdges.length > 0 ? countNewPastures(player, isOpen, newEdges) : undefined
-      return newPastures === undefined ? [] : [{ fences: countFences(player, newEdges), newPastures, edges: newEdges.map((edge) => optional(edge) ? 'border' : edge).sort().join() }]
+      if (newPastures === undefined) return []
+      const newlyEnclosed = closedRegions(player, newEdges).filter(tiles => tiles.every(tile => !oldTiles.has(positionKey(tile)))).length
+      return [{ fences: countFences(player, newEdges), newPastures, newlyEnclosed, edges: newEdges.map((edge) => optional(edge) ? 'border' : edge).sort().join() }]
     }
     const allowed = Array.from({ length: 2 ** edges.length }, (_none, set) => edges.filter((_edge, index) => set >> index & 1))
       .flatMap((selected) => {
@@ -107,22 +110,26 @@ describe('layouts of new pastures', () => {
     const layouts = createPastureLayouts(player, isOpen, (edge) => String(isFarmyardBorderEdge(player, edge)))
     const supplemental = [...layouts.withOnlyBorderFences(() => true)].flatMap((layout) => check(layout.edges))
     expect(supplemental).toEqual(allowed.filter(({ newPastures }) => newPastures === 0))
-    const single = [...layouts.withOneNewPasture(() => true)].map((layout) => ({ kind: layout.kind, found: check(layout.edges) }))
+    const inspect = ({ kind, newlyEnclosed, edges }: PastureLayout) => ({ kind, newlyEnclosed, found: check(edges) })
+    const single = [...layouts.withOneNewPasture(() => true)].map(inspect)
     expect(single.flatMap(({ found }) => found.map((layout) => layout.edges)).sort())
       .toEqual(allowed.filter(({ newPastures }) => newPastures === 1).map((layout) => layout.edges).sort())
 
-    const several = [...layouts.withSeveralNewPastures(edges.length, () => true)].map((layout) => ({ kind: layout.kind, found: check(layout.edges) }))
+    const several = [...layouts.withSeveralNewPastures(edges.length, () => true)].map(inspect)
     expect(several.filter(({ found }) => !found.some(({ newPastures }) => newPastures > 1))).toEqual([])
     const found = [...single, ...several].flatMap(({ found }) => found)
     expect(fewestNewPastures(supplemental.concat(found))).toEqual(fewestNewPastures(allowed))
     const all = [...layouts.withAllPartitions(1, 15)]
     const partitions = all.flatMap(({ edges }) => check(edges))
     expect(partitions.map(({ newPastures }) => newPastures)).toEqual(all.map(({ newPastures }) => newPastures))
+    expect(partitions.map(({ newlyEnclosed }) => newlyEnclosed)).toEqual(all.map(({ newlyEnclosed }) => newlyEnclosed))
     expect(partitions.map(({ edges }) => edges).sort())
       .toEqual(allowed.filter(({ edges }) => edges.split(',').length <= 15).map(({ edges }) => edges).sort())
 
     const legal = [...single, ...several].filter(({ found }) => found.length > 0)
-    const prices = legal.flatMap(({ kind, found }) => found.map(({ fences, newPastures }) => `${kind}: ${newPastures} new, ${fences}`))
+    expect(legal.filter(layout => layout.found.some(found => found.newlyEnclosed !== layout.newlyEnclosed))).toEqual([])
+    const prices = legal.flatMap(({ kind, found }) => found.map(({ fences, newPastures, newlyEnclosed }) =>
+      `${kind}: ${newPastures} net, ${newlyEnclosed} newly enclosed, ${fences}`))
     expect(new Set(prices).size).toBe(new Set(legal.map(({ kind }) => kind)).size)
   })
 

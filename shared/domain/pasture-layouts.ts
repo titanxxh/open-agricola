@@ -4,8 +4,8 @@ import { edgeEnds, getFarmyardTilePositions, positionKey } from './farmyard-geom
 import { computeFencedRegions, getEnclosingEdges, getPhysicalEnclosingEdges, needsPhysicalFence, regionKey } from './farmyard-regions'
 import { getPastureBorderKeys } from './farmyard-space-states'
 
-export type PastureLayout = { kind: string; newPastures: number; edges: string[] }
-export type PastureLayoutFilter = (layout: { kind: string; newPastures: number; edgeCount: number }) => boolean
+export type PastureLayout = { kind: string; newPastures: number; newlyEnclosed: number; edges: string[] }
+export type PastureLayoutFilter = (layout: { kind: string; newPastures: number; newlyEnclosed: number; edgeCount: number }) => boolean
 
 const NOT_POSSIBLE = 255
 const WEIGHT_BASE = 64
@@ -130,24 +130,24 @@ export const createPastureLayouts = (
     return valid
   }
 
-  function* variants(area: number, newPastures: number, weight: number, count: number,
+  function* variants(area: number, newPastures: number, newlyEnclosed: number, weight: number, count: number,
     edges: () => string[], isWanted: PastureLayoutFilter): Generator<PastureLayout> {
     const optional = supplements(area)
     let base: string[] | undefined
     for (let extra = 0; extra <= optional.length; extra += 1) {
       if (extra) weight += weightOf(optional[extra - 1]!)
       const edgeCount = count + extra
-      const kind = `${newPastures}|${weight}`
-      if (!edgeCount || !isWanted({ kind, newPastures, edgeCount })) continue
+      const kind = `${newPastures}|${newlyEnclosed}|${weight}`
+      if (!edgeCount || !isWanted({ kind, newPastures, newlyEnclosed, edgeCount })) continue
       if (!base) {
         if (area && !closesOnly(area)) return
         base = edges()
       }
-      yield { kind, newPastures, edges: base.concat(optional.slice(0, extra)) }
+      yield { kind, newPastures, newlyEnclosed, edges: base.concat(optional.slice(0, extra)) }
     }
   }
 
-  const withOnlyBorderFences = (isWanted: PastureLayoutFilter) => variants(0, 0, 0, 0, () => [], isWanted)
+  const withOnlyBorderFences = (isWanted: PastureLayoutFilter) => variants(0, 0, 0, 0, 0, () => [], isWanted)
 
   function* withOneNewPasture(isWanted: PastureLayoutFilter): Generator<PastureLayout> {
     for (const set of growSets(startTiles, open)) {
@@ -155,7 +155,7 @@ export const createPastureLayouts = (
       const rest = divided === undefined ? undefined : divided ^ set
       if (rest !== undefined && (rest < set || !isConnected(rest, open))) continue
       const around = outline(set)
-      yield* variants(divided ?? set, 1, weigh(around), around.length, () => outlineEdges(set), isWanted)
+      yield* variants(divided ?? set, 1, divided === undefined ? 1 : 0, weigh(around), around.length, () => outlineEdges(set), isWanted)
     }
   }
 
@@ -201,18 +201,25 @@ export const createPastureLayouts = (
     for (const area of areas()) {
       const around = outline(area)
       const weight = weigh(around)
-      for (let dividers = 0; dividers < width; dividers += 1) {
-        const count = fewestPastures[area * width + dividers]!
-        const newPastures = count - pastures.length
-        if (count === NOT_POSSIBLE || newPastures < 2) continue
-        yield* variants(area, newPastures, weight + dividers, around.length + dividers, () => dividedEdges(area, dividers), isWanted)
+      const extension = area & ~allPastures
+      for (let splits = 0; splits < width && splits <= sidesIn[allPastures]!; splits += 1) {
+        const oldCount = fewestPastures[allPastures * width + splits]!
+        if (oldCount === NOT_POSSIBLE) continue
+        for (let cuts = 0; cuts + splits < width && cuts <= sidesIn[extension]!; cuts += 1) {
+          const newlyEnclosed = fewestPastures[extension * width + cuts]!
+          const newPastures = oldCount - pastures.length + newlyEnclosed
+          if (newlyEnclosed === NOT_POSSIBLE || newPastures < 2) continue
+          const dividers = splits + cuts
+          yield* variants(area, newPastures, newlyEnclosed, weight + dividers, around.length + dividers,
+            () => dividedEdges(allPastures, splits).concat(dividedEdges(extension, cuts)), isWanted)
+        }
       }
     }
   }
 
-  function* partitions(area: number, budget: number): Generator<{ count: number; cuts: string[] }> {
+  function* partitions(area: number, budget: number): Generator<{ count: number; newlyEnclosed: number; cuts: string[] }> {
     if (!area) {
-      yield { count: 0, cuts: [] }
+      yield { count: 0, newlyEnclosed: 0, cuts: [] }
       return
     }
     const first = area & -area
@@ -222,7 +229,7 @@ export const createPastureLayouts = (
       const cut = outline(group).filter(({ behind }) => behind & rest).map(({ edge }) => edge)
       if (cut.length > budget) continue
       for (const further of partitions(rest, budget - cut.length)) {
-        yield { count: further.count + 1, cuts: cut.concat(further.cuts) }
+        yield { count: further.count + 1, newlyEnclosed: further.newlyEnclosed + (group & allPastures ? 0 : 1), cuts: cut.concat(further.cuts) }
       }
     }
   }
@@ -235,14 +242,15 @@ export const createPastureLayouts = (
       const inside = tilesIn(area).reduce((count, tile) => count + tilesIn(open[tile]! & area).length, 0) / 2
       if (around.length + inside + supplements(area).length < min) continue
       const weight = weigh(around)
-      for (const { count, cuts } of partitions(area, max - around.length)) {
-        yield* variants(area, count - pastures.length, weight + cuts.length, around.length + cuts.length,
+      for (const { count, newlyEnclosed, cuts } of partitions(area, max - around.length)) {
+        yield* variants(area, count - pastures.length, newlyEnclosed, weight + cuts.length, around.length + cuts.length,
           () => outlineEdges(area).concat(cuts), withinBounds)
       }
     }
   }
 
-  return { withOnlyBorderFences, withOneNewPasture, withSeveralNewPastures, withAllPartitions }
+  const canDivide = pastures.some(pasture => tilesIn(pasture).length > 1)
+  return { canDivide, withOnlyBorderFences, withOneNewPasture, withSeveralNewPastures, withAllPartitions }
 }
 
 export const previousPastureEdges = (player: PlayerState): string[] => {
