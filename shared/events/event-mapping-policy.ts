@@ -339,7 +339,7 @@ export const publicEventMappingPolicy = {
   },
   'futureMeeple.resolved': {
     log: conditional(
-      'no positive resources, roomType present, or resources contain field/stable/forest/moor',
+      'no positive resources, roomType present, or resources contain field/stable/fence/forest/moor/canal',
       'pure resource resolution is represented by the receive resource movement',
     ),
     notification: mapped(),

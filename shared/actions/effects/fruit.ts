@@ -250,7 +250,9 @@ const growOn = (context: ActionMutationContext, tiles: FarmTilePosition[], choic
   const farmOperations = farmOperation ? { farmOperations: [farmOperation] } : {}
   const children: ActionFlow[] = [
     ...(payment.payChild ? [buildPayChild(payment.payChild)] : []),
-    ...(fruit > 0 ? [{ type: 'leaf' as const, actionId: 'gain', sourceCard, params: { fruit } }] : []),
+    ...(fruit > 0 ? [{
+      type: 'leaf' as const, actionId: 'gain', sourceCard, params: { fruit }, actionContext: { yieldSource: 'fruitTree' },
+    }] : []),
   ]
   return children.length > 0
     ? { type: 'flow', ...farmOperations, flow: { type: 'seq', children } }

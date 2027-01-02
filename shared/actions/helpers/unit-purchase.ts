@@ -33,21 +33,21 @@ export type UnitQuote = {
   costAttribution: ActionCostAttribution[]
 }
 
-const readActionContext = ({ actionContext, params }: UnitPurchaseContext): Record<string, unknown> | undefined =>
+export const readUnitActionContext = ({ actionContext, params }: UnitPurchaseContext): Record<string, unknown> | undefined =>
   actionContext ?? params?.actionContext as Record<string, unknown> | undefined
 
 export const readUnitLimit = (context: UnitPurchaseContext): number | undefined =>
-  PaymentSolver.readExactCost(readActionContext(context))?.max
+  PaymentSolver.readExactCost(readUnitActionContext(context))?.max
 
 export const baseUnitCost = (purchase: UnitPurchase, context: UnitPurchaseContext, count: number): Partial<Resource> | null =>
   PaymentSolver.resolveUnitCostWithDelta(
-    purchase.unitCost, PaymentSolver.readExactCost(readActionContext(context)), undefined, count,
+    purchase.unitCost, PaymentSolver.readExactCost(readUnitActionContext(context)), undefined, count,
   )
 
 type SpentTrades = Record<string, number>
 
 const readSpentTrades = (context: UnitPurchaseContext): SpentTrades =>
-  (readActionContext(context)?.spentTrades ?? {}) as SpentTrades
+  (readUnitActionContext(context)?.spentTrades ?? {}) as SpentTrades
 
 const tradesLeft = (trades: Trade[], spent: SpentTrades): Trade[] => trades.flatMap(trade => {
   const used = spent[trade.sourceId ?? ''] ?? 0
@@ -68,7 +68,7 @@ export const quoteUnits = (purchase: UnitPurchase, context: UnitPurchaseContext,
   const { state, player, space, sourceCard, params } = context
   const { costs, trades: offered, bonuses, paymentResourceProviders, costAttribution } = collectFarmChoiceCostAdjustments(
     requireActionHookRegistry(context.actionHooks), state, player, purchase.actionId, { ...params, unitCount: count },
-    space, { sourceCard, actionContext: readActionContext(context) },
+    space, { sourceCard, actionContext: readUnitActionContext(context) },
   )
   const trades = tradesLeft(offered, readSpentTrades(context))
   return {

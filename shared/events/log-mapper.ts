@@ -39,7 +39,8 @@ import type {
   WorkerPlacedEvent,
 } from '../contract/events'
 import type { ActionDetailParts } from '../contract/protocol/game'
-import type { FutureMeepleResourceMap, LogEntry, Resource } from '../contract/types'
+import { FUTURE_ACTION_KEYS } from '../contract/resource-keys'
+import type { LogEntry, Resource } from '../contract/types'
 import { isGuestWorkerId } from '../domain/guest-id'
 import { eventInfoboxParts } from '../projections/card-infobox'
 
@@ -528,14 +529,6 @@ const mapFutureMeepleResolved = (
   },
 })
 
-const futureMeepleActionResourceKeys = [
-  'field',
-  'stable',
-  'fence',
-  'forest',
-  'moor',
-] as const satisfies readonly Exclude<keyof FutureMeepleResourceMap, keyof Resource>[]
-
 const isPureResourceFutureMeepleResolution = (
   event: FutureMeepleResolvedEvent,
 ): boolean => {
@@ -544,7 +537,7 @@ const isPureResourceFutureMeepleResolution = (
     .filter(([, amount]) => typeof amount === 'number' && amount > 0)
   return resources.length > 0 &&
     resources.every(([resource]) =>
-      !futureMeepleActionResourceKeys.some((actionResource) => actionResource === resource))
+      !FUTURE_ACTION_KEYS.some((actionResource) => actionResource === resource))
 }
 
 const mapCardResourcePairsStored = (

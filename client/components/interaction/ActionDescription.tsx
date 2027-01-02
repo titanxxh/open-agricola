@@ -212,7 +212,9 @@ export const renderEffectPreview = (
         <ResourceLine locale={locale} resources={entry.resources} hideZero />
         {entry.resourceCondition ? <span> ({t(locale, 'ui.choiceMinimumResource')} <ResourceLine locale={locale} resources={{ [entry.resourceCondition.resource]: entry.resourceCondition.amount }} hideZero />)</span> : null}
         {entry.roomType ? <span>{t(locale, 'ui.choiceFutureRoom', { room: t(locale, `resources.${entry.roomType}`) })}</span> : null}
-        {entry.actions?.map((action) => <span key={action.kind}> {t(locale, `ui.choiceFuture${action.kind}`, { amount: action.amount })}{action.resourcesPaid ? <> — <ResourceLine locale={locale} mode="payment" resources={action.resourcesPaid} hideZero /></> : null}</span>)}
+        {entry.actions?.map((action) => <span key={action.kind}> {action.kind === 'canal'
+          ? t(locale, 'ui.interactionOptionalActionWithChoice', { action: t(locale, 'log.effectBuildCanals', { count: action.amount }) })
+          : t(locale, `ui.choiceFuture${action.kind}`, { amount: action.amount })}{action.resourcesPaid ? <> — <ResourceLine locale={locale} mode="payment" resources={action.resourcesPaid} hideZero /></> : null}</span>)}
       </span>
     ))}</span>
   }

@@ -127,8 +127,8 @@ describe('building canals', () => {
 
   it('shares sixty canals between all players', () => {
     const many = Array.from({ length: 30 }, (_, index) => `H-${index}-0`)
-    expect(countCanalsLeftInSupply([{ canals: many }, { canals: many.slice(1) }])).toBe(1)
-    expect(countCanalsLeftInSupply([{ canals: many }, { canals: many }])).toBe(0)
-    expect(countCanalsLeftInSupply([{}, {}])).toBe(60)
+    expect(countCanalsLeftInSupply({ players: [{ canals: many }, { canals: many.slice(1) }], futureMeeples: [] })).toBe(1)
+    expect(countCanalsLeftInSupply({ players: [{ canals: many }, { canals: many }], futureMeeples: [] })).toBe(0)
+    expect(countCanalsLeftInSupply({ players: [{}, {}], futureMeeples: [] })).toBe(60)
   })
 })

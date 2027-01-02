@@ -8,7 +8,7 @@ const canalsFor = (food: number): number => food + 1
 
 const cardImpl = {
   getBaseCosts: ({ state, player }) => {
-    const buildable = Math.min(countCanalsLeftInSupply(state.players), getCanalEdgesInReach(player, canalsFor(MAX_FOOD)).length)
+    const buildable = Math.min(countCanalsLeftInSupply(state), getCanalEdgesInReach(player, canalsFor(MAX_FOOD)).length)
     return [1, 2, MAX_FOOD].filter(food => food === 1 || buildable > canalsFor(food - 1)).map(food => ({ food }))
   },
   effect: {

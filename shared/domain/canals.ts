@@ -1,5 +1,5 @@
 import { CANAL_SUPPLY } from '../contract/irrigation'
-import type { FarmTilePosition, PlayerState } from '../contract/types'
+import type { FarmTilePosition, FutureMeeple, PlayerState } from '../contract/types'
 import {
   FARM_COLS,
   FARM_ROWS,
@@ -76,8 +76,14 @@ export const hasWaterForSowing = (
 ): boolean =>
   farm.canals === undefined || !getFarmyardTileKeySet(farm).has(positionKey(tile)) || countFieldWater(farm, tile) > 0
 
-export const countCanalsLeftInSupply = (players: readonly Pick<PlayerState, 'canals'>[]): number =>
-  Math.max(0, CANAL_SUPPLY - players.reduce((built, player) => built + (player.canals?.length ?? 0), 0))
+export const countCanalsLeftInSupply = ({ players, futureMeeples }: {
+  players: readonly Pick<PlayerState, 'canals'>[]
+  futureMeeples: readonly Pick<FutureMeeple, 'resources'>[]
+}): number => {
+  const built = players.reduce((sum, player) => sum + (player.canals?.length ?? 0), 0)
+  const reserved = futureMeeples.reduce((sum, entry) => sum + (entry.resources.canal ?? 0), 0)
+  return Math.max(0, CANAL_SUPPLY - built - reserved)
+}
 
 const runsThroughHouse = (farm: CanalFarm, edgeId: string): boolean => {
   const rooms = new Set(farm.roomTiles.map(positionKey))

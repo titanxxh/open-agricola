@@ -4,7 +4,7 @@
 
 > This English file is canonical. [`card_implementation_status_zh.md`](card_implementation_status_zh.md) is its Chinese mirror.
 
-> Updated 2026-12-16. Rule authority comes from publisher card text and printed icons, official rulings, and recorded maintainer decisions. The reference implementation is implementation evidence only.
+> Updated 2027-01-02. Rule authority comes from publisher card text and printed icons, official rulings, and recorded maintainer decisions. The reference implementation is implementation evidence only.
 
 > This document covers official cards only. Hook ownership is derived from `ALL_CARD_IMPLS`; query the registry instead of mirroring it here.
 
@@ -16,7 +16,14 @@ Reference paths and registration checks use commit `0d90e89d544777a90c108a8e9b8d
 
 The 504 F/G/H cards (`F001`–`H168`) are all implemented, open in every release (ADR 0072) and part of the revised deal pool. The classic mapping and the record of the port are in [#2315](https://github.com/titanxxh/open-agricola/issues/2315).
 
-The W deck of Irrigation (`W015`–`W134`, 120 minor improvements) is registered with its printed data, and no game deals it yet (ADR 0073). 106 cards are implemented: `W015_FieldTrough`, `W016_OrchardSaw`, `W017_StaffPole`, `W018_FishingWeir`, `W019_CiderTasting`, `W020_CanalBlueprint`, `W021_DredgingRights`, `W022_VegetableCart`, `W023_HouseBrew`, `W025_GraftingKnife`, `W026_Ditch`, `W027_FruitBread`, `W028_OddBrew`, `W029_SeasonalFruit`, `W030_WaterYoke`, `W031_StoneBarge`, `W032_DriveBelt`, `W033_GraftingScion`, `W034_Floodplain`, `W035_MarshyPasture`, `W037_HayRack`, `W038_FruitSalad`, `W039_MillwrightsTools`, `W040_MillraceSluice`, `W041_RiverPebbles`, `W042_PrototypeSower`, `W043_NaturalPhilosophy`, `W044_SpringBlossom`, `W045_RiversideGranary`, `W046_HollowedLogs`, `W047_CropRotationPlan`, `W048_MonasteryOrchard`, `W049_KneadingBoard`, `W050_Sledgehammer`, `W051_FoundationTrench`, `W052_Drainage`, `W054_ArtisansLunch`, `W055_EmergencyOverflow`, `W056_MarketTollRights`, `W057_SurveyorsChain`, `W059_WaterWheel`, `W060_BreedingStable`, `W061_Brushwood`, `W062_CommonTimber`, `W064_Rushes`, `W065_ManuredPit`, `W066_CiderCellar`, `W067_FloatingHarvest`, `W068_FieldHedge`, `W069_WaterCaltrop`, `W070_MillExtension`, `W071_GrainChute`, `W072_HopperFloor`, `W073_DuckPool`, `W074_PolePruner`, `W075_PruningShears`, `W076_ConveyorChute`, `W077_AnchoringPegs`, `W078_ForcingJar`, `W080_FeastOven`, `W081_StumpPuller`, `W082_DrainageGrate`, `W085_FreshProduceStall`, `W086_MerchantsCrate`, `W087_BerryBushes`, `W089_FertileSoil`, `W090_UpgradedStable`, `W091_LiquidBribe`, `W092_LocalMarket`, `W093_SolidSubstitute`, `W094_Cornucopia`, `W095_BuildersRation`, `W096_LargeScaleHarvest`, `W097_HardwoodTrade`, `W099_SharedOasis`, `W100_GamblingDen`, `W101_SaucerOfMilk`, `W102_FruitCores`, `W103_MasterworkIrrigation`, `W104_TreeCare`, `W105_RiverTerraces`, `W106_HandPress`, `W107_SpringAwakening`, `W108_BeatenPath`, `W109_GuardSheep`, `W110_FruitStall`, `W111_CanalRealignment`, `W112_EarlyHarvest`, `W113_Moat`, `W114_FarmHands`, `W115_ReclaimedOrchard`, `W116_PlumOrchard`, `W117_ToolLoan`, `W118_Cidery`, `W119_FarmhandBunks`, `W120_WaterMeadows`, `W124_WattleFence`, `W126_SwineFattening`, `W127_MastersEndorsement`, `W128_IrrigationContract`, `W129_VillageWelfare`, `W130_AqueductConstruction`, `W131_EelTraps`, `W132_CiderJubilee`, `W133_RoadsideStand` and `W134_PavedCourtyard`. The other 14 have `implemented: false`.
+All 120 minor improvements in the Irrigation W deck (`W015`–`W134`) are implemented. Ordinary deals and draws still exclude this deck (ADR 0073).
+
+The final 14 follow the rulings in [#2494](https://github.com/titanxxh/open-agricola/issues/2494).
+
+- `W036_FellingAxe`, `W053_NightHarvest`, `W063_OrchardFence`
+- `W058_IrrigationPlan`, `W079_RiverPaling`
+- `W083_GuestCot`, `W084_VillageFair`, `W098_FamilyGathering`, `W122_HarvestFestival`, `W123_WatermillWheel`
+- `W024_ClayHeap`, `W088_ExpansionDitches`, `W121_NeighborlyBarter`, `W125_LoggingCanal`
 
 ## 2. Accepted differences
 

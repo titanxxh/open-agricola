@@ -37,6 +37,7 @@ const OTHER_MECHANISM: Record<string, string> = {
   M032_PeatHut: 'the heating requirement',
   M053_ForestHut: 'the returning home step that brings its person back',
   W044_SpringBlossom: 'the fruit count of the harvest tree step',
+  W053_NightHarvest: 'a receive listener on trees cut during the harvest field phase',
   Major_Moor_RidingStables: 'goods on round spaces, received at StartOfTurn',
 }
 

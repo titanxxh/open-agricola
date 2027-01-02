@@ -111,7 +111,7 @@ const unloadSteps = (state: GameState, player: PlayerState, mills: readonly Mill
   const canalMills = loads.filter(({ canal }) => canal > 0)
   const buildable = Math.min(
     canalMills.length,
-    countCanalsLeftInSupply(state.players),
+    countCanalsLeftInSupply(state),
     getCanalEdgesInReach(player, canalMills.length).length,
   )
   return [

@@ -61,6 +61,7 @@ export type PaymentPurpose =
 
 export type ResourceMovedEvent = GameEventBase<'resource.moved'> & {
   seasonalGrant?: SeasonalGrant
+  yieldSource?: 'fruitTree'
   resources: Partial<Resource>
   from: ResourceLocation
   to: ResourceLocation

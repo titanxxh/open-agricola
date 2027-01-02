@@ -1,3 +1,4 @@
+import { FUTURE_ACTION_KEYS } from '../contract/resource-keys'
 import type { FenceSegment, FenceSegmentSource, GameState, PlayerState, Resource } from '../contract/types'
 import type { DraftMode } from '../draft/types'
 import type { SoloHandMode } from '../contract/game-creation'
@@ -140,13 +141,13 @@ export const applyFutureMeeples = (
     if (!player) return
     Object.entries(entry.resources).forEach(([key, value]) => {
       const amount = value ?? 0
-      if (key === 'field' || key === 'stable' || key === 'fence' || key === 'forest' || key === 'moor') return
+      if (FUTURE_ACTION_KEYS.some(kind => kind === key)) return
       if (options.skipResourceReceive) return
       player.resources[key as keyof Resource] += amount
     })
     if (options.keepActionTokens) {
       const resources: GameState['futureMeeples'][number]['resources'] = {}
-      for (const key of ['field', 'stable', 'fence', 'forest', 'moor'] as const) {
+      for (const key of FUTURE_ACTION_KEYS) {
         const amount = entry.resources[key] ?? 0
         if (amount > 0) resources[key] = amount
       }

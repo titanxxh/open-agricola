@@ -1,3 +1,4 @@
+import { FUTURE_ACTION_KEYS } from '../contract/resource-keys'
 import { extendedResourceKeyList } from '../contract/state-constants'
 import type { ChoiceEffectPreview, FutureMeepleRequest, FutureMeepleResourceMap, FutureMeepleRoomType } from '../contract/types'
 
@@ -51,7 +52,7 @@ export const describeFutureSchedule = (currentRound: number, request: FutureMeep
           const amount = (exactCost as Record<string, unknown>)[key]
           return typeof amount === 'number' && amount > 0 ? [[key, amount]] : []
         })) : {}
-    const actions = (['field', 'stable', 'fence', 'forest', 'moor'] as const).flatMap((kind) => {
+    const actions = FUTURE_ACTION_KEYS.flatMap((kind) => {
       const amount = Math.max(0, Math.floor(resources[kind] ?? 0))
       return amount > 0 ? [{ kind, amount, ...(Object.keys(resourcesPaid).length && (kind === 'field' || kind === 'stable') ? { resourcesPaid } : {}) }] : []
     })
