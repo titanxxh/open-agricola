@@ -12,7 +12,6 @@ import { PAYMENT_RESOURCE_KEYS } from '../../shared/contract/resource-keys'
 import type { ComplexCost, PaymentResourceMap } from '../../shared/contract/types'
 import type { ParentCardDefinition } from '../../shared/parents'
 import {
-  moorMajorDisplayNumber,
   officialCardDeck,
   officialCardDisplayNumber,
 } from '../../shared/projections/card-display-number'
@@ -126,7 +125,7 @@ const ordinaryEntry = (
 }
 
 const majorGroup = (card: MajorCardSource, sources: EncyclopediaSources): EncyclopediaGroup => {
-  if (moorMajorDisplayNumber(card.id)) return 'majorMoor'
+  if (officialCardDeck(card.id) === 'M') return 'majorMoor'
   if (sources.baseMajorIds.includes(card.id)) return 'majorStandard'
   if (sources.fiveSixMajorIds.includes(card.id)) return 'major56'
   throw new Error(`${card.id} is not part of any published major improvement supply`)

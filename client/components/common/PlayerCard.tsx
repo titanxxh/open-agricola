@@ -7,9 +7,9 @@ import type { ComplexCost, PaymentResourceMap } from '../../../shared/contract/t
 import { emptyResources } from '../../../shared/contract/state-constants'
 import { PAYMENT_RESOURCE_KEYS } from '../../../shared/contract/resource-keys'
 import { getCustomCardArtUrl, getCustomCardNumbering } from '../../../shared/cards/custom-card-metadata'
-import { classicCardDeck, moorMajorDisplayNumber, officialCardDeck, officialCardDisplayNumber } from '../../../shared/projections/card-display-number'
+import { classicCardDeck, expansionMajorDisplayNumber, officialCardDeck, officialCardDisplayNumber } from '../../../shared/projections/card-display-number'
 import { getCardMeta, type CardMeta } from '../../services/card-meta'
-import { hasNoPrintedArt, MAJOR_ICON_SPRITE_PATH, moorMajorArtPath, officialCardArtPath } from './playerCardArt'
+import { expansionMajorArtPath, MAJOR_ICON_SPRITE_PATH, officialCardArtPath } from './playerCardArt'
 import { publicAssetUrl } from '../../utils/public-asset-url'
 import { CardWithCopy, type CardTouchInteraction } from './CardWithCopy'
 import type { CardPlayOutcome } from '../../hooks/useCardPlayChoice'
@@ -49,8 +49,6 @@ const getCardNumbering = (cardId: string): string => {
 }
 
 const getDeckFromId = officialCardDeck
-const blankArt = { background: '#e9dfc3' }
-const blankMinorArt = { ...blankArt, clipPath: 'polygon(7% 46%, 29% 9%, 71% 9%, 93% 46%, 71% 84%, 29% 84%)' }
 
 const getMajorIconPosition = (cardId: string): { x: string; y: string } => {
   const positions: Record<string, { x: string; y: string }> = {
@@ -184,7 +182,7 @@ export const PlayerCard = ({
   }, [cardId, cardMeta, cardType, locale])
 
   const numbering = cardData?.scanNumber || getCardNumbering(cardId)
-  const moorMajor = cardData?.printedMajor && moorMajorDisplayNumber(cardId)
+  const expansionMajor = cardData?.printedMajor && expansionMajorDisplayNumber(cardId)
   const deck = cardData?.scanDeck || getDeckFromId(cardId)
   const runtimeArt = artUrl === undefined ? getCustomCardArtUrl(cardId) : artUrl
   const staticArt = cardData?.artUrl?.startsWith('/card-art/community/')
@@ -200,15 +198,14 @@ export const PlayerCard = ({
       }
     }
     if (cardData?.printedMajor) {
-      const moorArt = moorMajorArtPath(cardId)
-      if (moorArt) {
+      const expansionArt = expansionMajorArtPath(cardId)
+      if (expansionArt) {
         return {
-          backgroundImage: `url(${publicAssetUrl(moorArt)})`,
+          backgroundImage: `url(${publicAssetUrl(expansionArt)})`,
           backgroundSize: 'contain',
           backgroundPosition: 'center',
         }
       }
-      if (hasNoPrintedArt(cardId)) return blankArt
       const pos = getMajorIconPosition(cardId)
       return {
         backgroundPosition: `${pos.x} ${pos.y}`,
@@ -238,7 +235,6 @@ export const PlayerCard = ({
         backgroundPosition: 'center',
       }
     }
-    if (hasNoPrintedArt(cardId)) return blankMinorArt
     const officialArt = officialCardArtPath(cardId, cardType)
     return officialArt ? { backgroundImage: `url(${publicAssetUrl(officialArt)})` } : {}
   }, [cardData, cardType, cardId, runtimeArt, staticArt])
@@ -300,7 +296,7 @@ export const PlayerCard = ({
         data-numbering={numbering}
         data-card-edition={classicCardDeck(cardId) ? 'classic' : undefined}
         data-scan-deck={cardData.scanDeck}
-        data-moor-major={moorMajor ? 'true' : undefined}
+        data-moor-major={expansionMajor && deck === 'M' ? 'true' : undefined}
         data-printed-major={cardData.printedMajor ? 'true' : undefined}
         data-cook={cardData.isCookery ? 'true' : undefined}
         data-bread={cardData.isBaking ? 'true' : undefined}
@@ -351,7 +347,7 @@ export const PlayerCard = ({
           <div className="card-players" data-n={cardData.players} />
         )}
 
-        {deck && (cardType !== 'major' || moorMajor || cardData.scanDeck) && (
+        {deck && (cardType !== 'major' || expansionMajor || cardData.scanDeck) && (
           <div className="card-deck" data-deck={deck} />
         )}
         

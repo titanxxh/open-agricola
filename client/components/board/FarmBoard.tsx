@@ -15,6 +15,7 @@ import type {
   Resource,
 } from '../../../shared/contract/types'
 import { formatResources } from '../../utils/format'
+import { publicAssetUrl } from '../../utils/public-asset-url'
 import { getPlayerDisplayName } from '../../utils/player-name'
 import { cardInfoboxText } from '../../../shared/projections/card-infobox'
 import { emptyResources } from '../../../shared/contract/state-constants'
@@ -33,9 +34,11 @@ import { WorkerIcons } from '../common/WorkerIcons'
 import { ParentCardFace } from '../common/ParentCardFace'
 import { PlayerCard, type CardType } from '../common/PlayerCard'
 import { getCardDisplayName } from '../common/cardText'
+import { millTileArtPath } from '../common/playerCardArt'
 import type { FarmBoardProjectionCardFieldTarget, FarmBoardProjectionMill } from '../../app/farm-board-projection'
 import { specialStableTopLeftFromCenterKey } from './specialStableCenter'
 import { tileVariant } from './farm-tile-variants'
+import { canalJoints } from './canal-joints'
 import { boardContent, sameBoardInput } from './board-render-input'
 import { FarmGroundSprite } from './FarmGroundSprite'
 import { HarvestNeedAmount } from './HarvestNeedAmount'
@@ -337,6 +340,7 @@ type FarmCell = FarmCellTileRenderState & {
   tileRow?: number
   tileCol?: number
   fenceId?: string
+  postId?: string
 }
 
 const ROOM_LAYOUT_VARIANTS: Record<PlayerState['color'], readonly (readonly number[])[]> = {
@@ -937,17 +941,24 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
     !globalThis.CSS?.supports?.('width', '1cqw'))
   const gridColumns = Math.max(1, farmGridColumns)
   const farmGridRows = Math.max(1, Math.ceil(farmCells.length / gridColumns))
+  const riverEdges = [...waterways ?? []].filter(([, water]) => water === 'river').map(([edge]) => edge)
+  const joints = canalJoints([
+    ...[...waterways ?? []].filter(([, water]) => water === 'canal').map(([edge]) => edge),
+    ...isInteractive ? pendingCanalSet ?? [] : [],
+  ], riverEdges)
+  const riverCell = farmCells.findIndex(cell => cell.fenceId !== undefined && riverEdges.includes(cell.fenceId))
+  const fenceWidths = Math.ceil(gridColumns / 2) + (riverCell < 0 ? 0 : 1)
   const farmGridStyle: CSSProperties & { '--farm-grid-ratio': string; '--farm-grid-row-ratio': string; '--farm-container-width'?: string } = {
     '--farm-container-width': measuredFarmWidth === undefined ? undefined : `${measuredFarmWidth}px`,
-    '--farm-grid-ratio': `${Math.floor(gridColumns / 2) + Math.ceil(gridColumns / 2) * 18 / 110}`,
+    '--farm-grid-ratio': `${Math.floor(gridColumns / 2) + fenceWidths * 18 / 110}`,
     '--farm-grid-row-ratio': `${Math.floor(farmGridRows / 2) + Math.ceil(farmGridRows / 2) * 18 / 110}`,
     gridTemplateColumns: Array.from({ length: gridColumns }, (_, index) =>
-      index % 2 === 0 ? 'var(--fence)' : 'var(--tile)',
+      index % 2 === 1 ? 'var(--tile)' : index === riverCell % gridColumns ? 'calc(var(--fence) * 2)' : 'var(--fence)',
     ).join(' '),
     gridTemplateRows: Array.from({ length: farmGridRows }, (_, index) =>
       index % 2 === 0 ? 'var(--fence)' : 'var(--tile)',
     ).join(' '),
-    maxWidth: `calc(var(--tile) * ${Math.floor(gridColumns / 2)} + var(--fence) * ${Math.ceil(gridColumns / 2)} + 2px)`,
+    maxWidth: `calc(var(--tile) * ${Math.floor(gridColumns / 2)} + var(--fence) * ${fenceWidths} + 2px)`,
   }
   const roomIconClass = `res-icon-room-${displayPlayer.houseType}`
   const compactLabels = { "family": translateMessage(locale, "ui.copy.components_board_FarmBoard.family_capacity_cba19b"), "rooms": translateMessage(locale, "ui.copy.components_board_FarmBoard.rooms_ab0d1a"), "housing": translateMessage(locale, "ui.copy.components_board_FarmBoard.housing_capacity_9ccd49"), "fields": translateMessage(locale, "ui.copy.components_board_FarmBoard.fields_839fcb"), "fence": translateMessage(locale, "ui.copy.components_board_FarmBoard.fence_capacity_fc820c"), "stable": translateMessage(locale, "ui.copy.components_board_FarmBoard.stable_supply_516fd2"), "infirmary": translateMessage(locale, "ui.copy.components_board_FarmBoard.infirmary_workers_e1198a") }
@@ -1488,9 +1499,9 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
                 </div>
               ) : null}
               {cell.mill ? (
-                <div className="farm-mill" data-mill-level={cell.mill.level} data-player-color={displayPlayer.color} aria-hidden="true">
+                <div className="farm-mill" data-mill-level={cell.mill.level} data-player-color={displayPlayer.color} aria-hidden="true"
+                  style={{ backgroundImage: `url(${publicAssetUrl(millTileArtPath(cell.mill.cardId))})` }}>
                   <span className="farm-mill-level">{cell.mill.level}<span className="res-icon res-icon-canal" /></span>
-                  <span className="res-icon res-icon-mill" />
                   {cell.mill.goods.length > 0 ? (
                     <span className="farm-mill-goods">
                       {cell.mill.goods.map(([good, amount]) => <span key={good}>{amount}<span className={`res-icon res-icon-${good}`} /></span>)}
@@ -1797,7 +1808,9 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
               data-fence-edge={edgeId}
               data-fence-player={displayPlayer.id}
             >
-              {water ? <span className="farm-water" data-water={water} aria-hidden="true" /> : null}
+              {water ? <span className="farm-water" data-water={water} aria-hidden="true" style={water === 'river' && edgePosition
+                ? { backgroundPositionY: `calc((var(--tile) + var(--fence)) * ${-edgePosition.row})` }
+                : undefined} /> : null}
               {isCanalSelectable && edgePosition ? <button
                 type="button"
                 className="farm-fence-hit"
@@ -1821,6 +1834,10 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
           )
         }
         if (cell.type === 'post') {
+          const postJoints = cell.postId && joints.get(cell.postId)?.map(({ open, bank }) => (
+            <span key={bank ?? 'post'} className="farm-canal-joint" data-bank={bank} aria-hidden="true"
+              style={{ backgroundPositionX: `${open / 15 * 100}%` }} />
+          ))
           const centerTopLeft = specialStableTopLeftFromCenterKey(cell.key)
           const centerKey = centerTopLeft
             ? `${centerTopLeft.row}-${centerTopLeft.col}`
@@ -1828,6 +1845,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
           if (centerKey && builtSpecialStableKeys.has(centerKey)) {
             return (
               <div key={cell.key} className="farm-cell farm-post">
+                {postJoints}
                 <div
                   className="special-stable-center-overlay special-stable-center-built"
                   data-special-stable-center-key={centerKey}
@@ -1845,6 +1863,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
             const isCenterSelected = pendingSpecialStableKey === centerKey
             return (
               <div key={cell.key} className="farm-cell farm-post">
+                {postJoints}
                 <button
                   type="button"
                   className={`special-stable-center-overlay${
@@ -1860,6 +1879,7 @@ export const FarmBoard = ({ view, actions, inlineCardStats = false, handOutlet, 
               </div>
             )
           }
+          return <div key={cell.key} className="farm-cell farm-post">{postJoints}</div>
         }
         return <div key={cell.key} className={`farm-cell farm-${cell.type}`} />
       })}

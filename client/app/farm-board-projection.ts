@@ -50,6 +50,7 @@ export type FarmBoardProjectionCell = {
   tileRow?: number
   tileCol?: number
   fenceId?: string
+  postId?: string
   tileKey?: string
   isRoom?: boolean
   isField?: boolean
@@ -397,6 +398,7 @@ const buildFarmCells = (
       tileRow,
       tileCol,
       fenceId,
+      postId: type === 'post' ? `${boundaryRow}:${boundaryCol}` : undefined,
     })
   }
   return { cells, columns: cols }

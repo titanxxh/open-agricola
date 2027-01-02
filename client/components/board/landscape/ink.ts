@@ -141,6 +141,20 @@ const moorland: Plant[] = [
   [7, 28, 756, 66],
   [6, 104, 776, 74],
 ]
+const ditchside: Plant[] = [
+  [8, 24, 272, 32],
+  [11, 34, 700, 34],
+  [7, 26, 772, 62],
+  [11, 116, 776, 40],
+]
+const streamside: Plant[] = [
+  [8, 24, 272, 32],
+  [7, 20, 460, 50],
+  [11, 114, 496, 42],
+  [11, 24, 530, 36],
+  [7, 26, 772, 62],
+  [11, 116, 776, 40],
+]
 
 export function paintInk(c: Brush, map: MapPlan, art: InkArt) {
   terrain(c, map, 'ink')
@@ -214,14 +228,14 @@ export function paintInk(c: Brush, map: MapPlan, art: InkArt) {
     put(14, -108, 780, 107)
     if (map.count === 3) put(6, -83, 108, 87)
   }
-  for (const { left, sites } of expansionBoards(map)) {
+  for (const { left, sites, watered } of expansionBoards(map)) {
     if (moorRiver(map)) {
       for (let i = 0; i < 13; i++) {
         const size = 28 + rng() * 50
         country(c, art, i % 3 === 0 ? 11 : 7, left + (i % 2 ? 28 : 112), 353 + i * 36, size)
       }
     } else
-      for (const [plant, x, y, size] of moorland)
+      for (const [plant, x, y, size] of watered ? (map.count < 5 ? streamside : ditchside) : moorland)
         if (betweenSites(sites, y, size)) country(c, art, plant, left + x, y, size)
   }
   for (let x = 0; x <= map.width; x += 27 + rng() * 27) {

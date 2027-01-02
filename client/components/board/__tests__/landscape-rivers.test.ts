@@ -23,7 +23,7 @@ describe('rivers beside the action board', () => {
     }
   })
 
-  it('keeps the river of the Moor board at the edge of the map', () => {
+  it('gives the Irrigation board its own water and keeps the river of the Moor board at the edge of the map', () => {
     expect(expansionBoards(plan(3, [...moor(3), ...water(3)])).map(({ left, watered }) => [left, watered])).toEqual([[170, false], [306, true]])
     expect(moorRiver(plan(2, moor(2)))).toBe(true)
     expect(moorRiver(plan(3, moor(3)))).toBe(false)

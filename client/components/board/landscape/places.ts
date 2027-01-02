@@ -1,7 +1,7 @@
 import { stampTile } from './atlas'
 import { glow, line, path, shadow, type Brush } from './drawing'
 import type { SeasonArt } from './seasonal'
-import { isTall, sceneCenter, type Landscape, type Site } from './sites'
+import { isAcross, isTall, sceneCenter, type Landscape, type Site } from './sites'
 import { handover } from './meal'
 
 const places = {
@@ -22,6 +22,13 @@ const places = {
   farmland: { frame: 13, width: 56, base: 28 },
   'house-redevelopment': { frame: 14, width: 96, base: 34 },
   'traveling-players': { frame: 15, width: 60, base: 18 },
+} as const
+
+const waterworks = {
+  irrigation: { frame: 0, width: 102, x: 0, base: 30 },
+  'fruit-seeds': { frame: 1, width: 62, x: -3, base: 23 },
+  'fruit-utilization': { frame: 2, width: 88, x: 0, base: 28 },
+  trenching: { frame: 3, width: 82, x: 0, base: 32 },
 } as const
 
 type Place = keyof typeof places
@@ -132,6 +139,14 @@ export function paintPlace(c: Brush, p: Site, style: Landscape, art: SeasonArt) 
     const cell = art.infirmary.naturalWidth / 2
     shadow(c, p.x, p.top + 594, 70)
     c.drawImage(art.infirmary, snow ? cell : 0, 0, cell, art.infirmary.naturalHeight, p.x - 80, p.top - 24, 160, 640)
+    return true
+  }
+  if (art.waterworks && Object.hasOwn(waterworks, p.id)) {
+    const work = waterworks[p.id as keyof typeof waterworks]
+    const [x, center] = sceneCenter(p, 'meadow')
+    const y = center - (style === 'meadow' || isAcross(p) ? 0 : 22)
+    glow(c, x, y + 6, work.width * 0.52, 40, snow ? '#e8f5ffad' : '#f6db8861')
+    stampTile(c, art.waterworks, work.frame + (snow ? 4 : 0), x + work.x, y + work.base, work.width, 0)
     return true
   }
   if (p.id === 'irrigation' || p.id === 'trenching') {

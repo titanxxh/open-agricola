@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import requiredPublicAssetList from '../../../../public-assets.required.json'
-import { classicCardArtPath, officialCardArtPath } from '../playerCardArt'
+import { irrigationMajorImprovementIds, irrigationMillIds } from '../../../../shared/cards/major/supply'
+import { classicCardArtPath, millTileArtPath, officialCardArtPath } from '../playerCardArt'
 
 const requiredPublicAssets = new Set(requiredPublicAssetList.files)
 
@@ -8,6 +9,9 @@ const classicCardIds = Object.keys(import.meta.glob('/shared/cards/classic/*/*.t
   .map((path) => path.slice(path.lastIndexOf('/') + 1, -'.ts'.length))
 
 const fghCardIds = Object.keys(import.meta.glob('/shared/cards/{F,G,H}/*.ts'))
+  .map((path) => path.slice(path.lastIndexOf('/') + 1, -'.ts'.length))
+
+const irrigationMinorIds = Object.keys(import.meta.glob('/shared/cards/W/*.ts'))
   .map((path) => path.slice(path.lastIndexOf('/') + 1, -'.ts'.length))
 
 describe('classic card art', () => {
@@ -38,18 +42,26 @@ describe('classic card art', () => {
   })
 })
 
-describe('Biogas Plant card art', () => {
-  it('asks for no picture while the face is missing', () => {
-    expect(officialCardArtPath('Major_Moor_BiogasPlant', 'major')).toBeUndefined()
-    expect(officialCardArtPath('Major_Moor_HeatingOven', 'major')).toBe('/assets/moor/major/M006.png')
+describe('Farmers of the Moor and Irrigation card art', () => {
+  it.each([
+    ['Major_Moor_BiogasPlant', 'major', '/assets/moor/major/M000.png'],
+    ['Major_Moor_HeatingOven', 'major', '/assets/moor/major/M006.png'],
+    ['Major_Irrigation_FoodPress', 'major', '/assets/irrigation/major/W001.png'],
+    ['Major_Irrigation_PugMill', 'major', '/assets/irrigation/major/W006.png'],
+    ['W021_DredgingRights', 'minor', '/assets/irrigation/minor/W021.png'],
+    ['Major_Well', 'major', '/assets/revised/majors_icons.jpg'],
+  ] as const)('maps %s to its face', (cardId, cardType, path) => {
+    expect(officialCardArtPath(cardId, cardType)).toBe(path)
   })
-})
 
-describe('Irrigation card art', () => {
-  it('shows no picture of another card while the faces are missing', () => {
-    expect(officialCardArtPath('Major_Irrigation_PugMill', 'major')).toBeUndefined()
-    expect(officialCardArtPath('W021_DredgingRights', 'minor')).toBeUndefined()
-    expect(officialCardArtPath('Major_Well', 'major')).toBe('/assets/revised/majors_icons.jpg')
+  it('requires the face of all 134 Irrigation cards and the 12 mill tiles in the pinned public assets', () => {
+    const pictures = [
+      ...irrigationMinorIds.map(id => officialCardArtPath(id, 'minor')),
+      ...[...irrigationMajorImprovementIds, ...irrigationMillIds].map(id => officialCardArtPath(id, 'major')),
+      ...irrigationMillIds.map(millTileArtPath),
+    ]
+    expect(new Set(pictures).size).toBe(146)
+    expect(pictures.filter(path => !path || !requiredPublicAssets.has(path.slice(1)))).toEqual([])
   })
 })
 

@@ -28,11 +28,24 @@ describe('card sprite CSS', () => {
     for (const deck of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'M', 'W']) {
       expect(css, deck).toContain(`.card-deck[data-deck="${deck}"] {`)
     }
-    for (const deck of ['C', 'D', 'E', 'F', 'G', 'H']) {
-      const badge = `assets/revised/deck${deck}/deck${deck}.png`
-      expect(css, deck).toContain(`url('/${badge}')`)
-      expect(required.files, deck).toContain(badge)
+    for (const badge of [
+      ...['C', 'D', 'E', 'F', 'G', 'H'].map(deck => `assets/revised/deck${deck}/deck${deck}.png`),
+      'assets/irrigation/icons/deck-w.png',
+    ]) {
+      expect(css, badge).toContain(`url('/${badge}')`)
+      expect(required.files, badge).toContain(badge)
     }
+  })
+
+  it.each(['card-sprite.css', 'pages/game.css'])('asks in %s only for pictures that the pinned public assets must hold', (file) => {
+    const css = fs.readFileSync(path.resolve(__dirname, '../../client/styles', file), 'utf8')
+    const { files }: { files: string[] } = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../../public-assets.required.json'), 'utf8'),
+    )
+    const pictures = [...css.matchAll(/url\('\/(assets\/[^']+)'\)/g)].map(match => match[1]!)
+
+    expect(pictures.length).toBeGreaterThan(0)
+    expect(pictures.filter(picture => !files.includes(picture))).toEqual([])
   })
 
   it('renders 5+ player requirement badges from extracted scan assets', () => {

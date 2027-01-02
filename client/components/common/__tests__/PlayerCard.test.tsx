@@ -498,7 +498,7 @@ describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
     expect(html).toContain(publicAssetUrl('/assets/moor/major/M001.png'))
   })
 
-  it('draws the Biogas Plant with the Moor badge and number on blank art', () => {
+  it('draws the Biogas Plant with its picture and the Moor badge and number', () => {
     const html = renderToStaticMarkup(
       <PlayerCard locale="en" cardId="Major_Moor_BiogasPlant" cardType="major" />,
     )
@@ -507,8 +507,7 @@ describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
     expect(html).toContain('data-moor-major="true"')
     expect(html).toContain('data-deck="M"')
     expect(html).toContain('Biogas Plant')
-    expect(html).not.toContain('background-image')
-    expect(html).not.toContain('M000.png')
+    expect(html).toContain(publicAssetUrl('/assets/moor/major/M000.png'))
   })
 
   it('renders Forester Lodge with public Moor art and terrain icon text', () => {
@@ -532,13 +531,16 @@ describe('PlayerCard dual-type rendering (alsoCountsAs)', () => {
     expect(html).toContain(publicAssetUrl('/assets/moor/minor/M068.png'))
   })
 
-  it('draws a W card with its number and deck letter on blank art instead of asking for a picture', () => {
-    const html = renderToStaticMarkup(<PlayerCard locale="en" cardId="W017_StaffPole" cardType="minor" />)
+  it.each([
+    ['W017_StaffPole', 'minor', 'W017', '/assets/irrigation/minor/W017.png'],
+    ['Major_Irrigation_PugMill', 'major', 'W006', '/assets/irrigation/major/W006.png'],
+  ] as const)('draws %s with its picture, its number and the W badge', (cardId, cardType, number, path) => {
+    const html = renderToStaticMarkup(<PlayerCard locale="en" cardId={cardId} cardType={cardType} />)
 
-    expect(html).toContain('data-numbering="W017"')
+    expect(html).toContain(`data-numbering="${number}"`)
     expect(html).toContain('data-deck="W"')
-    expect(html).toContain('clip-path:polygon')
-    expect(html).not.toContain('background-image')
+    expect(html).toContain(publicAssetUrl(path))
+    expect(html).not.toContain('data-moor-major')
   })
 
   it('routes all public card art through the pinned source', () => {
